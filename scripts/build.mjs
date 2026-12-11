@@ -1,4 +1,5 @@
 import {cp, mkdir, readFile, readdir, rm, writeFile} from 'node:fs/promises';
+import {publishAssetRevision} from './site-assets.mjs';
 import {fileURLToPath} from 'node:url';
 import {join, resolve} from 'node:path';
 import {checkCharacter} from '../src/registry.mjs';
@@ -30,7 +31,7 @@ if(!process.argv.includes('--check')){
   const dist=resolve(root,'dist');
   await rm(dist,{recursive:true,force:true});
   await mkdir(join(dist,'assets'),{recursive:true});
-  await cp(join(root,'index.html'),join(dist,'index.html'));
+  const html=await readFile(join(root,'index.html'),'utf8');
   for(const file of ['world.css','world-data.js','main.js','registry.mjs','world-zones.js','world-directory.js','landmark-state.js','landmark-route.js','planet-construction.js','explorer-route.js','creative-workspace.js','bayes-viewer.js','particle-surface.js','planet-style.js','founder-world.js','world-names.js','walker-motion.js']) await cp(join(root,'src',file),join(dist,'assets',file));
   for(const file of ['bayes-2021.svg','essec.svg','arthera.svg','o-worlds.svg']) await cp(join(root,'src','assets',file),join(dist,'assets',file));
   await cp(join(root,'src','assets','founder'),join(dist,'assets','founder'),{recursive:true});
@@ -38,5 +39,6 @@ if(!process.argv.includes('--check')){
   const dots=makeSurface(6200).map((point,i)=>surfaceDot(point,globe,'orbit',globe.c,i)).filter(dot=>dot?.bucket>0);
   await writeFile(join(dist,'assets','particle-surface.svg'),'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500" fill="#fff">'+dots.map(dot=>'<circle cx="'+dot.x.toFixed(2)+'" cy="'+dot.y.toFixed(2)+'" r="'+(.36+.72*dot.weight).toFixed(2)+'" opacity="'+(dot.bucket/11).toFixed(2)+'"/>').join('')+'</svg>');
   await writeFile(join(dist,'assets','community.mjs'),'export default '+JSON.stringify(characters,null,2)+';\n');
-  console.log('Built dist/index.html');
+  const revision=await publishAssetRevision(dist,html);
+  console.log('Built dist/index.html with asset revision '+revision);
 }

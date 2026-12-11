@@ -14,6 +14,7 @@ import {DEFAULT_EXPLORER_SCALE,publicWalker,surfaceStride} from './walker-motion
 import {makeSurface,planetFrame,surfaceDot,paintStyle} from './particle-surface.js';
 import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyle,sameStyle,styleBrief} from './planet-style.js';
 (() => {
+ const asset=path=>new URL(path,import.meta.url).href;
  const canvas=document.getElementById('sphere'), canvasCtx=canvas.getContext('2d');
  const viewport=canvas.closest('.planet');
  viewport.addEventListener('scroll',()=>{ if(viewport.scrollTop)viewport.scrollTop=0; });
@@ -141,7 +142,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    art.toggleAttribute('hidden',role!=='default');
    host.toggleAttribute('hidden',role!=='host');
    by('walker-position').toggleAttribute('hidden',role!=='community');
-   if(role==='host'&&!image.hasAttribute('href'))image.setAttribute('href','./assets/founder/xindi-three-quarter.svg');
+   if(role==='host'&&!image.hasAttribute('href'))image.setAttribute('href',asset('./founder/xindi-three-quarter.svg'));
    if(role!=='host'&&image.hasAttribute('href'))image.removeAttribute('href');
    if(role!=='community'){
      const style=role==='host'?'host':'trail';
@@ -1029,7 +1030,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    campusOpener=e.currentTarget;surfaceMemory=rememberSurface({turn,tilt,phase,spinning,resumeAt});
    by('campus-meta').textContent=item.meta;by('campus-title').textContent=item.title;
    by('campus-role').textContent=item.role;by('campus-description').textContent=item.description;
-   by('campus-mark').src='./assets/'+item.mark;by('campus-mark').alt=item.markAlt;
+   by('campus-mark').src=asset('./'+item.mark);by('campus-mark').alt=item.markAlt;
    by('campus-inside').hidden=!item.inside;
    by('campus-inside').textContent=item.inside||'Interior';
    const sources=by('campus-sources');sources.replaceChildren();
