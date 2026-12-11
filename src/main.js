@@ -1047,22 +1047,64 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  };
  reviewDialog.addEventListener('close',()=>{pending=null;});
 
- const publicOpts=()=>({bio:by('public-bio').checked,links:by('public-links').checked});
- const makePublic=()=>publicCharacter(owned,by('submission-id').value.trim(),publicOpts());
- const previewPublic=()=>{if(owned)by('public-preview').textContent=JSON.stringify(makePublic(),null,2);};
- by('share-character').onclick=()=>{by('submission-form').reset();by('submission-error').textContent='';previewPublic();open(by('submission-dialog'));};
- by('submission-form').oninput=previewPublic;
- by('submission-form').onsubmit=e=>{
+ const submission=by('submission-dialog'),submissionForm=by('submission-form');
+ function publicCandidate(){
+   const linkTypes=[...by('public-link-choices').querySelectorAll('input:checked')].map(input=>input.value);
+   const id=by('submission-id').value.trim();
+   return publicCharacter(owned,id,{bio:by('public-bio').checked,linkTypes});
+ }
+ function validatedPublic(candidate){
+   const c=checkCharacter(candidate);
+   if(checkedWorldName(c.world.name))throw Error('This world name is already in the public directory. Rename your world before submitting.');
+   if(community.some(x=>x.id===c.id))throw Error('That ID is already in the directory. Choose a different ID.');
+   return c;
+ }
+ function previewPublic(){
+   if(!owned)return;
+   const candidate=publicCandidate(),problem=by('submission-error'),download=by('public-download');
+   by('public-preview-name').textContent=candidate.name;
+   by('public-preview-handle').textContent=candidate.world.name+(candidate.id?' · @'+candidate.id:'');
+   by('public-preview-bio').textContent=candidate.bio;by('public-preview-bio').hidden=!candidate.bio;
+   const links=by('public-preview-links');links.replaceChildren();links.hidden=!candidate.links.length;
+   for(const item of candidate.links){
+     const row=document.createElement('li'),name=document.createElement('strong'),address=document.createElement('span');
+     const icon=socialIcons.get(item.type);
+     if(icon){const img=icon.cloneNode();img.width=18;img.height=18;name.append(img);}
+     name.append(document.createTextNode(item.type));address.textContent=item.url;
+     row.append(name,address);links.append(row);
+   }
+   problem.textContent='';download.disabled=true;
+   if(!candidate.id)return;
+   try{validatedPublic(candidate);download.disabled=false;}catch(err){problem.textContent=err.message;}
+ }
+ by('share-character').onclick=()=>{
+   if(!owned||mode!=='own')return;
+   submissionForm.reset();
+   by('public-bio-choice').hidden=!owned.avatar.bio;
+   const list=by('public-link-choices');list.replaceChildren();
+   for(const item of owned.avatar.links){
+     const label=document.createElement('label'),input=document.createElement('input');
+     label.className='checkline';input.type='checkbox';input.value=item.type;
+     label.append(input,document.createTextNode(item.type));list.append(label);
+   }
+   by('public-choices-empty').hidden=Boolean(owned.avatar.bio||owned.avatar.links.length);
+   paintIdentity(by('public-preview'),owned,owned.avatar);
+   previewPublic();open(submission);
+ };
+ submissionForm.oninput=previewPublic;
+ submissionForm.onsubmit=e=>{
   e.preventDefault();
   if(!owned||mode!=='own')return;
   try{
-   const c=checkCharacter(makePublic());
-   if(checkedWorldName(c.world.name))throw Error('This world name is already in the public directory. Rename your world before submitting.');
-   if(community.some(x=>x.id===c.id))throw Error('That ID is already in the directory. Choose a different ID for a new character.');
-   writeFile(c,c.id+'.json');close(by('submission-dialog'));
-   notice('Character downloaded. Add the file to community/characters and open a pull request.');
+   const c=validatedPublic(publicCandidate());
+   writeFile(c,c.id+'.json');close(submission);
+   notice('Public profile file downloaded. Nothing was uploaded. Submit it to community/characters if you want it reviewed.');
   }catch(err){by('submission-error').textContent=err.message;}
  };
+ submission.addEventListener('close',()=>{
+   submissionForm.reset();by('public-link-choices').replaceChildren();by('public-preview-links').replaceChildren();
+   by('public-preview-bio').textContent='';by('public-download').disabled=true;
+ });
  let directoryIndex=0,lastVisit=null,lastVisitSource=null,scope='following';
  const followingKey='orbfolk-following-v1';
  let following=new Set();try{following=readWorldFollowing(localStorage.getItem(followingKey),community);}catch{}

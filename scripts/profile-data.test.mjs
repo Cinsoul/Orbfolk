@@ -35,3 +35,13 @@ test('backup includes archived content and identity, but cannot be mistaken for 
  assert.equal(findPublicWorlds([],'Local River').total,0);
  assert.match(publicWorldLink('https://example.test/Orbfolk/',FIRST_WORLD,[]),/\?world=xindi$/);
 });
+
+test('public card selectively exports allowed links and never falls back to all links',()=>{
+ const draft=updateProfile(make(),{name:'River',bio:'Local biography',links:[{type:'X',url:'https://x.com/river'},{type:'GitHub',url:'https://github.com/river'}]});
+ assert.deepEqual(publicCharacter(draft,'river',{links:true}).links,[]);
+ const preview=publicCharacter(draft,'river',{linkTypes:['GitHub','bogus','GitHub'],bio:false});
+ assert.deepEqual(preview.links,[{type:'GitHub',url:'https://github.com/river'}]);
+ assert.equal(preview.bio,'');
+ assert.equal(publicCharacter(draft,'river',{bio:true}).bio,'Local biography');
+ assert.equal(draft.avatar.links.length,2);
+});

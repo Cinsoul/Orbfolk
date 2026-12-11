@@ -30,6 +30,7 @@ export function visitSnapshot(w,opt={}){
   .map(({id,worldId,text,author,kind,details,shape,building})=>({id,worldId,text,author,kind,details,shape,...(building?{building:{...building}}:{})}))};
 }
 export function publicCharacter(w,id,opt={}){
- const {name,bio,links,outfit,appearance:look}=shareAvatar(w.avatar,opt);
- return {version:1,id,name,bio,links,outfit,appearance:look,world:{name:w.name,palette:w.theme,rule:w.rule,...(w.style?{style:structuredClone(w.style)}:{})}};
+ const selected=new Set(Array.isArray(opt.linkTypes)?opt.linkTypes:[]);
+ const {name,bio,links,outfit,appearance:look}=shareAvatar(w.avatar,{bio:opt.bio===true,links:true});
+ return {version:1,id,name,bio,links:links.filter(link=>selected.has(link.type)),outfit,appearance:look,world:{name:w.name,palette:w.theme,rule:w.rule,...(w.style?{style:structuredClone(w.style)}:{})}};
 }

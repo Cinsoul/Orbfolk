@@ -304,14 +304,32 @@
  <button id="profile-landmark" type="button" class="identity-landmark"><span class="folio">RECOMMENDED LANDMARK</span><strong>Arthera workshop</strong></button>
  <p id="profile-visitor-status" class="soft" role="status"></p>
  </dialog>
- <dialog id="submission-dialog" aria-labelledby="submission-title"><form id="submission-form">
- <div class="dialog-head"><p class="folio">COMMUNITY CONTRIBUTION</p><button type="button" data-close="submission-dialog" class="text-action">Close</button></div>
- <h2 id="submission-title">Add your explorer</h2><p class="soft">A maintainer can review this JSON before listing you. Use a nickname if you prefer. Your photo, milestones, private objects and shared landmarks are never included in this public file.</p>
- <label class="checkline"><input type="checkbox" id="public-bio"> Include my bio</label>
- <label class="checkline"><input type="checkbox" id="public-links"> Include my social links</label>
- <pre class="share-preview" id="public-preview" aria-label="Public fields preview"></pre>
- <label>Explorer ID<input id="submission-id" required maxlength="32" placeholder="e.g. quiet-orbit"></label>
- <p id="submission-error" class="error" role="alert"></p><button class="primary" type="submit">Download character JSON</button>
+ <dialog id="submission-dialog" class="public-preview-dialog" aria-labelledby="submission-title"><form id="submission-form">
+ <div class="dialog-head"><p class="folio">COMMUNITY DIRECTORY</p><button type="button" class="text-action" data-close="submission-dialog">Close</button></div>
+ <h2 id="submission-title">Preview your public profile</h2>
+ <p class="soft">Choose what visitors can see, then download a file for review. Nothing is uploaded here.</p>
+ <div class="public-preview-layout">
+  <section id="public-preview" class="public-card-preview" aria-labelledby="public-preview-title">
+   <p class="folio" id="public-preview-title">VISITOR VIEW</p>
+   <div class="identity-cover" aria-hidden="true"><canvas width="640" height="288"></canvas><div class="identity-avatar"></div></div>
+   <h3 id="public-preview-name"></h3>
+   <p id="public-preview-handle" class="identity-meta"></p>
+   <p id="public-preview-bio" class="identity-bio" hidden></p>
+   <ul id="public-preview-links" class="public-preview-links" aria-label="Selected public links" hidden></ul>
+  </section>
+  <div class="public-sharing-controls">
+   <label>Public world ID<input id="submission-id" required maxlength="32" placeholder="e.g. quiet-orbit" aria-describedby="public-id-hint" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+   <p id="public-id-hint" class="soft">3 to 32 lowercase letters, numbers or hyphens. Visitors can search this ID.</p>
+   <fieldset id="public-choices"><legend>Optional on your public card</legend>
+    <label class="checkline" id="public-bio-choice"><input type="checkbox" id="public-bio"> Bio</label>
+    <div id="public-link-choices"></div>
+    <p id="public-choices-empty" class="soft" hidden>No bio or social links to include. You can add them in Edit profile.</p>
+   </fieldset>
+   <p class="soft">Display name, world name, ID and appearance are public. Your original photo, private notes and landmarks stay out of this file.</p>
+  </div>
+ </div>
+ <p id="submission-error" class="error" role="status"></p>
+ <button class="primary" id="public-download" type="submit" disabled>Download public profile file</button>
  </form></dialog>
  <dialog id="public-link-dialog" aria-labelledby="public-link-title">
  <div class="dialog-head"><p class="folio">PUBLIC WORLD LINK</p><button data-close="public-link-dialog" type="button" class="text-action">Close</button></div>
