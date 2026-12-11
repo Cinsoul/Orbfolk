@@ -208,3 +208,45 @@ body[data-entry="intro"] .gesture-line{display:none}
 .story-dialog .entry{grid-template-columns:minmax(80px,1fr) 3fr;gap:14px}
 .quiet-footer{justify-content:center;border:none;min-height:45px;font-size:11px;color:#a19a8f}
 @media(max-width:470px){.top{min-height:59px}body[data-entry="intro"] .scene{min-height:calc(100svh - 59px);padding:14px 0 76px}.campus-pin span{font-size:8px}}
+
+/* Start with names and a tangible preview; the rest is optional. */
+dialog.create-world{width:min(760px,calc(100% - 24px));padding:0;background:#141413;border-color:#48453f}
+.create-world-head{padding:13px 22px 0}
+.create-world-head .folio{margin:0}
+.create-world-intro{padding:0 22px 12px}
+.create-world-intro h2{font-size:clamp(29px,5vw,41px);margin:8px 0}
+.create-world-intro p{margin:0;color:#cbc7c1}
+.studio-layout{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:18px;padding:0 22px 10px;align-items:start}
+.studio-preview{margin:0;min-width:0;border:1px solid #383731;border-radius:12px;overflow:hidden;background:#101011;--studio-colour:#fff;color:#f2efea}
+.studio-preview-scene{position:relative;min-height:126px;background:radial-gradient(ellipse at 50% 90%,#242323,#121213 72%)}
+.studio-preview-orbit{display:block;width:100%;height:126px;color:var(--studio-colour)}
+.studio-preview #avatar-preview{position:absolute;width:42px;height:48px;top:8px;left:50%;transform:translateX(-50%);background:none}
+.studio-preview[data-flow=attract] .studio-mesh{stroke-opacity:.52}
+.studio-preview[data-flow=drift] .studio-mesh{stroke-dasharray:3 4}
+.studio-preview[data-flow=drift] .studio-stardust{opacity:.9}
+.studio-preview figcaption{padding:9px 12px 12px;border-top:1px solid #33322d;display:grid;gap:3px;overflow-wrap:anywhere}
+.studio-preview figcaption .folio{margin:0;color:#bdb29f;font-size:9px}
+.studio-preview figcaption strong{font-size:16px}.studio-preview figcaption span{color:#b9b6b0;font-size:12px}
+.studio-fields>label{display:flex;flex-wrap:wrap;justify-content:space-between}
+.studio-fields>label>input{flex-basis:100%}
+.studio-optional{font-weight:400;color:#b4aea4}
+.studio-palettes{border:none;padding:0;margin-bottom:12px}.studio-palettes legend{padding:0;margin-bottom:5px;font-weight:650}
+.studio-swatches{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.create-world .studio-swatches label{display:flex;gap:5px;align-items:center;justify-content:center;margin:0;border:1px solid #4c4842;padding:7px 4px;border-radius:7px;min-height:40px;font-size:11px;cursor:pointer}
+.create-world .studio-swatches input{position:absolute;opacity:0;width:1px;height:1px;min-height:1px;padding:0}
+.studio-swatches label:has(:checked){border-color:#e3d6c1;background:#2a2722}
+.studio-swatches label:has(:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+.studio-swatch{width:10px;height:10px;border-radius:100%;background:#fff;flex:none}
+.studio-swatch.ember{background:#ffb480}.studio-swatch.tide{background:#91d9fb}
+.studio-options{border-top:1px solid #3a3733}
+.studio-options>summary{cursor:pointer;padding:11px 2px;font-size:13px}
+.studio-option-body{padding:4px 1px 9px}
+.studio-photo{padding:5px 0}.studio-photo img{max-width:100%;max-height:100px}
+.create-world-footer{position:sticky;bottom:0;background:#161513;border-top:1px solid #423d35;padding:8px 22px 11px}
+.create-world-footer>.error{margin:0 0 4px}
+.create-world-footer>.error:empty{display:none}
+.create-world-footer>div{display:flex;gap:6px 12px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.create-world-footer span{color:#b8b2a8;font-size:11px}
+@media(max-width:590px){.studio-layout{grid-template-columns:1fr;gap:12px;padding:0 14px 9px}.create-world-head,.create-world-intro,.create-world-footer{padding-inline:14px}
+ .studio-preview{display:grid;grid-template-columns:minmax(95px,43%) minmax(0,1fr);align-items:center}.studio-preview-scene{min-height:94px}.studio-preview-orbit{height:94px}.studio-preview #avatar-preview{width:32px;height:37px;top:6px}.studio-preview figcaption{border-top:none;padding:8px}
+ .studio-fields .form-row{gap:6px}}

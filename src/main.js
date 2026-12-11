@@ -409,11 +409,21 @@ import {checkCharacter} from './registry.mjs';
    if(glasses[look.glasses])path(glasses[look.glasses],{fill:'none',stroke:'#252324','stroke-width':'1.1'});
  }
  function readLook(){return appearance({hair:by('hair-input').value,glasses:by('glasses-input').value,skin:by('skin-input').value});}
+ function studioTheme(){return studioForm.querySelector('[name="studio-theme"]:checked')?.value??'snow';}
  function previewLook(){
    const look=readLook();
    by('preview-skin').setAttribute('fill',skinColours[look.skin]);by('preview-suit').setAttribute('fill',outfitColours[by('outfit-input').value]);paintTraits(by('preview-traits'),look);
+   const preview=by('studio-preview');
+   preview.style.setProperty('--studio-colour','rgb('+D.themes[studioTheme()].join(',')+')');
+   preview.dataset.flow=by('rule-input').value;
+   by('preview-world-name').textContent=by('world-input').value.trim()||'Unnamed world';
+   by('preview-explorer-name').textContent=by('avatar-name').value.trim()||'Explorer';
  }
- for(const id of ['hair-input','glasses-input','skin-input','outfit-input'])by(id).addEventListener('change',previewLook);
+ studioForm.addEventListener('input',previewLook);
+ studioForm.addEventListener('change',previewLook);
+ studioForm.addEventListener('invalid',e=>{
+   const section=e.target.closest('.studio-options');if(section)section.open=true;
+ },true);
  let reference=null;
  function clearReference(){
    const img=by('reference-preview');
@@ -634,8 +644,10 @@ import {checkCharacter} from './registry.mjs';
  for(const b of document.querySelectorAll('[data-close]'))b.onclick=()=>close(by(b.dataset.close));
  by('studio-open').onclick=()=>{
   if(owned&&mode!=='own'){notice('');render('own',owned);return;}
-  by('studio-title').textContent=owned?'Your world':'Create a world';
-  by('world-input').value=owned?.name??'';by('theme-input').value=owned?.theme??'snow';by('rule-input').value=owned?.rule??'orbit';
+  by('studio-title').textContent=owned?'Edit your world':'Create a world';
+  by('studio-save').textContent=owned?'Save changes':'Create my world';
+  for(const panel of studio.querySelectorAll('details'))panel.open=false;
+  by('world-input').value=owned?.name??'';studioForm.querySelector('[name="studio-theme"][value="'+(owned?.theme??'snow')+'"]').checked=true;by('rule-input').value=owned?.rule??'orbit';
   by('avatar-name').value=owned?.avatar.name??'';by('avatar-bio').value=owned?.avatar.bio??'';by('outfit-input').value=owned?.avatar.outfit??'sand';
   for(const input of studioForm.querySelectorAll('[data-social]'))input.value=owned?.avatar.links.find(x=>x.type===input.dataset.social)?.url??'';
   const look=appearance(owned?.avatar.appearance);for(const k of Object.keys(look))by(k+'-input').value=look[k];previewLook();
@@ -644,9 +656,9 @@ import {checkCharacter} from './registry.mjs';
  studioForm.onsubmit=e=>{e.preventDefault();try{
   const links=[];
   for(const input of studioForm.querySelectorAll('[data-social]')){
-   if(!input.value.trim())continue;const url=D.social(input.dataset.social,input.value);if(!url)throw Error('Use an HTTPS profile address on '+input.dataset.social+'.');links.push({type:input.dataset.social,url});
+   if(!input.value.trim())continue;const url=D.social(input.dataset.social,input.value);if(!url){by('studio-profile-details').open=true;input.focus();throw Error('Use an HTTPS profile address on '+input.dataset.social+'.');}links.push({type:input.dataset.social,url});
   }
-  persist({id:owned?.id??D.id(),name:by('world-input').value,theme:by('theme-input').value,rule:by('rule-input').value,marks:owned?.marks??[],
+  persist({id:owned?.id??D.id(),name:by('world-input').value,theme:studioTheme(),rule:by('rule-input').value,marks:owned?.marks??[],route:owned?.route,
     avatar:{name:by('avatar-name').value,bio:by('avatar-bio').value,outfit:by('outfit-input').value,appearance:readLook(),links}});
   close(studio);render('own',owned);notice(disk?'Draft saved on this device.':'Storage unavailable here. Export a copy before closing.');
  }catch(err){by('studio-error').textContent=err.message;}};
