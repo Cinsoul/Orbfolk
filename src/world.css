@@ -324,3 +324,15 @@ body[data-entry="active"] .world-heading{margin-bottom:clamp(18px,3.2svh,38px)}
 @media(max-height:690px) and (min-width:691px){
  body[data-entry="intro"] .intro-action{margin-bottom:32px}
 }
+
+/* Personal worlds get more of the viewport; the welcome entry stays quiet. */
+body[data-entry="active"][data-world-view="seed"] .orbital,
+body[data-entry="active"][data-world-view="own"] .orbital{width:min(955px,100%,max(490px,calc(200svh - 490px)))}
+.my-profile{width:min(510px,calc(100% - 28px))}
+.profile-actions,.profile-discover,.community-scopes,.community-card-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.profile-discover{align-items:end;border-top:1px solid #383633;margin-top:20px;padding-top:16px}
+.profile-discover label{flex:1 1 150px;margin:0}
+.community-scopes{margin:0 0 12px}
+.community-scopes [aria-pressed=true]{background:#f4f0e7;color:#171715;border-color:#f4f0e7}
+.community-card-actions{justify-content:flex-start}
+#community-follow-empty{padding:9px 0 12px}

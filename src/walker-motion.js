@@ -55,3 +55,8 @@ export function hostArmArt(shoulder,swing,back=false){
  const x=Math.round(hand.x),y=Math.round(hand.y);
  return {sleeve:pixelBand(shoulder,elbow,6),forearm:pixelBand(elbow,hand,4)+'M'+(x-1)+' '+(y-1)+'h3v3h-3z'};
 }
+
+export function hostHeading(walkingAngle){
+ const v=Math.cos(walkingAngle),turning=Math.abs(v)<.135;
+ return {facing:turning?1:v<0?-1:1,view:turning?'front':'side'};
+}

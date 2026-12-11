@@ -5,13 +5,15 @@ export const FIRST_WORLD={
  id:':founder',name:'Xindi Wang',bio:'Follow the chapters from Bayes and ESSEC to the Arthera workshop.',
  world:{name:founderWorldName,palette:'snow',rule:'orbit'}
 };
+export const directoryWorldId=item=>item===FIRST_WORLD?'xindi':item.id;
 const keys=s=>String(s).trim().normalize('NFKC').toLowerCase().split(/\s+/).filter(Boolean);
-export function directoryPage(reviewed,{query='',flow='',page=0,includeFounder=true}={}){
- const terms=keys(String(query).slice(0,120));
+export function directoryPage(reviewed,{query='',flow='',page=0,includeFounder=true,following=null}={}){
+ const terms=keys(String(query).slice(0,120).replace(/^@/,''));
  const filtered=(includeFounder?[FIRST_WORLD,...reviewed]:reviewed).filter(item=>{
+  if(following!==null&&!following.has(directoryWorldId(item)))return false;
   if(Object.hasOwn(WORLD_FLOWS,flow)&&item.world.rule!==flow)return false;
   // Search only explicitly public names, not bios, contact details or private files.
-  const name=keys(item.name+' '+item.world.name).join(' ');
+  const name=keys(item.name+' '+item.world.name+' '+directoryWorldId(item)).join(' ');
   return terms.every(t=>name.includes(t));
  });
  const pages=Math.max(1,Math.ceil(filtered.length/DIRECTORY_PAGE));
@@ -37,4 +39,11 @@ export function publicWorldLink(href,world,reviewed){
 
 export function discoveryVisibility(count){
  return {empty:count===0, search:count>=3, flow:count>=6};
+}
+
+export function readWorldFollowing(raw,reviewed){
+ try{
+  const value=JSON.parse(raw),allowed=new Set([FIRST_WORLD,...reviewed].map(directoryWorldId));
+  return new Set(Array.isArray(value)?value.slice(0,300).filter(x=>typeof x==='string'&&allowed.has(x)):[]);
+ }catch{return new Set();}
 }

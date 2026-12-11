@@ -43,3 +43,14 @@ test('the compact community omits the already visible founder and only shows use
  assert.deepEqual(discoveryVisibility(3),{empty:false,search:true,flow:false});
  assert.deepEqual(discoveryVisibility(6),{empty:false,search:true,flow:true});
 });
+
+test('searches public IDs and world names, and following never invents a connection',async()=>{
+ const {readWorldFollowing}=await import('../src/world-directory.js');
+ assert.deepEqual(directoryPage(rows,{query:'@xindi'}).items,[FIRST_WORLD]);
+ assert.deepEqual(directoryPage(rows,{query:'member-3'}).items,[rows[3]]);
+ assert.deepEqual(directoryPage(rows,{query:'Tide 星湾'}).items,[rows[3]]);
+ const followed=readWorldFollowing('["member-3","unknown","member-3"]',rows);
+ assert.deepEqual([...followed],['member-3']);
+ assert.deepEqual(directoryPage(rows,{following:followed}).items,[rows[3]]);
+ assert.equal(directoryPage(rows,{following:readWorldFollowing('{}',rows)}).total,0);
+});

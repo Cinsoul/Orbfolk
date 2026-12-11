@@ -63,3 +63,10 @@ test('host leg segments retain length throughout the walking range, even beyond 
  assert.notEqual(hostLegArt(hip,contact,-1).sole,hostLegArt(hip,contact,1).sole);
  assert.ok(HOST_WALK.lift<.01&&HOST_WALK.hold>.6);
 });
+
+test('host turns front-on before mirroring the entire figure',async()=>{
+ const {hostHeading}=await import('../src/walker-motion.js');
+ assert.deepEqual(hostHeading(Math.PI/2-.2),{facing:1,view:'side'});
+ assert.deepEqual(hostHeading(Math.PI/2),{facing:1,view:'front'});
+ assert.deepEqual(hostHeading(Math.PI/2+.2),{facing:-1,view:'side'});
+});

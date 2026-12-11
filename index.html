@@ -5,7 +5,7 @@
 <link rel="stylesheet" href="./assets/world.css">
 
 </head><body data-entry="intro"><a class="skip" href="#content">Skip to content</a><div class="shell">
-<header class="top" id="top"><a class="world-brand" href="#top" aria-label="O Worlds home"><img src="./assets/o-worlds.svg" alt="" width="38" height="38"></a><button id="header-profile" hidden class="header-profile" type="button" aria-haspopup="dialog" aria-label="Open Xindi Wang’s profile">Profile</button></header>
+<header class="top" id="top"><a class="world-brand" href="#top" aria-label="O Worlds home"><img src="./assets/o-worlds.svg" alt="" width="38" height="38"></a><button id="header-profile" hidden class="header-profile" type="button" aria-haspopup="dialog" aria-label="Open my profile">Profile</button></header>
 <main id="content">
 <section class="scene" aria-label="Interactive particle world">
   <div class="world-heading" id="world-heading" hidden><p id="world-mode" class="folio">THE FIRST WORLD · BY XINDI</p><h1 id="world-name" tabindex="-1">The First World</h1></div>
@@ -133,20 +133,36 @@
   </details>
 </div>
 </section>
+<dialog id="my-profile" class="my-profile" aria-labelledby="my-profile-title">
+ <div class="dialog-head"><p class="folio">MY WORLD STUDIO</p><button type="button" class="text-action" data-close="my-profile">Close</button></div>
+ <h2 id="my-profile-title" tabindex="-1">My profile</h2>
+ <p id="my-profile-summary" class="soft"></p>
+ <div class="profile-actions"><button id="profile-world" type="button" class="primary">Open my world</button><button id="profile-edit" type="button" class="secondary">Edit my information</button></div>
+ <form id="profile-discover" class="profile-discover">
+  <label>Find a public world<input id="profile-search" type="search" placeholder="World name or ID, e.g. xindi" maxlength="120" required></label>
+  <button type="submit" class="secondary">Search worlds</button>
+ </form>
+ <p class="soft">This profile stays in this browser. Changes do not edit a published profile.</p>
+</dialog>
 <dialog id="community" class="community-dialog" aria-labelledby="community-title">
   <div class="dialog-head"><p class="folio">THE COMMUNITY</p><button id="community-close" class="text-action" data-close="community" type="button">Close</button></div>
-  <h2 id="community-title" tabindex="-1">Other worlds</h2>
+  <h2 id="community-title" tabindex="-1">Community worlds</h2>
+  <div class="community-scopes" role="group" aria-label="Community view">
+   <button type="button" class="secondary" id="community-following" aria-pressed="true">Following</button>
+   <button type="button" class="secondary" id="community-all" aria-pressed="false">All worlds</button>
+  </div>
+  <div id="community-follow-empty" hidden><p class="soft">No worlds followed yet. Follow a public world to see it here.</p><button type="button" class="text-action" id="community-browse">Browse all worlds</button></div>
   <div id="community-first" hidden><p class="soft">No other public worlds yet. Yours could be the first to join.</p><button class="primary" id="community-create" type="button">My world</button></div>
   <p id="discovery-notice" class="soft" role="status" hidden>This public world is not available. You can explore the worlds listed here.</p>
   <div class="discovery-controls" id="discovery-controls" hidden>
-    <label for="world-search">Find a world<input type="search" id="world-search" maxlength="120" placeholder="World or explorer name" aria-controls="community-list"></label>
+    <label for="world-search">Find a world<input type="search" id="world-search" maxlength="120" placeholder="World name, explorer name or ID" aria-controls="community-list"></label>
     <label for="world-flow" id="world-flow-label" hidden>Particle motion<select id="world-flow" aria-controls="community-list"><option value="">All motion styles</option><option value="orbit">Orbit</option><option value="attract">Gather</option><option value="drift">Drift</option></select></label>
   </div>
   <p class="soft" id="discovery-status" role="status"></p>
   <div id="community-list" class="community-list"></div>
   <div class="discovery-pages" id="discovery-pages" hidden><button class="secondary" id="discovery-prev" type="button">Previous worlds</button><button class="secondary" id="discovery-next" type="button">More worlds</button></div>
-  <p id="community-empty" class="soft" hidden>No worlds match. Try a different name or motion style.</p>
-  <p class="soft">Only reviewed public profiles appear here. Private worlds stay on your device.</p>
+  <p id="community-empty" class="soft" hidden>No worlds match. Try a different name, ID or motion style.</p>
+  <p class="soft">Only reviewed public worlds appear here. Following is saved on this device and is not a mutual friendship.</p>
   <a id="contribute-guide" class="read-link" href="https://github.com/Cinsoul/Orbfolk/blob/main/CONTRIBUTING.md">How to contribute ↗</a>
 </dialog>
 <dialog id="about" class="story-dialog" aria-labelledby="journey-title"><div class="dialog-head"><p class="folio">XINDI WANG</p><button class="text-action" type="button" data-close="about">Close</button></div>
