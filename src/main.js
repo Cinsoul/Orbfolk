@@ -154,7 +154,7 @@ import {checkCharacter} from './registry.mjs';
    }
    const candidates=mode==='seed'
      ?Object.entries(STARTER_BUILDINGS).map(([id,site])=>({id,site}))
-     :active?.marks.filter(m=>m.building&&!m.archived).map(m=>({id:m.id,site:customSite(m.building),building:m.building}))??[];
+     :(walkSession?.previewMarks??active?.marks)?.filter(m=>m.building&&!m.archived).map(m=>({id:m.id,site:customSite(m.building),building:m.building}))??[];
    const visible=candidates.map(c=>({...c,view:projectedSite(c.site,proj,size,turn)})).filter(c=>c.view);
    const painted=[];
    let lane=null;
@@ -368,6 +368,9 @@ import {checkCharacter} from './registry.mjs';
  }
  function render(m,w=null,publicRecord=null){
   walkSession=null;
+  if(reviewOnPlanet&&m!=='own'){
+    reviewOnPlanet=false;by('creative-walk-preview').hidden=true;clearCreative();
+  }
   by('discovery-return').hidden=true;
   published=m==='seed'?FIRST_WORLD:m==='community'?publicRecord:null;
   by('public-link-open').hidden=!published;
@@ -459,7 +462,9 @@ import {checkCharacter} from './registry.mjs';
  function finishWalk(){
    if(!walkSession)return;
    walkSession.done=true;
-   by('route-status').textContent=(motion.matches?'Arrival shown without animation: ':'Explorer stopped beside ')+walkSession.label+'.';
+   const arrived=(motion.matches?'Arrival shown without animation: ':'Explorer stopped beside ')+walkSession.label+'.';
+   if(walkSession.previewMarks)by('creative-walk-status').textContent=arrived+' Preview only; nothing has been saved.';
+   else by('route-status').textContent=arrived;
  }
  function endWalk(drawReturn=true){
    if(!walkSession)return;
@@ -474,17 +479,20 @@ import {checkCharacter} from './registry.mjs';
    const spec=routeInput();
    if(!spec)return;
    const mark=owned.marks.find(m=>m.id===spec.target);
+   beginWalk(spec,mark);
+ };
+ function beginWalk(spec,mark,previewMarks=null){
    const before=walkSession?.before??rememberSurface({turn,tilt,phase,spinning,resumeAt});
    pause();if(frame){clearTimeout(frame);frame=0;}
    tilt=.376;turn=customSite(mark.building).longitude-Math.PI/2;phase=0;
-   walkSession={...spec,before,label:mark.text,done:false,elapsed:motion.matches?Infinity:0};
-   by('route-cancel').hidden=false;
-   by('route-status').textContent='Walking towards '+mark.text+'…';
+   walkSession={...spec,before,label:mark.text,done:false,elapsed:motion.matches?Infinity:0,previewMarks};
+   by('route-cancel').hidden=Boolean(previewMarks);
+   by(previewMarks?'creative-walk-status':'route-status').textContent='Walking towards '+mark.text+'…'+(previewMarks?' Preview only.':'');
    if(motion.matches)finishWalk();
    draw();restart();viewport.scrollIntoView({block:'center',behavior:'instant'});
- };
+ }
  by('route-cancel').onclick=()=>endWalk();
- by('route-studio').addEventListener('toggle',()=>{if(!by('route-studio').open)endWalk();});
+ by('route-studio').addEventListener('toggle',()=>{if(!by('route-studio').open&&!reviewOnPlanet)endWalk();});
  by('route-save').onclick=()=>{
    if(mode!=='own'||!owned)return;
    const spec=routeInput();if(!spec)return;
@@ -681,10 +689,10 @@ import {checkCharacter} from './registry.mjs';
   const a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);
  }
  const creativeDialog=by('creative-dialog');
- let receipt=null,creativeOutput=null,verified=null,lastUndo=null,creativeRead=0;
+ let receipt=null,creativeOutput=null,verified=null,lastUndo=null,creativeRead=0,reviewOnPlanet=false,keepVerifiedOnClose=false;
  const receiptSlot=w=>'particle-worlds-creative-'+w.id;
  function clearCreative(){
-   verified=null;by('creative-review').hidden=true;by('creative-diff').replaceChildren();by('creative-error').textContent='';
+   verified=null;by('creative-review').hidden=true;by('creative-walk-play').hidden=true;by('creative-diff').replaceChildren();by('creative-error').textContent='';
  }
  function creativeError(err){by('creative-error').textContent=err instanceof SyntaxError?'Use a valid JSON proposal.':err.message;}
  function receiptFor(w){
@@ -696,11 +704,38 @@ import {checkCharacter} from './registry.mjs';
  }
  by('creative-open').onclick=()=>{
    if(mode!=='own'||!owned)return;
+   if(reviewOnPlanet){returnToProposal();return;}
    creativeRead++;clearCreative();creativeOutput=null;by('creative-output').hidden=true;
    by('creative-workspace').value='';by('creative-proposal').value='';by('creative-file').value='';
    by('creative-status').textContent='';refreshUndo();open(creativeDialog);
  };
- creativeDialog.addEventListener('close',()=>{creativeRead++;clearCreative();});
+ creativeDialog.addEventListener('close',()=>{
+   creativeRead++;
+   if(keepVerifiedOnClose){keepVerifiedOnClose=false;return;}
+   if(!creativeDialog.open)clearCreative();
+ });
+ function returnToProposal(){
+   if(!reviewOnPlanet)return;
+   endWalk();reviewOnPlanet=false;by('creative-walk-preview').hidden=true;
+   open(creativeDialog);by('creative-walk-play').focus();
+ }
+ by('creative-walk-back').onclick=returnToProposal;
+ by('creative-walk-discard').onclick=()=>{
+   endWalk();reviewOnPlanet=false;by('creative-walk-preview').hidden=true;clearCreative();
+   notice('Proposal preview discarded. Nothing was saved.');by('creative-open').focus();
+ };
+ by('creative-walk-play').onclick=()=>{
+   if(!verified||mode!=='own'||!owned)return;
+   try{
+     const p=planMoves(owned,verified.proof,verified.raw);
+     if(!p.walk)return;
+     const target=p.next.marks.find(m=>m.id===p.walk.spec.target);
+     keepVerifiedOnClose=true;reviewOnPlanet=true;
+     by('creative-walk-preview').hidden=false;close(creativeDialog);
+     beginWalk(p.walk.spec,target,p.next.marks);
+     by('creative-walk-back').focus({preventScroll:true});
+   }catch(err){clearCreative();creativeError(err);}
+ };
  by('creative-export').onclick=()=>{
    if(mode!=='own'||!owned)return;
    try{
@@ -740,6 +775,11 @@ import {checkCharacter} from './registry.mjs';
        li.textContent=d.name+': Plot '+(d.from+1)+' → Plot '+(d.to+1);
        by('creative-diff').append(li);
      }
+     if(plan.walk){
+       const label=r=>r?r.name+' · Plot '+(r.plot+1)+' · '+r.speed:'No saved route';
+       const li=document.createElement('li');li.textContent='Walking route: '+label(plan.walk.from)+' → '+label(plan.walk.to);
+       by('creative-diff').append(li);by('creative-walk-play').hidden=false;
+     }
      verified={raw,proof,source:by('creative-proposal').value};
      by('creative-review').hidden=false;by('creative-status').textContent='Proposal checked. Your world has not changed.';
    }catch(err){creativeError(err);}
@@ -751,7 +791,8 @@ import {checkCharacter} from './registry.mjs';
      persist(plan.next);lastUndo=plan.undo;
      receipt=null;try{sessionStorage.removeItem(receiptSlot(owned));}catch{}
      clearCreative();refreshUndo();close(creativeDialog);render('own',owned);
-     focusBuilding(owned.marks.find(m=>m.id===plan.diff[0].id).building);
+     const selected=plan.walk?.spec.target??plan.diff[0]?.id;
+     if(selected)focusBuilding(owned.marks.find(m=>m.id===selected).building);
      notice(disk?'Proposal applied locally. You can undo it in Collaborate by file.':'Proposal applied for this session. Local storage is unavailable.');
    }catch(err){clearCreative();creativeError(err);}
  };
@@ -759,7 +800,7 @@ import {checkCharacter} from './registry.mjs';
    if(!lastUndo||mode!=='own'||!owned)return;
    try{
      persist(undoMoves(owned,lastUndo));lastUndo=null;clearCreative();refreshUndo();
-     render('own',owned);by('creative-status').textContent=disk?'Previous positions restored.':'Positions restored for this session.';
+     render('own',owned);by('creative-status').textContent=disk?'Previous proposal changes restored.':'Previous changes restored for this session.';
    }catch(err){creativeError(err);}
  };
  function visitOptions(){

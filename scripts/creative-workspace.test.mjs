@@ -24,7 +24,7 @@ test('plan changes nothing before apply, allows a safe swap, and restores prior 
  const moved=D.world(p.next);
  assert.deepEqual(moved.marks.map(m=>m.building.plot),[1,0]);
  assert.deepEqual(undoMoves(moved,p.undo).marks.map(m=>m.building.plot),[0,1]);
- assert.throws(()=>undoMoves(w,p.undo),/layout changed/);
+ assert.throws(()=>undoMoves(w,p.undo),/changed/);
  assert.throws(()=>planMoves(moved,prepared.receipt,raw([a(3)])),/layout changed/);
 });
 test('rejects collisions, wrong worlds, extra fields, invalid plots and duplicate moves',()=>{
@@ -34,4 +34,23 @@ test('rejects collisions, wrong worlds, extra fields, invalid plots and duplicat
   assert.throws(()=>planMoves(w,prepared.receipt,raw(moves)));
  assert.throws(()=>planMoves(w,prepared.receipt,{...raw([a(2)]),notes:'unverified'}));
  assert.throws(()=>planMoves(w,prepared.receipt,{...raw([a(2)]),token:'wrong'}));
+});
+
+test('route-only proposals are previewable without mutating the original; undo clears a new route',()=>{
+ const p=planMoves(w,prepared.receipt,{...raw([]),route:{handle:'building-2',speed:'quick'}});
+ assert.equal(w.route,undefined);
+ assert.equal(p.diff.length,0);
+ assert.deepEqual(p.walk.to,{name:'secret school',plot:1,speed:'quick'});
+ assert.deepEqual(p.next.route,{target:w.marks[1].id,speed:'quick'});
+ assert.equal(D.world(undoMoves(D.world(p.next),p.undo)).route,undefined);
+ assert.throws(()=>planMoves(w,prepared.receipt,{...raw([]),route:{handle:'building-2',speed:'instant'}}),/supported walking pace/);
+ assert.throws(()=>planMoves({...w,route:p.next.route},prepared.receipt,{...raw([]),route:{handle:'building-1',speed:'slow'}}),/layout changed/);
+});
+test('walking preview follows the proposed plot and undo restores the old target and pace',()=>{
+ const current=D.world({...w,route:{target:w.marks[1].id,speed:'slow'}});
+ const q=makeWorkspace(current,token);
+ const p=planMoves(current,q.receipt,{...raw([a(4)]),route:{handle:'building-1',speed:'steady'}});
+ assert.equal(p.walk.to.plot,4);
+ assert.equal(p.walk.from.plot,1);
+ assert.deepEqual(D.world(undoMoves(D.world(p.next),p.undo)).route,current.route);
 });

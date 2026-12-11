@@ -51,6 +51,11 @@
     <button class="primary" type="button" id="leave-mark" hidden>Leave a landmark</button>
   </div>
   <p class="world-status" role="status" id="world-status">Drag the planet to explore. Tap the explorer to see their profile.</p>
+  <section class="route-studio" id="creative-walk-preview" hidden aria-label="Unsaved route proposal">
+    <p id="creative-walk-status" role="status">Preview only. Nothing has been saved.</p>
+    <button id="creative-walk-back" type="button" class="secondary">Back to proposal</button>
+    <button id="creative-walk-discard" type="button" class="text-action">Discard proposal preview</button>
+  </section>
   <details id="route-studio" class="route-studio" hidden><summary>Design a walking route</summary>
    <p class="soft">Choose an existing building. Preview an approaching walk along your planet’s ridge, then save the route on this device.</p>
    <div class="route-controls">
@@ -203,17 +208,18 @@
  </form></dialog>
  <dialog id="creative-dialog" aria-labelledby="creative-title">
  <div class="dialog-head"><p class="folio">LOCAL CREATIVE WORKSPACE</p><button data-close="creative-dialog" type="button" class="text-action">Close</button></div>
- <h2 id="creative-title">Plan building moves with an AI tool</h2>
- <p class="soft">Export the layout, ask an AI tool to suggest moves, then bring the proposal back to this tab. Nothing is sent automatically. The export contains plot data and anonymous building labels, not names, profiles, photos or links.</p>
+ <h2 id="creative-title">Plan buildings and walking routes with AI</h2>
+ <p class="soft">Export the layout, ask an AI tool to suggest moves or a walk, then bring the proposal back to this tab. Nothing is sent automatically. The export contains plot data and anonymous building labels, not names, profiles, photos or links.</p>
  <button type="button" id="creative-export" class="secondary">Prepare workspace</button>
  <div id="creative-output" hidden><label>Workspace JSON<textarea id="creative-workspace" rows="5" readonly></textarea></label><button type="button" id="creative-download" class="text-action">Download workspace JSON</button></div>
  <label>Proposal file<input type="file" id="creative-file" accept=".json,application/json"></label>
  <label>Or paste proposal JSON<textarea id="creative-proposal" rows="4" maxlength="12000" spellcheck="false"></textarea></label>
- <button type="button" id="creative-check" class="secondary">Preview building moves</button>
+ <button type="button" id="creative-check" class="secondary">Check proposal</button>
  <p id="creative-error" class="error" role="alert"></p>
  <section id="creative-review" hidden aria-labelledby="creative-review-title">
   <h3 id="creative-review-title">Before → after</h3><ul id="creative-diff"></ul>
-  <button type="button" id="creative-apply" class="primary">Apply these moves</button>
+  <button type="button" id="creative-walk-play" class="secondary" hidden>Preview suggested walk on planet</button>
+  <button type="button" id="creative-apply" class="primary">Apply proposal</button>
  </section>
  <button type="button" id="creative-undo" class="text-action" hidden>Undo last applied proposal</button>
  <p id="creative-status" class="soft" role="status"></p>
