@@ -4,6 +4,7 @@ import {bayesViewer} from './bayes-viewer.js';
 import {ZONES,CAPACITY,surfaceItems,pageItems,appearance,visitSnapshot,publicCharacter} from './world-zones.js';
 import {FIRST_WORLD,WORLD_FLOWS,directoryPage,publicWorldAt,publicWorldLink} from './world-directory.js';
 import {PROPOSAL_LIMIT,makeWorkspace,planMoves,undoMoves} from './creative-workspace.js';
+import {routeSpec,routeFrame,routeLane,routeX} from './explorer-route.js';
 import WorldData from './world-data.js';
 import {STARTER_BUILDINGS,PLOTS,buildingSpec,occupant,customSite,projectedSite,PLOT_MAP_POINTS,snapPlot} from './planet-construction.js';
 import community from './community.mjs';
@@ -25,7 +26,7 @@ import {checkCharacter} from './registry.mjs';
  let turn=0, tilt=.376, phase=0, displayed=-1, size=0, last=0, grab=null, frame=0, resumeAt=0;
  const clampTilt=value=>Math.max(-1.12,Math.min(1.12,value));
  const motion=matchMedia('(prefers-reduced-motion: reduce)');
- let spinning=!motion.matches;
+ let spinning=!motion.matches, walkSession=null;
  const N=82,L=47;
  const sin=[],cos=[];
  for(let i=0;i<=N;i++){sin[i]=Math.sin(i*TAU/N);cos[i]=Math.cos(i*TAU/N);}
@@ -55,23 +56,8 @@ import {checkCharacter} from './registry.mjs';
    const c=size/2,r=size*(size<530?.407:.382);
    const angle=q=>.45*Math.sin(q*.52-.46);
    const onRidge=q=>c+r*.94*Math.sin(angle(q));
-   const arc=angle(phase), walkerX=onRidge(phase);
-   const facing=Math.cos(phase*.52-.46)<0?-1:1;
    const hit=by('avatar-hit');
-   hit.style.left=(100*walkerX/size).toFixed(2)+'%';
-
    const profile=new Float32Array(101).fill(Infinity);
-   const gait=1.72, hold=.63;
-   function foot(offset){
-     const at=phase*gait+offset;
-     const base=Math.floor(at), part=at-base;
-     const contact=(base-offset+hold*.48)/gait;
-     const free=Math.max(0,(part-hold)/(1-hold));
-     const blend=free*free*(3-2*free);
-     const a=onRidge(contact),b=onRidge(contact+1/gait);
-     return {x:a+(b-a)*blend, lift:Math.sin(free*Math.PI)*size*.010};
-   }
-   const front=foot(0),back=foot(.5);
    const col=colorValue(), tint=col.join(',');
    ctx.clearRect(0,0,size,size);
    const fog=ctx.createRadialGradient(c,c,r*.22,c,c,r*1.37);
@@ -117,6 +103,7 @@ import {checkCharacter} from './registry.mjs';
      const a=(.026+Math.pow(shade/7,1.48)*.66)*(vein===2?1:.77);
      ctx.strokeStyle='rgba('+rgba.join(',')+','+a+')';ctx.stroke();
    }
+   const gatherX=onRidge(phase);
    for(let i=0;i<arcDots.length;i++){
      const [theta,uu,w]=arcDots[i],u=uu+Math.sin(theta*4+phase)*.068;
      const rs=1+(active?.rule==='drift'?.33:.11)*w*w;
@@ -127,7 +114,7 @@ import {checkCharacter} from './registry.mjs';
      ctx.fillStyle='rgba('+col.map(v=>Math.round(v+(255-v)*.58)).join(',')+','+a+')';
      const d=(.42+w*.86)*size/540;
      const gather=active?.rule==='attract'&&i%4===0?.24:0;
-     ctx.fillRect(p[0]+(walkerX-p[0])*gather,p[1]+(c-r*.93-p[1])*gather,d,d);
+     ctx.fillRect(p[0]+(gatherX-p[0])*gather,p[1]+(c-r*.93-p[1])*gather,d,d);
    }
    function ridgeY(x){
      const pos=Math.max(1,Math.min(99,x*100/size));
@@ -170,12 +157,14 @@ import {checkCharacter} from './registry.mjs';
      :active?.marks.filter(m=>m.building&&!m.archived).map(m=>({id:m.id,site:customSite(m.building),building:m.building}))??[];
    const visible=candidates.map(c=>({...c,view:projectedSite(c.site,proj,size,turn)})).filter(c=>c.view);
    const painted=[];
-   for(const c of visible.sort((a,b)=>b.view.depth-a.view.depth)){
+   let lane=null;
+   for(const c of visible.sort((a,b)=>Number(b.id===walkSession?.target)-Number(a.id===walkSession?.target)||b.view.depth-a.view.depth)){
      const {x}=c.view;
      if(painted.some(p=>Math.abs(p.view.x-x)<size*.106)||painted.length>=3)continue;
      const foundation=terrainFoundation({ground:{x}},size,ridgeY,(c.building?.style==='tower'?.72:.86)*c.view.faceWidth);
      if(!foundation)continue;
      const hit=drawCampusOnTerrain(ctx,foundation,c.id,{...c.view,building:c.building});
+     if(c.id===walkSession?.target)lane=routeLane(x,size,foundation.width);
      painted.push(c);
      const pin=landmarkPins.get(c.id);
      if(!pin)continue;
@@ -189,9 +178,31 @@ import {checkCharacter} from './registry.mjs';
      if(!primary)by('journey-enter').hidden=true;
      else by('journey-enter').hidden=false;
    }
+   const walking=lane&&walkSession?routeFrame(walkSession.elapsed,walkSession.speed):null;
+   const walkTime=walking?walking.seconds:phase, gait=1.72,hold=.63;
+   const gaitSpeed=walking?({slow:1,steady:1.23,quick:1.48}[walkSession.speed]):1;
+   const xAt=q=>walking?routeX(lane,q,walkSession.speed):onRidge(q);
+   const walkerX=xAt(walkTime);
+   const facing=walking?lane.facing:(Math.cos(phase*.52-.46)<0?-1:1);
+   const arc=walking?0:angle(phase);
    const metric=500/size, bodyY=ridgeY(walkerX);
+   hit.style.left=(100*walkerX/size).toFixed(2)+'%';
+   function foot(offset){
+     if(walking?.done)return {x:walkerX+(offset===0?2.5:-2.5)/metric,lift:0};
+     const scale=gait*gaitSpeed,at=walkTime*scale+offset,base=Math.floor(at),part=at-base;
+     const contact=(base-offset+hold*.48)/scale,free=Math.max(0,(part-hold)/(1-hold)),blend=free*free*(3-2*free);
+     const a=xAt(contact),b=xAt(contact+1/scale);
+     return {x:a+(b-a)*blend,lift:Math.sin(free*Math.PI)*size*.010};
+   }
+   const front=foot(0),back=foot(.5);
+   if(walking){
+     ctx.beginPath();for(let i=0;i<=25;i++){const x=lane.start+(lane.end-lane.start)*i/25,y=ridgeY(x);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}
+     ctx.setLineDash([3,5]);ctx.lineWidth=1.4;ctx.strokeStyle='#f0d5a6';ctx.stroke();ctx.setLineDash([]);
+     ctx.beginPath();ctx.arc(lane.end,ridgeY(lane.end),Math.max(2,size*.005),0,TAU);ctx.fillStyle='#f0d5a6';ctx.fill();
+   }
+
    hit.style.top=(200*(bodyY-size*.040)/size).toFixed(2)+'%';
-   const stride=Math.sin(phase*gait*Math.PI*2);
+   const stride=walking?.done?0:Math.sin(walkTime*gait*gaitSpeed*Math.PI*2);
    const bodyOffset=.75*Math.abs(stride);
    by("walker-position").setAttribute("transform",
      "translate("+(walkerX*metric).toFixed(2)+" "+(bodyY*metric-bodyOffset).toFixed(2)+") rotate("+(arc*180/Math.PI).toFixed(1)+")");
@@ -222,11 +233,15 @@ import {checkCharacter} from './registry.mjs';
      const eased=ramp*ramp*(3-2*ramp);
      turn+=dt*unit/7.5*eased;phase+=dt*.68*eased;
    }
-   if(mode!=='seed')show(norm(Math.floor(turn/unit)));
+   if(walkSession&&!walkSession.done&&!document.hidden&&!document.querySelector('dialog[open]')){
+     walkSession.elapsed+=dt;
+     if(routeFrame(walkSession.elapsed,walkSession.speed).done)finishWalk();
+   }
+   if(mode!=='seed'&&!walkSession)show(norm(Math.floor(turn/unit)));
    if(!document.hidden)draw();
-   if(spinning||grab)frame=setTimeout(tick,33);else frame=0;
+   if(spinning||grab||(walkSession&&!walkSession.done))frame=setTimeout(tick,33);else frame=0;
  }
- function restart(){if(!frame&&(spinning||grab)){last=0;frame=setTimeout(tick,33);}}
+ function restart(){if(!frame&&(spinning||grab||(walkSession&&!walkSession.done))){last=0;frame=setTimeout(tick,33);}}
  function pause(){spinning=false;}
  const gesture=by('gesture-line');
  let seen=false;
@@ -252,14 +267,16 @@ import {checkCharacter} from './registry.mjs';
    show(norm(Math.floor(turn/unit)),true);draw();
  }
  document.addEventListener("visibilitychange",()=>{last=0;});
- motion.addEventListener('change',()=>{if(motion.matches){pause();draw();}});
+ motion.addEventListener('change',()=>{if(motion.matches){pause();if(walkSession){walkSession.elapsed=Infinity;finishWalk();}draw();}});
  canvas.addEventListener('keydown',e=>{
+   if(walkSession&&(e.code==='Space'||['Enter','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)))endWalk(false);
    if((e.code==='Space'||e.key==='Enter')&&!e.repeat){e.preventDefault();hideGesture();toggleMotion();return;}
    if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();step(e.key==='ArrowLeft'?-1:1);}
    if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();tilt=clampTilt(tilt+(e.key==='ArrowUp'?-.13:.13));draw();}
  });
  canvas.addEventListener('pointerdown',e=>{
    if(!e.isPrimary||e.button!==0)return;
+   if(walkSession)endWalk(false);
    hideGesture();
    grab={x:e.clientX,y:e.clientY,id:e.pointerId,moved:false};canvas.setPointerCapture(e.pointerId);restart();
  });
@@ -330,7 +347,7 @@ import {checkCharacter} from './registry.mjs';
        button.onclick=()=>{
          if(part.archived&&part.building&&occupant(owned.marks,part.building.plot,part.id)){notice('That plot already has a building. Move it before restoring this one.');return;}
          persist({...owned,marks:owned.marks.map(m=>m.id===part.id?{...m,archived:!m.archived}:m)});
-         active=owned;faces.splice(0,faces.length,...optionsForWorld(active));displayed=-1;zonePage=0;show(i);draw();
+         active=owned;syncRouteStudio();faces.splice(0,faces.length,...optionsForWorld(active));displayed=-1;zonePage=0;show(i);draw();
          by('district-nav').querySelector('[data-zone="'+i+'"]').focus();
        };li.append(button);
        if(part.archived){
@@ -350,6 +367,7 @@ import {checkCharacter} from './registry.mjs';
    pause();turn=(i+.1)*unit;show(i,true);draw();
  }
  function render(m,w=null,publicRecord=null){
+  walkSession=null;
   by('discovery-return').hidden=true;
   published=m==='seed'?FIRST_WORLD:m==='community'?publicRecord:null;
   by('public-link-open').hidden=!published;
@@ -366,7 +384,7 @@ import {checkCharacter} from './registry.mjs';
   const palette={sand:['#fff0ca','#f1cf9d','#a780b9'],moss:['#efebd4','#9de1ac','#497c65'],lilac:['#fff0e8','#c9bdff','#7957ad']};
   const c=palette[active?.avatar.outfit??'sand'],g=by('walker-face');
   g.querySelector('circle').setAttribute('fill',skinColours[appearance(active?.avatar.appearance).skin]);paintTraits(walkerTraits,active?.avatar.appearance);g.querySelector(':scope > path').setAttribute('fill',c[1]);g.querySelector('rect').setAttribute('fill',c[2]);g.querySelector('#stride-front').setAttribute('stroke',c[1]);
-  show(0);draw();restart();
+  syncRouteStudio();show(0);draw();restart();
  }
  const skinColours={porcelain:'#fff0ca',warm:'#dba174',brown:'#a26b4a',deep:'#69422e'};
  const outfitColours={sand:'#f1cf9d',moss:'#9de1ac',lilac:'#c9bdff'};
@@ -423,13 +441,63 @@ import {checkCharacter} from './registry.mjs';
      close(by('object-editor'));render('own',owned);selectDistrict(kind==='milestone'?0:1);notice(disk?'Object saved in your local draft.':'Object added for this session.');
    }catch(err){by('object-error').textContent=err.message;}
  };
+ function syncRouteStudio(){
+   const studio=by('route-studio'),select=by('route-target');
+   studio.hidden=mode!=='own';
+   if(studio.hidden){studio.open=false;return;}
+   const marks=owned?.marks.filter(m=>m.building&&!m.archived)??[];
+   const saved=routeSpec(owned?.route,marks);
+   select.replaceChildren();
+   for(const m of marks){const option=document.createElement('option');option.value=m.id;option.textContent=m.text;select.append(option);}
+   if(saved){select.value=saved.target;by('route-speed').value=saved.speed;}
+   else by('route-speed').value='steady';
+   for(const id of ['route-target','route-speed','route-play','route-save'])by(id).disabled=!marks.length;
+   by('route-cancel').hidden=!walkSession;
+   by('route-status').textContent=!marks.length?'Place a building first.':saved?'Saved route: '+select.selectedOptions[0].textContent+'.':'Choose a building to preview your route.';
+ }
+ function routeInput(){return routeSpec({target:by('route-target').value,speed:by('route-speed').value},owned?.marks??[]);}
+ function finishWalk(){
+   if(!walkSession)return;
+   walkSession.done=true;
+   by('route-status').textContent=(motion.matches?'Arrival shown without animation: ':'Explorer stopped beside ')+walkSession.label+'.';
+ }
+ function endWalk(drawReturn=true){
+   if(!walkSession)return;
+   const previous=walkSession.before;walkSession=null;
+   by('route-cancel').hidden=true;
+   by('route-status').textContent='Preview ended.';
+   if(drawReturn){({turn,tilt,phase,spinning,resumeAt}=returnToSurface(previous,performance.now()));draw();restart();}
+ }
+ for(const id of ['route-target','route-speed'])by(id).onchange=()=>{endWalk();by('route-status').textContent='Changes are not saved yet.';};
+ by('route-play').onclick=()=>{
+   if(mode!=='own'||!owned)return;
+   const spec=routeInput();
+   if(!spec)return;
+   const mark=owned.marks.find(m=>m.id===spec.target);
+   const before=walkSession?.before??rememberSurface({turn,tilt,phase,spinning,resumeAt});
+   pause();if(frame){clearTimeout(frame);frame=0;}
+   tilt=.376;turn=customSite(mark.building).longitude-Math.PI/2;phase=0;
+   walkSession={...spec,before,label:mark.text,done:false,elapsed:motion.matches?Infinity:0};
+   by('route-cancel').hidden=false;
+   by('route-status').textContent='Walking towards '+mark.text+'…';
+   if(motion.matches)finishWalk();
+   draw();restart();viewport.scrollIntoView({block:'center',behavior:'instant'});
+ };
+ by('route-cancel').onclick=()=>endWalk();
+ by('route-studio').addEventListener('toggle',()=>{if(!by('route-studio').open)endWalk();});
+ by('route-save').onclick=()=>{
+   if(mode!=='own'||!owned)return;
+   const spec=routeInput();if(!spec)return;
+   persist({...owned,route:spec});active=owned;
+   by('route-status').textContent=disk?'Route saved on this device.':'Route kept for this session. Storage is unavailable.';
+ };
  const buildDialog=by('building-dialog'),buildingForm=by('building-form');
  let editingBuilding=null;
  const plotMap=by('building-map');
  let plotGesture=null,plotHover=null;
  const selectedPlot=()=>buildingForm.querySelector('[name="plot"]:checked');
  function focusBuilding(spec){
-   pause();if(frame){clearTimeout(frame);frame=0;}
+   endWalk(false);pause();if(frame){clearTimeout(frame);frame=0;}
    turn=customSite(spec).longitude-Math.PI/2;tilt=.376;phase=0;
    show(1,true);draw();by('world-name').focus();
  }

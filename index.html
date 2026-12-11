@@ -51,6 +51,17 @@
     <button class="primary" type="button" id="leave-mark" hidden>Leave a landmark</button>
   </div>
   <p class="world-status" role="status" id="world-status">Drag the planet to explore. Tap the explorer to see their profile.</p>
+  <details id="route-studio" class="route-studio" hidden><summary>Design a walking route</summary>
+   <p class="soft">Choose an existing building. Preview an approaching walk along your planet’s ridge, then save the route on this device.</p>
+   <div class="route-controls">
+    <label>Destination<select id="route-target"></select></label>
+    <label>Walking pace<select id="route-speed"><option value="slow">Slow</option><option value="steady" selected>Steady</option><option value="quick">Quick</option></select></label>
+    <button type="button" class="secondary" id="route-play">Preview on planet</button>
+    <button type="button" class="secondary" id="route-save">Save route</button>
+    <button type="button" class="text-action" id="route-cancel" hidden>End preview</button>
+   </div>
+   <p class="soft" id="route-status" role="status"></p>
+  </details>
   <section id="local-obs" class="local-obs" hidden aria-labelledby="district-title">
     <div class="district-head"><div><p class="folio">WORLD DISTRICTS</p><h2 id="district-title">What lives here</h2></div><button class="secondary" type="button" id="add-object" hidden>Add to world</button><button class="secondary" id="build-open" type="button" hidden>Design a building</button></div>
     <nav id="district-nav" aria-label="World districts"><button data-zone="0" type="button">Milestones</button><button data-zone="1" type="button">Creations</button><button data-zone="2" type="button">Shared</button><button data-zone="3" type="button">Archive</button></nav>
