@@ -50,3 +50,23 @@ test('the welcome character is inert but the featured explorer opens a profile a
   assert.equal(explorerProfileEnabled(false,m),false);
  }
 });
+
+test('host leg segments retain length throughout the walking range, even beyond reach',async()=>{
+ const {hostLeg,hostLegArt,HOST_WALK}=await import('../src/walker-motion.js');
+ const hip={x:28,y:55},length=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+ for(const p of [{x:30,y:75},{x:12,y:76},{x:41,y:71},{x:65,y:86},hip]){
+  const s=hostLeg(hip,p);
+  assert.ok(Math.abs(length(s.hip,s.knee)-12.5)<1e-7);
+  assert.ok(Math.abs(length(s.knee,s.ankle)-13.5)<1e-7);
+ }
+ const contact={x:24,y:75};
+ assert.notEqual(hostLegArt(hip,contact,-1).sole,hostLegArt(hip,contact,1).sole);
+ assert.ok(HOST_WALK.lift<.01&&HOST_WALK.hold>.6);
+});
+
+test('host turns front-on before mirroring the entire figure',async()=>{
+ const {hostHeading}=await import('../src/walker-motion.js');
+ assert.deepEqual(hostHeading(Math.PI/2-.2),{facing:1,view:'side'});
+ assert.deepEqual(hostHeading(Math.PI/2),{facing:1,view:'front'});
+ assert.deepEqual(hostHeading(Math.PI/2+.2),{facing:-1,view:'side'});
+});

@@ -28,7 +28,9 @@ test('owner-authored building data persists and must be opted into private visit
 test('starter buildings rotate at different positions and are hidden on the far side',()=>{
  const project=turn=>(x,y,z)=>[250+180*(x*Math.cos(turn)+z*Math.sin(turn)),250+180*y,z*Math.cos(turn)-x*Math.sin(turn)];
  const records=Object.values(STARTER_BUILDINGS);
- assert.equal(new Set(records.map(p=>p.heading)).size,3);
+ assert.equal(records.length,4);
+ assert.equal(new Set(records.map(p=>p.heading)).size,records.length);
+ assert.equal(new Set(records.map(p=>p.longitude)).size,records.length);
  for(const p of records){
    assert.ok(Math.abs(Math.hypot(...worldPoint(p))-1)<1e-10);
    const turn=p.longitude-Math.PI/2;

@@ -1,0 +1,25 @@
+import WorldData from './world-data.js';
+
+export const BACKUP_LIMIT=256*1024;
+
+export function updateProfile(world,{name,bio,links}){
+ if(typeof bio==='string')bio=bio.replace(/[\r\n]+/g,' ');
+ const fields=[['name',name,44],['bio',bio,150]];
+ for(const [key,value,limit] of fields){
+   if(typeof value!=='string'||value.trim().length>limit||/[<>\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/u.test(value.trim())||(key==='name'&&!value.trim())){
+     throw Error(key==='name'?'Enter a plain display name (up to 44 characters).':'Use a single line of plain text for your bio (up to 150 characters).');
+   }
+ }
+ return WorldData.world({...world,avatar:{...world.avatar,name,bio,links}});
+}
+
+export function profileBackup(world){
+ return {version:1,kind:'orbfolk-private-backup',world:WorldData.world(world)};
+}
+
+export function restoreProfileBackup(file){
+ if(file?.version!==1||file.kind!=='orbfolk-private-backup'){
+   throw Error('Choose a private Orbfolk backup, not a visit or public profile file.');
+ }
+ return WorldData.world(file.world);
+}
