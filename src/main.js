@@ -1,4 +1,4 @@
-import {campusAnchor,rememberSurface,returnToSurface} from './landmark-state.js';
+import {campusAnchor,rememberSurface,returnToSurface,terrainFoundation,drawCampusOnTerrain} from './landmark-state.js';
 import {bayesViewer} from './bayes-viewer.js';
 import {ZONES,CAPACITY,surfaceItems,pageItems,appearance,visitSnapshot,publicCharacter} from './world-zones.js';
 import WorldData from './world-data.js';
@@ -161,23 +161,12 @@ import {checkCharacter} from './registry.mjs';
      }
    }
    const campus=mode==='seed'?campusAnchor(turn,size,ridgeY):null;
-   campusPin.hidden=!campus;
-   if(campus){
-     campusPin.style.left=campus.x.toFixed(2)+'%';
-     campusPin.style.top=campus.y.toFixed(2)+'%';
-     campusPin.style.setProperty('--campus-slope',campus.slope.toFixed(2)+'deg');
-     const {x,probe}=campus.ground;
-     const edge=Array.from({length:9},(_,i)=>{
-       const px=x+probe*(i/4-1)*1.34;
-       return [px,ridgeY(px)];
-     });
-     // Draw a curved stone contact patch on the actual world silhouette.
-     ctx.beginPath();
-     edge.forEach(([px,py],i)=>i?ctx.lineTo(px,py):ctx.moveTo(px,py));
-     for(const [px,py] of [...edge].reverse())ctx.lineTo(px,py+Math.max(3,size*.012));
-     ctx.closePath();ctx.fillStyle='#392d22';ctx.fill();
-     ctx.beginPath();edge.forEach(([px,py],i)=>i?ctx.lineTo(px,py):ctx.moveTo(px,py));
-     ctx.lineWidth=Math.max(1,size*.0022);ctx.strokeStyle='#b99f78';ctx.stroke();
+   const foundation=campus?terrainFoundation(campus,size,ridgeY):null;
+   campusPin.hidden=!foundation;
+   if(foundation){
+     const hit=drawCampusOnTerrain(ctx,foundation);
+     campusPin.style.left=(100*hit.left/size).toFixed(2)+'%';
+     campusPin.style.top=(200*hit.top/size).toFixed(2)+'%';
    }
    const metric=500/size, bodyY=ridgeY(walkerX);
    hit.style.top=(200*(bodyY-size*.040)/size).toFixed(2)+'%';

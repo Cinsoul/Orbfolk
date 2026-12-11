@@ -27,3 +27,16 @@ test('campus bases tilt with the local terrain and inset from the contour',()=>{
  assert.ok(a.y*size/200>a.ground.y);
  assert.equal(campusAnchor(0,size,x=>x===139?100:NaN), null);
 });
+
+test('the whole foundation follows a curved contour, not just its midpoint',async()=>{
+ const {terrainFoundation,drawCampusOnTerrain}=await import('../src/landmark-state.js');
+ const ridge=x=>200-.68*x+.003*(x-139)**2;
+ const anchor=campusAnchor(0,500,ridge), f=terrainFoundation(anchor,500,ridge);
+ assert.equal(f.contact.length,13);
+ assert.ok(f.contact.every(([x,y],i)=>y===ridge(x)&&f.deck[i][1]<y));
+ assert.ok(f.contact[0][0]<f.originX&&f.contact.at(-1)[0]>f.originX);
+ const drawn=[];
+ const ctx=new Proxy({}, {get(_t,k){if(k==='lineTo')return (...v)=>drawn.push(v);return ()=>{};}});
+ drawCampusOnTerrain(ctx,f);
+ assert.ok(f.contact.slice(1).every(([x,y])=>drawn.some(p=>p[0]===x&&p[1]===y)));
+});
