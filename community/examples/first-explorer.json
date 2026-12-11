@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "first-explorer",
+  "name": "First Explorer",
+  "bio": "A sample for the contribution guide, not a published member.",
+  "outfit": "moss",
+  "world": { "name": "A Quiet Orbit", "palette": "tide", "rule": "attract" },
+  "links": []
+}
