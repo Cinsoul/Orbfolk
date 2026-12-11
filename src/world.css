@@ -102,3 +102,14 @@ dialog input,dialog textarea,dialog select{min-width:0;width:100%;font:inherit;m
 .community-card{border:1px solid #34312c;background:#100f0d;padding:14px;overflow-wrap:anywhere}.community-card h3{font:25px var(--serif);margin:5px 0 0}.community-card .soft{margin:8px 0 12px}
 .world-heading h1:focus{outline:none}
 @media(max-width:690px){.top{grid-template-columns:1fr auto auto;column-gap:8px}.head-community,.about-link{min-height:42px;display:grid;align-items:center;font-size:11px}.community-head{align-items:start}.community-head .read-link{margin-top:0}.world-brand{font-size:13px}.world-brand svg{width:22px}}
+.district-head{display:flex;justify-content:space-between;align-items:end;gap:12px}.district-head h2{margin:4px 0 0;font:32px var(--serif)}
+#district-nav{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}#district-nav button{min-height:44px;background:#11110f;color:#ddd;border:1px solid #4a473e;border-radius:6px;font:600 12px system-ui;padding:7px 11px;cursor:pointer}#district-nav button[aria-pressed=true]{background:#f1e8d9;color:#17140f}
+.local-obs li{align-items:start;justify-content:space-between;word-break:break-word}.local-obs li div{min-width:0}.local-obs li span{display:block;margin-top:3px}.local-obs li p{margin:4px 0;color:#bdbbb5;font-size:13px}
+.pagination{display:flex;align-items:center;justify-content:flex-end;gap:5px;font-size:12px}.pagination button:disabled{opacity:.48;cursor:default}
+.avatar-workbench{display:grid;grid-template-columns:82px 1fr;gap:10px;margin-bottom:9px}.avatar-workbench svg{background:#1b1916;border:1px solid #403b31;border-radius:8px}.traits{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.traits select{padding-inline:5px}
+#reference-preview{width:84px;height:84px;object-fit:contain;border-radius:6px}
+dialog .checkline{display:flex;gap:8px;align-items:center;padding:4px 0;min-height:32px;margin:0;overflow-wrap:anywhere}
+dialog .checkline input{width:17px;height:17px;min-height:17px;flex:none;accent-color:#e5cfab}
+.share-preview{white-space:pre-wrap;overflow-wrap:anywhere;background:#090909;color:#ddd4c6;border:1px solid #39342b;padding:9px;font:12px/1.45 system-ui;max-height:145px;overflow:auto}
+#visit-items{max-height:195px;overflow:auto}
+@media(max-width:420px){.avatar-workbench{grid-template-columns:65px 1fr}.avatar-workbench svg{width:65px}.traits{grid-template-columns:1fr 1fr}}
