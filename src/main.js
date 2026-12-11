@@ -9,6 +9,7 @@ import WorldData from './world-data.js';
 import {STARTER_BUILDINGS,PLOTS,buildingSpec,occupant,customSite,projectedSite,PLOT_MAP_POINTS,snapPlot} from './planet-construction.js';
 import community from './community.mjs';
 import {checkCharacter} from './registry.mjs';
+import {makeSurface,planetFrame,surfaceDot} from './particle-surface.js';
 (() => {
  const canvas=document.getElementById('sphere'), canvasCtx=canvas.getContext('2d');
  const viewport=canvas.closest('.planet');
@@ -27,11 +28,8 @@ import {checkCharacter} from './registry.mjs';
  const clampTilt=value=>Math.max(-1.12,Math.min(1.12,value));
  const motion=matchMedia('(prefers-reduced-motion: reduce)');
  let spinning=!motion.matches, walkSession=null, started=false;
- const N=82,L=47;
- const sin=[],cos=[];
- for(let i=0;i<=N;i++){sin[i]=Math.sin(i*TAU/N);cos[i]=Math.cos(i*TAU/N);}
- const pathBins=Array.from({length:24},()=>[]);
- let arcDots=Array.from({length:560},(_,i)=>[Math.acos(1-2*(i+.5)/560),i*2.39996322972865,((i*281)%997)/997]);
+ let surfaceSamples=[];
+ const particleBins=Array.from({length:12},()=>[]);
  function show(index,explicit=false){
    const f=faces[index];
    if(index!==displayed){
@@ -53,91 +51,26 @@ import {checkCharacter} from './registry.mjs';
  }
  function draw(){
    if(!size)return;
-   const c=size/2,r=size*(size<530?.407:.382);
+   const globe=planetFrame(size,turn,tilt,!started);
+   const {c,r,project:proj,ridgeY}=globe;
    const angle=q=>.45*Math.sin(q*.52-.46);
    const onRidge=q=>c+r*.94*Math.sin(angle(q));
    const hit=by('avatar-hit');
-   const profile=new Float32Array(101).fill(Infinity);
-   const col=colorValue(), tint=col.join(',');
+   const tint=colorValue().map(v=>Math.round(v+(255-v)*.25)).join(',');
    ctx.clearRect(0,0,size,size);
-   const fog=ctx.createRadialGradient(c,c,r*.22,c,c,r*1.37);
-   fog.addColorStop(0,'rgba('+tint+',.085)');fog.addColorStop(.51,'rgba('+tint+',.075)');fog.addColorStop(.78,'rgba('+tint+',.025)');fog.addColorStop(1,'rgba('+tint+',0)');
-   ctx.fillStyle=fog;ctx.fillRect(0,0,size,size);
-   // The solid core is deliberately faint; depth is drawn by layered filaments.
-   const core=ctx.createRadialGradient(c-r*.24,c-r*.34,r*.12,c,c,r);
-   core.addColorStop(0,'rgba('+tint+',.16)');core.addColorStop(.62,'rgba('+tint+',.042)');core.addColorStop(1,'rgba('+tint+',0)');
-   ctx.fillStyle=core;ctx.beginPath();ctx.arc(c,c,r,0,TAU);ctx.fill();
-   const cs=Math.cos(turn),ss=Math.sin(turn), cTilt=Math.cos(tilt),sTilt=Math.sin(tilt);
-   function proj(x,y,z){
-     const X=x*cs+z*ss, Z=z*cs-x*ss, Y=y*cTilt-Z*sTilt, depth=Z*cTilt+y*sTilt;
-     const p=1+depth*.085;
-     return [c+r*p*(X*.94+Y*.20),c+r*p*(Y*.94-X*.20),depth];
+   const scale=Math.max(.78,Math.min(1.38,size/740));
+   for(const bin of particleBins)bin.length=0;
+   const rule=active?.rule, target=onRidge(phase);
+   for(let i=0;i<surfaceSamples.length;i++){
+     const dot=surfaceDot(surfaceSamples[i],globe,rule,target,i);
+     if(dot&&dot.bucket>0)particleBins[dot.bucket].push(dot.x,dot.y,(.48+dot.weight*.93)*scale);
    }
-   for(const bin of pathBins)bin.length=0;
-   for(let j=1;j<L;j++){
-     const theta=Math.PI*j/L,st=Math.sin(theta),ct=Math.cos(theta);
-     let p0;
-     for(let i=0;i<=N;i++){
-       const u=i*TAU/N;
-       const wob=.13*Math.sin(3*u+theta*3.4+phase)*st+.052*Math.sin(7*u-theta*5+phase*.65)*st;
-       const latitude=theta+wob, sr=Math.sin(latitude);
-       const rad=1+.028*Math.sin(4*u+theta*6+phase)*st;
-       const p=proj(sr*cos[i]*rad,Math.cos(latitude)*rad,sr*sin[i]*rad);
-       const col=Math.round(p[0]*100/size);
-       if(col>=0&&col<=100&&p[2]>-.43)profile[col]=Math.min(profile[col],p[1]);
-       if(p0){
-         const z=(p[2]+p0[2])/2;
-         const shade=Math.max(0,Math.min(7,Math.floor((z+1.13)*3.68)));
-         const vein=((j%11)<2?2:((j%5)<2?1:0));
-         pathBins[shade+8*vein].push(p0[0],p0[1],p[0],p[1]);
-       }
-       p0=p;
-     }
-   }
-   for(let k=0;k<24;k++){
-     const bin=pathBins[k],shade=k%8,vein=k>>3;
-     const rgba=col.map(v=>Math.min(255,Math.round(v+(255-v)*(vein===2?.56:.15))));
+   for(let shade=1;shade<particleBins.length;shade++){
+     const bin=particleBins[shade];
      ctx.beginPath();
-     for(let i=0;i<bin.length;i+=4){ctx.moveTo(bin[i],bin[i+1]);ctx.lineTo(bin[i+2],bin[i+3]);}
-     ctx.lineWidth=(vein===2?1.03:.61)*size/540;
-     const a=(.026+Math.pow(shade/7,1.48)*.66)*(vein===2?1:.77);
-     ctx.strokeStyle='rgba('+rgba.join(',')+','+a+')';ctx.stroke();
+     for(let i=0;i<bin.length;i+=3){const d=bin[i+2];ctx.moveTo(bin[i]+d,bin[i+1]);ctx.arc(bin[i],bin[i+1],d,0,TAU);}
+     ctx.fillStyle='rgba('+tint+','+(shade/11)+')';ctx.fill();
    }
-   const gatherX=onRidge(phase);
-   for(let i=0;i<arcDots.length;i++){
-     const [theta,uu,w]=arcDots[i],u=uu+Math.sin(theta*4+phase)*.068;
-     const rs=1+(active?.rule==='drift'?.33:.11)*w*w;
-     const z=Math.sin(theta);
-     const p=proj(rs*z*Math.cos(u),rs*Math.cos(theta),rs*z*Math.sin(u));
-     if(p[2]<-.39)continue;
-     const a=.09+Math.max(0,p[2])*.69;
-     ctx.fillStyle='rgba('+col.map(v=>Math.round(v+(255-v)*.58)).join(',')+','+a+')';
-     const d=(.42+w*.86)*size/540;
-     const gather=active?.rule==='attract'&&i%4===0?.24:0;
-     ctx.fillRect(p[0]+(gatherX-p[0])*gather,p[1]+(c-r*.93-p[1])*gather,d,d);
-   }
-   function ridgeY(x){
-     const pos=Math.max(1,Math.min(99,x*100/size));
-     const q=Math.floor(pos), f=pos-q;
-     const at=i=>{
-       const hits=[profile[i-1],profile[i],profile[i+1]].filter(Number.isFinite);
-       return hits.length?Math.min(...hits):c-Math.sqrt(Math.max(0,r*r-(x-c)*(x-c)));
-     };
-     return at(q)*(1-f)+at(q+1)*f;
-   }
-   // A narrow rim derived from the projected geometry, not a separate orbit.
-   ctx.beginPath();
-   for(let i=0;i<=40;i++){
-     const x=c-r*.85+(r*1.70)*i/40,y=ridgeY(x);
-     if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
-   }
-   const edge=ctx.createLinearGradient(c-r*.85,0,c+r*.85,0);
-   edge.addColorStop(0,'rgba(255,255,255,0)');
-   edge.addColorStop(.25,'rgba(255,255,255,.27)');
-   edge.addColorStop(.53,'rgba(255,255,255,.61)');
-   edge.addColorStop(.76,'rgba(255,255,255,.26)');
-   edge.addColorStop(1,'rgba(255,255,255,0)');
-   ctx.strokeStyle=edge;ctx.lineWidth=.72;ctx.stroke();
    const items = active ? surface : [];
    if(items.length){
      ctx.strokeStyle='#fff1ce';ctx.fillStyle='#fff1ce';ctx.lineWidth=Math.max(1,size*.0018);
@@ -195,6 +128,12 @@ import {checkCharacter} from './registry.mjs';
      return {x:a+(b-a)*blend,lift:Math.sin(free*Math.PI)*size*.010};
    }
    const front=foot(0),back=foot(.5);
+   if(!started){
+     const pixel=by('intro-walker');
+     const planted=front.lift<=back.lift?front:back;
+     pixel.setAttribute('transform','translate('+(walkerX*metric).toFixed(2)+' '+(ridgeY(planted.x)*metric).toFixed(2)+') scale('+facing+' 1)');
+     pixel.dataset.step=front.lift>back.lift?'front':'back';
+   }
    if(walking){
      ctx.beginPath();for(let i=0;i<=25;i++){const x=lane.start+(lane.end-lane.start)*i/25,y=ridgeY(x);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}
      ctx.setLineDash([3,5]);ctx.lineWidth=1.4;ctx.strokeStyle='#f0d5a6';ctx.stroke();ctx.setLineDash([]);
@@ -221,6 +160,8 @@ import {checkCharacter} from './registry.mjs';
  function resize(){
    size=canvas.clientWidth;
    if(!size)return;
+   const count=size<470?5200:size<760?9600:13200;
+   if(surfaceSamples.length!==count)surfaceSamples=makeSurface(count);
    const d=Math.min(devicePixelRatio||1,1.8);
    canvas.width=Math.round(size*d);canvas.height=Math.round(size*d);
    ctx.setTransform(d,0,0,d,0,0);draw();

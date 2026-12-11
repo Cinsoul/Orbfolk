@@ -250,3 +250,29 @@ dialog.create-world{width:min(760px,calc(100% - 24px));padding:0;background:#141
 @media(max-width:590px){.studio-layout{grid-template-columns:1fr;gap:12px;padding:0 14px 9px}.create-world-head,.create-world-intro,.create-world-footer{padding-inline:14px}
  .studio-preview{display:grid;grid-template-columns:minmax(95px,43%) minmax(0,1fr);align-items:center}.studio-preview-scene{min-height:94px}.studio-preview-orbit{height:94px}.studio-preview #avatar-preview{width:32px;height:37px;top:6px}.studio-preview figcaption{border-top:none;padding:8px}
  .studio-fields .form-row{gap:6px}}
+
+/* O Worlds: one quiet invitation, then a lit particle horizon. */
+.world-brand img{display:block;flex:none}
+#intro-walker{display:none}
+body[data-entry="intro"]{background:#080808}
+body[data-entry="intro"] #intro-walker{display:block}
+body[data-entry="intro"] #walker-position{display:none}
+body[data-entry="intro"] .scene{min-height:calc(100svh - 76px);justify-content:flex-end;padding:clamp(40px,12svh,124px) 0 0}
+body[data-entry="intro"] .orbital{width:min(100%,1020px)}
+body[data-entry="intro"] .planet{margin:0;width:100%;max-width:none}
+.intro-action{margin:0 0 clamp(44px,9svh,92px);padding-inline:10px}
+.intro-action h1{font:420 clamp(36px,5.3vw,78px)/1.04 system-ui,sans-serif;letter-spacing:-.055em;text-wrap:balance;margin:0 0 24px}
+.intro-action .primary{background:#f6f5f2;color:#141414;border-color:#f6f5f2;border-radius:999px;padding:12px 23px}
+.intro-action .primary:hover{background:white}
+#intro-walker[data-step="front"] .intro-foot-a{transform:translateY(-2px)}
+#intro-walker[data-step="front"] .intro-foot-b{transform:translateY(2px)}
+@media(max-width:690px){
+ body[data-entry="intro"] .scene{min-height:calc(100svh - 76px);justify-content:center;gap:0;padding:clamp(24px,7svh,64px) 0 0}
+ body[data-entry="intro"] .orbital{width:min(calc(100vw - 8px),550px)}
+ .intro-action{margin-bottom:clamp(60px,12svh,114px)}
+ .intro-action h1{max-width:14ch}
+}
+@media(max-height:650px) and (min-width:691px){
+ body[data-entry="intro"] .orbital{max-width:760px}
+ .intro-action{margin-bottom:32px}
+}
