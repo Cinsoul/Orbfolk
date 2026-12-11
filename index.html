@@ -133,12 +133,41 @@
   </details>
 </div>
 </section>
-<dialog id="my-profile" class="my-profile" aria-labelledby="my-profile-title">
- <div class="dialog-head"><p class="folio">MY WORLD STUDIO</p><button type="button" class="text-action" data-close="my-profile">Close</button></div>
+<dialog id="my-profile" class="identity-card" aria-labelledby="my-profile-title">
+ <div class="dialog-head"><p class="folio">YOUR PROFILE</p><button type="button" class="text-action" data-close="my-profile">Close</button></div>
+ <div class="identity-cover" aria-hidden="true"><canvas width="640" height="288"></canvas><div class="identity-avatar"></div></div>
  <h2 id="my-profile-title" tabindex="-1">My profile</h2>
- <p id="my-profile-summary" class="soft"></p>
- <div class="profile-actions"><button id="profile-world" type="button" class="primary">Open my world</button><button id="profile-edit" type="button" class="secondary">Edit my information</button></div>
- <p class="soft">This profile stays in this browser. Changes do not edit a published profile.</p>
+ <p id="my-profile-summary" class="identity-meta"></p>
+ <p id="my-profile-bio" class="identity-bio"></p>
+ <nav id="my-profile-social" class="profile-social" aria-label="My social profiles"></nav>
+ <div class="profile-actions"><button id="profile-world" type="button" class="primary">Enter my world</button><button id="profile-edit" type="button" class="secondary">Edit profile</button></div>
+ <p class="identity-storage soft" id="my-profile-status" role="status"></p>
+ <details class="identity-options"><summary>Backup and sharing</summary>
+  <div class="profile-actions"><button type="button" class="text-action" id="profile-publish">Preview public version</button><button type="button" class="text-action" id="profile-backup">Download private backup</button><button type="button" class="text-action" id="profile-restore">Restore a backup</button></div>
+ </details>
+</dialog>
+<dialog id="profile-editor" class="profile-editor" aria-labelledby="profile-editor-title">
+ <form id="profile-edit-form">
+  <div class="dialog-head"><p class="folio">ONLY ON THIS DEVICE</p><button type="button" class="text-action" data-close="profile-editor">Cancel</button></div>
+  <h2 id="profile-editor-title">Edit profile</h2>
+  <label>Display name<input id="profile-edit-name" autocomplete="off" maxlength="44" required></label>
+  <label>Bio<textarea id="profile-edit-bio" maxlength="150" rows="3"></textarea></label>
+  <details class="identity-options"><summary>Social links</summary><label>X<input data-social="X" type="url" maxlength="250" placeholder="https://"></label><label>Instagram<input data-social="Instagram" type="url" maxlength="250" placeholder="https://"></label><label>YouTube<input data-social="YouTube" type="url" maxlength="250" placeholder="https://"></label><label>GitHub<input data-social="GitHub" type="url" maxlength="250" placeholder="https://"></label><label>LinkedIn<input data-social="LinkedIn" type="url" maxlength="250" placeholder="https://"></label></details>
+  <p class="error" id="profile-edit-error" role="alert"></p>
+  <p class="soft">Nothing is published when you save.</p>
+  <button type="submit" class="primary">Save changes</button>
+ </form>
+</dialog>
+<dialog id="profile-backup-dialog" aria-labelledby="profile-backup-title">
+ <form id="profile-backup-form">
+  <div class="dialog-head"><p class="folio">PRIVATE BACKUP</p><button type="button" class="text-action" data-close="profile-backup-dialog">Cancel</button></div>
+  <h2 id="profile-backup-title">Restore a backup</h2>
+  <label>Orbfolk private backup<input id="profile-backup-file" type="file" accept=".json,application/json" required></label>
+  <p class="soft">The file stays on this device. It may contain private notes and links; do not submit it to the public directory.</p>
+  <label class="checkline" id="profile-replace-label"><input id="profile-replace-confirm" type="checkbox"> Replace this device’s existing draft</label>
+  <p id="profile-backup-error" class="error" role="alert"></p>
+  <button type="submit" class="primary" id="profile-restore-submit">Restore locally</button>
+ </form>
 </dialog>
 <dialog id="world-finder" class="world-finder" aria-labelledby="world-finder-title">
  <div class="dialog-head"><p class="folio">WORLD DIRECTORY</p><button type="button" class="text-action" data-close="world-finder">Close</button></div>
@@ -217,7 +246,7 @@
   <div class="studio-fields">
    <label>World name<input id="world-input" aria-describedby="world-name-check" required maxlength="46" placeholder="e.g. The quiet orbit"></label>
    <p id="world-name-check" class="soft name-check" role="status">Only checked against the public directory. Private drafts are not searchable.</p>
-   <label>Explorer name <span class="studio-optional">Optional</span><input id="avatar-name" maxlength="44" placeholder="Explorer"></label>
+   <label id="studio-initial-name">Explorer name <span class="studio-optional">Optional</span><input id="avatar-name" maxlength="44" placeholder="Explorer"></label>
    <fieldset class="planet-choices"><legend>Choose a starting point</legend><div class="planet-options" id="planet-options"></div>
     <p class="soft" id="style-selection">Quiet white · fine particles</p>
    </fieldset>
@@ -249,11 +278,6 @@
     <details class="social-fields"><summary>Use a reference photo</summary><div class="studio-photo"><label>Reference photo<input id="avatar-reference" type="file" accept="image/jpeg,image/png,image/webp"></label><p class="soft">Only shown on this device while editing. Never saved or included in an export.</p><img id="reference-preview" alt="Your local reference photo" hidden></div></details>
     </div>
    </details>
-   <details class="studio-options" name="studio-options" id="studio-profile-details"><summary>Add bio and links</summary>
-    <div class="studio-option-body"><p class="soft">These stay in your draft unless you select them when sharing.</p>
-    <label>Short bio<textarea id="avatar-bio" maxlength="150" rows="2" placeholder="A sentence about you"></textarea></label>
-    <label>X<input data-social="X" type="url" maxlength="250" placeholder="https://"></label><label>Instagram<input data-social="Instagram" type="url" maxlength="250" placeholder="https://"></label><label>YouTube<input data-social="YouTube" type="url" maxlength="250" placeholder="https://"></label><label>GitHub<input data-social="GitHub" type="url" maxlength="250" placeholder="https://"></label><label>LinkedIn<input data-social="LinkedIn" type="url" maxlength="250" placeholder="https://"></label></div>
-   </details>
   </div>
  </div>
  <div class="create-world-footer"><p id="studio-error" class="error" role="alert"></p><div><span>Saved only on this device</span><button type="submit" id="studio-save" class="primary">Create my world</button></div></div>
@@ -271,8 +295,15 @@
  </div>
  </dialog>
  <template id="founder-social-assets"><a href="https://xhslink.com/o/9IgqjIyrAUn" aria-label="小红书" title="小红书"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAIGNIUk0AAHomAACAhAAA+gAAAIDoAAB1MAAA6mAAADqYAAAXcJy6UTwAAAFiUExURQAAAP8nQf8nQf8nQf8nQf8nQf8oQv/9/v/R1v/L0f/z9P83T/9PZP93h/9ccP8xSv/19v/t7/9yg/8/Vv9idf8+Vf/////S1/9cb/+dqf+Wov+4wP9DWf/29/9ld//+/v+rtf8zS/+ToP96iv+Rnv9+jf/Dyv+Xo/9mef+2v//Hzf9wgf81Tf/3+P/w8v+tt/+msf+Pnf9IXv9LYf/ByP/i5f89Vf/AyP9sfv+Om//w8f/i5v9SZ/+hrP+wuf/g5P/y8/8pQ/9tfv/Q1f9YbP+8xP/9/f/5+v/R1/9HXf+eqv8qRP84UP/V2v8wSf+5wv/v8f/4+f+qtP+Hlf+Hlv+6wv9BWP+Jl/+Mmv/j5v9OY/97i/9XbP89VP+Sn/8ySv9CWf8rRf+lsP/M0v86Uf/k5/+5wf9nef/x8v9bbv+Zpf+1vv/Cyf/09f90hf8pQv+Vof9pe/9idP9/j//l6P9UaXpJ81EAAAAFdFJOUwAmrfHvq4AXdQAAAAFiS0dEFnzRqBkAAAAHdElNRQfqDAsDCjsgWEezAAABJ0lEQVQ4y93TV1MCMRQF4Owu14IugsqxIEYRu2LFDrIgxb52RLFj7+X/SyI6vsg+OeN4HnJfvkkyyRzGFFWjH6KpCmOKjYrEpjCVikZlWnGgMbLIfwIlpWVyltsrKnVdd1TpTld1DdW6vwDqxKhHAzUC8DTlF3ibeYsErb42Afzt1IFOf1c3enr7fP2BAQwODUswglEBAsExDozTBCbzm01NzyBUuIMDYQFmI0Y0hjkJ4naecCKZmpcgigUBYnxxybu8IsGqyROmuYZ1CTawKcAWtneA9OcRu0QZeCTYw74A6WQ24z84/AaOCuA4nj3BKblDZ67c+UXOhcvclQDXNwh/vINh3N7dEz08cv6U4iLPZAbpJfL69pd+83eBZXEsq2dZXqv6vwNobTod/J2CYQAAACV0RVh0ZGF0ZTpjcmVhdGUAMjAyNi0xMi0xMVQwMzoxMDo1MCswMDowMHLU5n0AAAAldEVYdGRhdGU6bW9kaWZ5ADIwMjYtMTItMTFUMDM6MTA6NTArMDA6MDADiV7BAAAAKHRFWHRkYXRlOnRpbWVzdGFtcAAyMDI2LTEyLTExVDAzOjEwOjU5KzAwOjAwwQQ6zQAAAABJRU5ErkJggg==" alt="" width="24" height="24" draggable="false"></a><a href="https://www.instagram.com/_cinsoul" aria-label="Instagram" title="Instagram"><img src="data:image/png;base64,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" alt="" width="24" height="24" draggable="false"></a><a href="https://x.com/xindi_w" aria-label="X" title="X"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAB7ElEQVR4Ae1XMZLCMAwUdw0ldJQ8ATpKnkBJByUd8ALyA/gBdJTQUtHS8QT4AaRM5ctmThmfogQ75CYNmhGTbGJr45Vk0yAiQzXaF9VsHwIZAofDgYwxqo9GI/K16/X6cqyxvdVqmdvtZh6PhwmCIHXcw7vdrpFj8ny9XhsYxhe8lwWHw2EycLFYpNh0Ok2w8/nsFHy1WrkE1wnAN5tNMkGv10ux3W6XIab5fD5P3ovldCGrP2Ap4LiW8uRJAcIwe1wpArYU0FJimhQgxaQ9cqX4BZYCgSVmS8HBfRP1JQEsY1xKGSmAcTC+l0QrIWDraicVMBBA4O1265ScpQnAMbkMwphjub1HAI7EkxoDK7n0/gQQGATsCmDMo+z++Hf8E5CjPZ9PiqKIZrMZhWFIl8slxcbjMTWbTTqdTuRrXoz5i2WXRIL+WxWw2+Uml13rnJUT4K9E9nMFaF3SxiojoO1u2rJzl4z3/+oIcHBMLiUp2rDe3ozg+BIYtNee87KjGzLGndPx7JD/0K7xog2Gl30ymaSY1jm9CPhsrXnnBK1zOhHgCWWtF7l2TtA6p3S1E+73exoMBrRcLul4PJKL3e93arfbSUeMA1O/36eYPHU6nWQu7pyaqRlfZnezV05anhSN34va7PPXrHYCP+VaTG3LBV1KAAAAAElFTkSuQmCC" alt="" width="24" height="24" draggable="false"></a><a href="https://youtube.com/@xindiarthera" aria-label="YouTube" title="YouTube"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAAAGXRFWHRTb2Z0d2FyZQBBZG9iZSBJbWFnZVJlYWR5ccllPAAAAa9JREFUeNrsWdFtwjAQvVj8Nxs0bBAmaNggbAATECYAJoAN6AZkA8IEuBPABqQTpHexK4VUpLTYhpP8pFOkyLHeu9ydcxcADw8PD487EPxlcQUQgbIuXFsj0cpfni0Dte7/ApBkiJcU7U0TiUHdewRODftAew+6nIDkx2hntOpJjbhlXeQrJpa1ySeMyH9bnWdCa5gyLEDTpoCEoYCac6CrzpnpGRAIXSZZgvJAGN0xdu6LWoC5+F+tAHY7p0KE+dRCfxwOSkxo/QBPhLWts0wJSVNmb+AiQvGs2W5VWEURQwHtsFosmAogUD7M5wDHoxJkUMCr28IXqZDabIwkubihQXlmvJCAvdsWBXuT4RBgMsHWpLx3t093OUBkl0uAfh+gKIxt23NCngiTx8n7rKoQER6NVMhYIG9XwHoNMBgA5LlVH/WshMtsBiCli+CUZvvhOHbdFxv+mHPj9ctBGPuWUk+6Sob8ZbMKFQwFFM3mmO1gqymC02hxfG1MwWG4m7YS+YcIqkqkkMbrITx2vF7qZD3pr+a8PV638YOjS/AtPzlkwLMqenh4eHDElwADAJGUvRlMT6P5AAAAAElFTkSuQmCC" alt="" width="24" height="24" draggable="false"></a><a href="https://www.linkedin.com/in/xindi-wang-w99" aria-label="LinkedIn" title="LinkedIn"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAMAAACdt4HsAAAAIGNIUk0AAHomAACAhAAA+gAAAIDoAAB1MAAA6mAAADqYAAAXcJy6UTwAAABCUExURf///wBzsgBzsgBzsgBzsgBzskCWxYC52eDu9v///1CfyhB8t7DU5yCFvMDc7PD3+mCozzCNwNDl8aDL4nCw1JDC3fCdrGIAAAAFdFJOUwCA8BDQVucD3wAAAAFiS0dEAIgFHUgAAAAHdElNRQfqDAsDCjsgWEezAAAA7UlEQVRYw+3X2w6DIAwGYDy0gDrQHd7/VTcTREZMRtstSzb+KxPTT5BqUqVqQpoWiGmbbi/vemr5mj55PqceoIkAef1hFxHg1QN8AkCtUQCgsY+YYiIH0IaUCjlgNsDwgLiA4iVkgN4B/R1AvAXxS5Qfo7iRQNzK1BAARD0gjq+A7SUm12tH4BSPR4904ORsEj9TgcXb58w0YMrr0y4pAQ7ipIBdpIAmA945dz7YQyEQTg4j4WmA37a82PR+ObCf+4UFJD+XKwu4JV8UCxikAL4RABYAFajAHwLU/BIgHjjEI4+SDl2q44x9qibkDuOoSx/vYv7BAAAAJXRFWHRkYXRlOmNyZWF0ZQAyMDI2LTEyLTExVDAzOjEwOjU5KzAwOjAw50yjrgAAACV0RVh0ZGF0ZTptb2RpZnkAMjAyNi0xMi0xMVQwMzoxMDo1OSswMDowMJYRGxIAAAAodEVYdGRhdGU6dGltZXN0YW1wADIwMjYtMTItMTFUMDM6MTA6NTkrMDA6MDDBBDrNAAAAAElFTkSuQmCC" alt="" width="24" height="24" draggable="false"></a></template>
- <dialog id="profile" aria-labelledby="profile-name"><div class="dialog-head"><p class="folio">EXPLORER PROFILE</p><button data-close="profile" type="button" class="text-action">Close</button></div>
- <h2 id="profile-name"></h2><p id="profile-bio" class="soft"></p><nav id="profile-social" class="profile-social" aria-label="Explorer social profiles"></nav><a id="profile-about" href="#about" class="read-link">Read my story ↘</a></dialog>
+ <dialog id="profile" class="identity-card" aria-labelledby="profile-name">
+ <div class="dialog-head"><p class="folio">EXPLORER PROFILE</p><button data-close="profile" type="button" class="text-action">Close</button></div>
+ <div class="identity-cover" aria-hidden="true"><canvas width="640" height="288"></canvas><div class="identity-avatar"></div></div>
+ <h2 id="profile-name" tabindex="-1"></h2><p id="profile-handle" class="identity-meta"></p><p id="profile-bio" class="identity-bio"></p>
+ <nav id="profile-social" class="profile-social" aria-label="Explorer social profiles"></nav>
+ <div class="profile-actions"><button type="button" id="profile-visit" class="primary">Return to this world</button><button type="button" id="profile-follow" class="secondary">Follow</button></div>
+ <button id="profile-landmark" type="button" class="identity-landmark"><span class="folio">RECOMMENDED LANDMARK</span><strong>Arthera workshop</strong></button>
+ <p id="profile-visitor-status" class="soft" role="status"></p>
+ </dialog>
  <dialog id="submission-dialog" aria-labelledby="submission-title"><form id="submission-form">
  <div class="dialog-head"><p class="folio">COMMUNITY CONTRIBUTION</p><button type="button" data-close="submission-dialog" class="text-action">Close</button></div>
  <h2 id="submission-title">Add your explorer</h2><p class="soft">A maintainer can review this JSON before listing you. Use a nickname if you prefer. Your photo, milestones, private objects and shared landmarks are never included in this public file.</p>

@@ -1,0 +1,37 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import D from '../src/world-data.js';
+import {updateProfile,profileBackup,restoreProfileBackup} from '../src/profile-data.js';
+import {publicCharacter,visitSnapshot} from '../src/world-zones.js';
+import {findPublicWorlds, FIRST_WORLD, publicWorldLink} from '../src/world-directory.js';
+
+const make=()=>D.world({
+ id:'local-world-a1',name:'Local Harbor',theme:'tide',rule:'drift',
+ avatar:{name:'Explorer',appearance:{hair:'crop'},outfit:'moss'},
+ marks:[{id:'archived-note-a1',worldId:'local-world-a1',text:'Private notes',kind:'milestone',archived:true}]
+});
+
+test('profile edits persist as an avatar-only change without touching world identity or objects',()=>{
+ const before=make(), next=updateProfile(before,{name:' River ',bio:'First line\nSecond line',links:[{type:'X',url:'https://x.com/river?utm_source=track'}]});
+ assert.deepEqual({...next,avatar:before.avatar},before);
+ assert.deepEqual(next.avatar,{...before.avatar,name:'River',bio:'First line Second line',links:[{type:'X',url:'https://x.com/river'}]});
+ assert.deepEqual(D.world(JSON.parse(JSON.stringify(next))),next);
+ assert.equal(before.avatar.name,'Explorer');
+ assert.throws(()=>updateProfile(before,{name:' ',bio:'',links:[]}),/display name/);
+ assert.throws(()=>updateProfile(before,{name:'River',bio:'<b>',links:[]}),/plain text/);
+});
+
+test('backup includes archived content and identity, but cannot be mistaken for a public or visit export',()=>{
+ const draft=updateProfile(make(),{name:'Local River',bio:'Private sample',links:[{type:'X',url:'https://x.com/river'}]});
+ const backup=profileBackup(draft);
+ assert.deepEqual(restoreProfileBackup(JSON.parse(JSON.stringify(backup))),draft);
+ const visit={version:1,kind:'visit',world:visitSnapshot(draft)};
+ assert.throws(()=>restoreProfileBackup(visit),/private Orbfolk backup/);
+ assert.throws(()=>D.file(backup),/visit or landmark/);
+ assert.throws(()=>restoreProfileBackup({...backup,world:{...draft,id:'x'}}),/not valid/);
+ const publicCopy=publicCharacter(draft,'river');
+ assert.deepEqual([publicCopy.bio,publicCopy.links],[ '', [] ]);
+ assert.equal(Object.hasOwn(publicCopy,'marks'),false);
+ assert.equal(findPublicWorlds([],'Local River').total,0);
+ assert.match(publicWorldLink('https://example.test/Orbfolk/',FIRST_WORLD,[]),/\?world=xindi$/);
+});

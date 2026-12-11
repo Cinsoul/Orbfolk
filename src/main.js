@@ -6,6 +6,7 @@ import {FIRST_WORLD,WORLD_FLOWS,directoryPage,findPublicWorlds,publicWorldAt,pub
 import {PROPOSAL_LIMIT,makeWorkspace,planMoves,undoMoves} from './creative-workspace.js';
 import {routeSpec,routeLane,routeX,arrivalFrame} from './explorer-route.js';
 import WorldData from './world-data.js';
+import {BACKUP_LIMIT,updateProfile,profileBackup,restoreProfileBackup} from './profile-data.js';
 import {STARTER_BUILDINGS,PLOTS,buildingSpec,occupant,customSite,projectedSite,PLOT_MAP_POINTS,snapPlot} from './planet-construction.js';
 import community from './community.mjs';
 import {checkCharacter} from './registry.mjs';
@@ -701,19 +702,18 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  };
  const open=d=>{if(!d.open)d.showModal();},close=d=>{if(d.open)d.close();};
  for(const b of document.querySelectorAll('[data-close]'))b.onclick=()=>close(by(b.dataset.close));
- function openWorldStudio(profileEdit=false){
+ function openWorldStudio(){
   by('studio-title').textContent=owned?'Edit your world':'Create a world';
   by('studio-save').textContent=owned?'Save changes':'Create my world';
   for(const panel of studio.querySelectorAll('details'))panel.open=false;
   by('world-input').value=owned?.name??'';by('rule-input').value=owned?.rule??'orbit';
-  by('avatar-name').value=owned?.avatar.name??'';by('avatar-bio').value=owned?.avatar.bio??'';by('outfit-input').value=owned?.avatar.outfit??'sand';
-  for(const input of studioForm.querySelectorAll('[data-social]'))input.value=owned?.avatar.links.find(x=>x.type===input.dataset.social)?.url??'';
+  by('studio-initial-name').hidden=Boolean(owned);
+  by('avatar-name').value=owned?.avatar.name??'';by('outfit-input').value=owned?.avatar.outfit??'sand';
   const look=appearance(owned?.avatar.appearance);for(const k of Object.keys(look))by(k+'-input').value=look[k];previewLook();
   initialStyle=owned?(owned.style??null):planetStyle(planetPresets.quiet);previewPhase=0;
   by('style-json').value='';by('style-brief-value').value='';by('style-brief-label').hidden=true;
   setStudioStyle(initialStyle);
   by('studio-error').textContent='';open(studio);if(!previewHandle)previewLoop();
-  if(profileEdit){by('studio-profile-details').open=true;by('avatar-bio').focus();}
  }
  function openMine(){
    if(!owned){openWorldStudio();return;}
@@ -724,13 +724,9 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  studioForm.onsubmit=e=>{e.preventDefault();try{
   if(!worldNameKey(by('world-input').value)){by('world-input').focus();throw Error('Enter a visible world name.');}
   const nameMatch=updateWorldNameCheck();
-  const links=[];
-  for(const input of studioForm.querySelectorAll('[data-social]')){
-   if(!input.value.trim())continue;const url=D.social(input.dataset.social,input.value);if(!url){by('studio-profile-details').open=true;input.focus();throw Error('Use an HTTPS profile address on '+input.dataset.social+'.');}links.push({type:input.dataset.social,url});
-  }
   const history=owned&&!sameStyle(draftStyle,initialStyle)?{previousStyle:initialStyle}:owned&&Object.hasOwn(owned,'previousStyle')?{previousStyle:owned.previousStyle}:{};
   persist({...history,style:draftStyle,id:owned?.id??D.id(),name:by('world-input').value,theme:owned?.theme??'snow',rule:by('rule-input').value,marks:owned?.marks??[],route:owned?.route,
-    avatar:{name:by('avatar-name').value,bio:by('avatar-bio').value,outfit:by('outfit-input').value,appearance:readLook(),links}});
+    avatar:{...owned?.avatar,name:owned?.avatar.name??by('avatar-name').value,outfit:by('outfit-input').value,appearance:readLook()}});
   close(studio);render('own',owned);notice(disk?(nameMatch?'Draft saved locally. Choose a different name before publishing.':'Draft saved on this device.'):'Storage unavailable here. Export a copy before closing.');
  }catch(err){by('studio-error').textContent=err.message;}};
  function syncExplorerAccess(){
@@ -738,30 +734,116 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    if(by('avatar-hit').hidden)avatarHover=false;
    by('hint').textContent='Drag the planet to explore. '+'Tap the explorer to open their profile. '+'Tap the planet or press Space to pause or resume. Arrow keys also work.';
  }
- function showProfile(){
-  const a=active?.avatar??{name:'Xindi Wang',bio:'Founder of Arthera. I want to build a world out of particles.',links:seedSocial};
-  by('profile-name').textContent=a.name;by('profile-bio').textContent=a.bio;
-  const list=by('profile-social');list.replaceChildren();
-  for(const item of a.links){
-   const link=document.createElement('a');link.href=item.url;link.target='_blank';link.rel='noopener noreferrer';
+ const mine=by('my-profile'),editor=by('profile-editor'),editForm=by('profile-edit-form');
+ const restore=by('profile-backup-dialog'),restoreForm=by('profile-backup-form');
+ function paintIdentity(dialog,world,avatar,founder=false){
+   const c=dialog.querySelector('canvas').getContext('2d');
+   if(c){
+    const palette=D.themes[world?.theme??'snow'],rule=world?.rule??'orbit';
+    const spec=world?.style??legacyPlanetStyle(palette,rule),g=planetFrame(460,.35,.376,true);
+    c.clearRect(0,0,640,288);c.save();c.translate(90,122);
+    paintStyle(c,makeSurface(4300,spec.seed),g,spec,{rule});c.restore();
+   }
+   const slot=dialog.querySelector('.identity-avatar');slot.replaceChildren();
+   if(founder){
+    const img=document.createElement('img');img.src=asset('./founder/xindi-front.svg');img.alt='';slot.append(img);
+   }else{
+    const mini=by('avatar-preview').cloneNode(true),look=appearance(avatar?.appearance);
+    const [suit,skin,traits]=['preview-suit','preview-skin','preview-traits'].map(id=>mini.querySelector('#'+id));
+    skin.setAttribute('fill',skinColours[look.skin]);suit.setAttribute('fill',outfitColours[avatar?.outfit??'sand']);
+    paintTraits(traits,look);mini.removeAttribute('id');for(const node of mini.querySelectorAll('[id]'))node.removeAttribute('id');
+    slot.append(mini);
+   }
+ }
+ function paintSocial(list,links){
+  list.replaceChildren();list.hidden=!links.length;
+  for(const item of links){
+   const link=document.createElement('a');link.href=item.url;link.target='_blank';link.rel='noopener noreferrer';link.setAttribute('aria-label',item.type);link.title=item.type;
    const icon=socialIcons.get(item.type);
    if(icon){const clone=icon.cloneNode();clone.width=20;clone.height=20;link.append(clone);}
-   link.append(document.createTextNode(item.type));list.append(link);
+   else link.textContent=item.type;
+   list.append(link);
   }
-  if(!a.links.length)list.textContent='No social links shared.';by('profile-about').hidden=Boolean(active);open(profile);
+ }
+ function showProfile(){
+  const a=active?.avatar??{name:'Xindi Wang',bio:'Founder of Arthera. I want to build a world out of particles.',links:seedSocial};
+  paintIdentity(profile,active,a,mode==='seed');
+  by('profile-name').textContent=a.name;by('profile-bio').textContent=a.bio;by('profile-bio').hidden=!a.bio;
+  by('profile-handle').textContent=published?'@'+directoryWorldId(published)+' · '+published.world.name:active.name;
+  paintSocial(by('profile-social'),a.links);
+  const follow=by('profile-follow');follow.hidden=!published;
+  const update=()=>{if(published){const saved=following.has(directoryWorldId(published));follow.textContent=saved?'Unfollow':'Follow';follow.setAttribute('aria-pressed',String(saved));}};
+  update();by('profile-visitor-status').textContent='';
+  follow.onclick=()=>{if(published)by('profile-visitor-status').textContent=toggleFollowing(directoryWorldId(published));update();};
+  by('profile-landmark').hidden=mode!=='seed';
+  by('profile-visit').onclick=()=>{close(profile);by('world-name').focus({preventScroll:true});};
+  open(profile);by('profile-name').focus({preventScroll:true});
  }
  by('avatar-hit').onclick=showProfile;
- const mine=by('my-profile');
+ function drawMine(message=''){
+   paintIdentity(mine,owned,owned?.avatar);
+   by('my-profile-title').textContent=owned?.avatar.name??'Make this world yours';
+   by('my-profile-summary').textContent=owned?.name??'No personal world on this device yet.';
+   by('my-profile-bio').textContent=owned?.avatar.bio??'';by('my-profile-bio').hidden=!owned?.avatar.bio;
+   paintSocial(by('my-profile-social'),owned?.avatar.links??[]);
+   by('profile-world').textContent=owned?'Enter my world':'Create my world';
+   for(const id of ['profile-edit','profile-backup','profile-publish'])by(id).hidden=!owned;
+   by('my-profile-status').textContent=message||(owned?(disk?'Saved on this device only.':'Changes are in this session only. Download a backup.'):'Your changes stay on this device unless you choose to share.');
+ }
  by('header-profile').onclick=()=>{
-   if(owned&&mode!=='own'){notice('');render('own',owned);}
-   by('my-profile-summary').textContent=owned?owned.avatar.name+' · '+owned.name:'You haven’t created a local world on this device.';
-   by('profile-world').textContent=owned?'Open my world':'Create my world';
-   by('profile-edit').hidden=!owned;
+   drawMine();mine.querySelector('details').open=false;
    open(mine);by('my-profile-title').focus({preventScroll:true});
  };
  by('profile-world').onclick=()=>{close(mine);openMine();};
- by('profile-edit').onclick=()=>{close(mine);openWorldStudio(true);};
- by('profile-about').onclick=e=>{e.preventDefault();close(profile);open(by('about'));};
+ by('profile-edit').onclick=()=>{
+   if(!owned)return;
+   by('profile-edit-name').value=owned.avatar.name;by('profile-edit-bio').value=owned.avatar.bio;
+   for(const input of editForm.querySelectorAll('[data-social]'))input.value=owned.avatar.links.find(x=>x.type===input.dataset.social)?.url??'';
+   editForm.querySelector('details').open=false;by('profile-edit-error').textContent='';
+   open(editor);by('profile-edit-name').focus();
+ };
+ editForm.addEventListener('invalid',e=>{if(e.target.matches('[data-social]'))editForm.querySelector('details').open=true;},true);
+ editForm.onsubmit=e=>{
+   e.preventDefault();if(!owned)return;
+   try{
+     const links=[];
+     for(const input of editForm.querySelectorAll('[data-social]')){
+       if(!input.value.trim())continue;
+       const url=D.social(input.dataset.social,input.value.trim());
+       if(!url){editForm.querySelector('details').open=true;input.focus();throw Error('Use an HTTPS profile address on '+input.dataset.social+'.');}
+       links.push({type:input.dataset.social,url});
+     }
+     persist(updateProfile(owned,{name:by('profile-edit-name').value,bio:by('profile-edit-bio').value,links}));
+     if(mode==='own'){
+       active=owned;faces.splice(0,faces.length,...optionsForWorld(active));show(norm(Math.floor(turn/unit)),true);
+       by('avatar-hit').setAttribute('aria-label','Open '+active.avatar.name+'’s profile');
+     }
+     close(editor);drawMine(disk?'Profile saved on this device. Nothing was published.':'Profile updated for this session only. Download a backup before leaving.');
+   }catch(err){by('profile-edit-error').textContent=err.message;}
+ };
+ by('profile-backup').onclick=()=>{if(owned)writeFile(profileBackup(owned),'orbfolk-private-backup.json');};
+ by('profile-restore').onclick=()=>{
+   restoreForm.reset();by('profile-backup-error').textContent='';
+   by('profile-replace-label').hidden=!owned;by('profile-replace-confirm').required=Boolean(owned);
+   open(restore);
+ };
+ restoreForm.onsubmit=async e=>{
+   e.preventDefault();const input=by('profile-backup-file'),file=input.files[0],existing=owned,button=by('profile-restore-submit');
+   if(!file||button.disabled)return;
+   button.disabled=true;by('profile-backup-error').textContent='';
+   try{
+     if(file.size>BACKUP_LIMIT)throw Error('Choose a backup under 256 KiB.');
+     const next=restoreProfileBackup(JSON.parse(await file.text()));
+     if(!restore.open||input.files[0]!==file||owned!==existing)return;
+     if(owned&&!by('profile-replace-confirm').checked)throw Error('Confirm that you want to replace your current draft.');
+     localStorage.setItem(key,JSON.stringify(next));owned=next;disk=true;
+     if(mode==='own')render('own',owned);
+     close(restore);drawMine('Backup restored on this device. Nothing was published.');
+   }catch(err){
+     if(restore.open&&input.files[0]===file)by('profile-backup-error').textContent=err instanceof SyntaxError?'This is not a valid JSON file.':err.message;
+   }finally{button.disabled=false;}
+ };
+ by('profile-publish').onclick=()=>{if(owned){close(mine);openMine();by('share-character').click();}};
  function setPublicAddress(item){
    const next=new URL(location.href);
    if(item)next.searchParams.set('world',item===FIRST_WORLD?'xindi':item.id);
@@ -984,6 +1066,13 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  let directoryIndex=0,lastVisit=null,lastVisitSource=null,scope='following';
  const followingKey='orbfolk-following-v1';
  let following=new Set();try{following=readWorldFollowing(localStorage.getItem(followingKey),community);}catch{}
+ function toggleFollowing(id){
+   if(following.has(id))following.delete(id);
+   else if(following.size<300)following.add(id);
+   else return 'You can follow up to 300 worlds on this device.';
+   try{localStorage.setItem(followingKey,JSON.stringify([...following]));return '';}
+   catch{return 'Following updated for this visit only; browser storage is unavailable.';}
+ }
  const communityDialog=by('community');
  function startExperience(withHint=false){
     if(started)return;
@@ -1045,11 +1134,8 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    follow.type='button';follow.className='text-action';follow.textContent=saved?'Unfollow':'Follow';follow.dataset.follow=id;
    follow.setAttribute('aria-label',(saved?'Unfollow ':'Follow ')+c.world.name);
    follow.onclick=()=>{
-     if(!saved&&following.size>=300){by('discovery-status').textContent='You can follow up to 300 worlds on this device.';return;}
-     if(saved)following.delete(id);else following.add(id);
-     let onDisk=true;try{localStorage.setItem(followingKey,JSON.stringify([...following]));}catch{onDisk=false;}
-     drawDirectory();
-     if(!onDisk){by('discovery-status').hidden=false;by('discovery-status').textContent='Following updated for this visit only; browser storage is unavailable.';}
+     const note=toggleFollowing(id);drawDirectory();
+     if(note){by('discovery-status').hidden=false;by('discovery-status').textContent=note;}
      const next=Array.from(by('community-list').querySelectorAll('[data-follow]')).find(btn=>btn.dataset.follow===id);
      (next||by('community-following')).focus({preventScroll:true});
    };
@@ -1137,6 +1223,8 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    setCampus(item.inside?'study':'exterior');by('campus-close').focus();
  }
  for(const pin of landmarkPins.values())pin.onclick=enterCampus;
+ by('profile-landmark').dataset.landmark='arthera';
+ by('profile-landmark').onclick=()=>{close(profile);enterCampus({currentTarget:by('profile-landmark')});};
  by('journey-enter').onclick=enterCampus;
  for(const b of places.querySelectorAll('[data-landmark]'))b.onclick=enterCampus;
  by('campus-close').onclick=()=>campusRoom.close();
@@ -1145,7 +1233,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    ({turn,tilt,phase,spinning,resumeAt}=returnToSurface(surfaceMemory,performance.now()));
    grab=null;last=0;surfaceMemory=null;
    show(norm(Math.floor(turn/unit)));draw();restart();
-   const target=campusOpener?.hidden?places.querySelector('summary'):campusOpener;target?.focus({preventScroll:true});
+   const target=campusOpener===by('profile-landmark')?by('avatar-hit'):campusOpener?.hidden?places.querySelector('summary'):campusOpener;target?.focus({preventScroll:true});
    campusOpener=null;
  });
  let avatarHover=false;
