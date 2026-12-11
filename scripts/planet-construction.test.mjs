@@ -1,0 +1,38 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {STARTER_BUILDINGS,PLOTS,buildingSpec,worldPoint,projectedSite,customSite,occupant} from '../src/planet-construction.js';
+import {visitSnapshot,publicCharacter} from '../src/world-zones.js';
+import D from '../src/world-data.js';
+
+const spec={style:'tower',colour:'ice',floors:3,plot:5,heading:-1};
+const id='local-world-123',world={id,name:'Small planet',theme:'snow',rule:'orbit',avatar:{name:'Test',links:[]},marks:[]};
+const mark={id:'local-building-123',worldId:id,text:'Studio',author:'Test',kind:'creation',shape:'beacon',building:spec};
+test('plots identify independent stable positions and exclude occupied active buildings',()=>{
+ assert.equal(new Set(PLOTS.map(p=>p.longitude)).size,8);
+ assert.deepEqual(customSite(spec),{...PLOTS[5],heading:-.48});
+ assert.equal(occupant([mark],5),mark);
+ assert.equal(occupant([mark],5,mark.id),undefined);
+ assert.equal(occupant([{...mark,archived:true}],5),undefined);
+ assert.throws(()=>D.world({...world,marks:[mark,{...mark,id:'local-building-456'}]}),/same plot/);
+});
+test('owner-authored building data persists and must be opted into private visit files',()=>{
+ const w=D.world({...world,marks:[mark]});
+ assert.deepEqual(w.marks[0].building,spec);
+ assert.deepEqual(visitSnapshot(w).marks,[]);
+ const visit=visitSnapshot(w,{items:[mark.id]});
+ assert.deepEqual(D.file({version:1,kind:'visit',world:visit}).world.marks[0].building,spec);
+ assert.ok(!Object.hasOwn(publicCharacter(w,'test-id'),'marks'));
+ assert.throws(()=>D.file({version:1,kind:'landmark',piece:mark}),/world owner/);
+ for(const invalid of [{...spec,plot:99},{...spec,floors:12},{...spec,style:'<script>'},{...spec,heading:'0'}])assert.equal(buildingSpec(invalid),null);
+});
+test('starter buildings rotate at different positions and are hidden on the far side',()=>{
+ const project=turn=>(x,y,z)=>[250+180*(x*Math.cos(turn)+z*Math.sin(turn)),250+180*y,z*Math.cos(turn)-x*Math.sin(turn)];
+ const records=Object.values(STARTER_BUILDINGS);
+ assert.equal(new Set(records.map(p=>p.heading)).size,3);
+ for(const p of records){
+   assert.ok(Math.abs(Math.hypot(...worldPoint(p))-1)<1e-10);
+   const turn=p.longitude-Math.PI/2;
+   assert.ok(projectedSite(p,project(turn),500,turn));
+   assert.equal(projectedSite(p,project(turn+Math.PI),500,turn+Math.PI),null);
+ }
+});

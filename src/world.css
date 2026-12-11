@@ -149,3 +149,12 @@ dialog .checkline input{width:17px;height:17px;min-height:17px;flex:none;accent-
 .visit-summary{padding:8px 12px;margin:10px 0;border:1px solid #3d3730;border-radius:8px;overflow-wrap:anywhere}
 .visit-summary h3{margin:0;font-size:15px}.visit-summary ul{margin:5px 0;padding-inline-start:18px;color:#d8d2ca}
 #public-link-dialog input{width:100%;margin-bottom:8px}
+
+.building-studio{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start;margin-bottom:12px}
+#building-preview{width:100%;height:auto;display:block;border:1px solid #3f3d39;border-radius:10px;background:#0a0a0b}
+.building-plots{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:6px}
+.building-plots label{display:flex!important;align-items:center;gap:6px;min-height:38px;padding:6px;border:1px solid #3f3d39;border-radius:6px;font-size:12px}
+.building-plots label:has(input:checked){border-color:#f1e8d9;background:#28251e}
+.building-plots label:has(input:disabled){opacity:.56}
+.district-head>div:first-child{margin-right:auto}.district-head{flex-wrap:wrap;gap:8px}
+@media(max-width:520px){.building-studio{grid-template-columns:1fr}#building-preview{max-height:125px;object-fit:contain}}

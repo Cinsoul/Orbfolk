@@ -33,7 +33,6 @@
 <path id="stride-front" d="M 2 -14 L 4 -7 L 4 -.7 L 7 -.6" stroke="#f1d5a5" stroke-width="3.5"/>
 <path id="swing-arm" d="M 4 -23 L 6 -19 L 8 -15" stroke="#fff0ce" stroke-width="2.5"/>
 </g></g></g></svg>
-<button type="button" id="landmark-hit" class="campus-pin" aria-label="Enter Bayes study space" hidden><span>Bayes</span></button>
  <button type="button" id="avatar-hit" class="avatar-hit" aria-label="Open Xindi Wang’s profile" hidden></button>
 <span class="gesture-line" id="gesture-line" aria-hidden="true" hidden>Drag the planet</span>
 </div>
@@ -52,7 +51,7 @@
   </div>
   <p class="world-status" role="status" id="world-status">Drag the planet to explore. Tap the explorer to see their profile.</p>
   <section id="local-obs" class="local-obs" hidden aria-labelledby="district-title">
-    <div class="district-head"><div><p class="folio">WORLD DISTRICTS</p><h2 id="district-title">What lives here</h2></div><button class="secondary" type="button" id="add-object" hidden>Add to world</button></div>
+    <div class="district-head"><div><p class="folio">WORLD DISTRICTS</p><h2 id="district-title">What lives here</h2></div><button class="secondary" type="button" id="add-object" hidden>Add to world</button><button class="secondary" id="build-open" type="button" hidden>Design a building</button></div>
     <nav id="district-nav" aria-label="World districts"><button data-zone="0" type="button">Milestones</button><button data-zone="1" type="button">Creations</button><button data-zone="2" type="button">Shared</button><button data-zone="3" type="button">Archive</button></nav>
     <p id="district-summary" class="soft" aria-live="polite"></p>
     <ul id="landmark-list"></ul>
@@ -161,6 +160,19 @@
   <label>Object shape<select id="mark-shape"><option value="beacon">Beacon</option><option value="keepsake">Keepsake</option><option value="constellation">Constellation</option></select></label>
   <label>A short note (optional)<textarea id="mark-details" maxlength="220" rows="2"></textarea></label>
  <p id="mark-error" class="error" role="alert"></p><button type="submit" class="primary">Download contribution</button></form></dialog>
+ <dialog id="building-dialog" aria-labelledby="building-title"><form id="building-form">
+ <div class="dialog-head"><p class="folio">LOCAL BUILDING STUDIO</p><button data-close="building-dialog" type="button" class="text-action">Close</button></div>
+ <h2 id="building-title">Design a building</h2><p class="soft">Choose a design and an empty plot. The foundation snaps to the surface, and the structure stays upright.</p>
+ <div class="building-studio"><canvas id="building-preview" width="240" height="140" role="img" aria-label="Building design preview"></canvas>
+ <div><label>Building name<input id="building-name" maxlength="64" required></label>
+ <label>Template<select id="building-style"><option value="studio">Workshop</option><option value="campus">Campus</option><option value="tower">Tower</option></select></label>
+ <label>Floors<select id="building-floors"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option></select></label>
+ <label>Material colour<select id="building-colour"><option value="natural">Original</option><option value="sand">Sandstone</option><option value="moss">Moss</option><option value="ice">Glacier</option></select></label>
+ <label>Facing<select id="building-heading"><option value="-2">Far left</option><option value="-1">Left</option><option value="0" selected>Front</option><option value="1">Right</option><option value="2">Far right</option></select></label></div></div>
+ <fieldset><legend>Choose a plot around your planet</legend><div id="building-plots" class="building-plots"></div></fieldset>
+ <p id="building-error" class="error" role="alert"></p>
+ <button type="submit" class="primary">Place building</button>
+ </form></dialog>
  <dialog id="object-editor" aria-labelledby="object-title"><form id="object-form">
  <div class="dialog-head"><p class="folio">LOCAL DRAFT</p><button data-close="object-editor" type="button" class="text-action">Close</button></div>
  <h2 id="object-title">Add to your world</h2><p class="soft">Turn a chapter of your life into a milestone, or place something you made in the Creations district. This stays on this device until you share it.</p>

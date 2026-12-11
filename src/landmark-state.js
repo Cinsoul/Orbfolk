@@ -1,3 +1,4 @@
+import {BUILDING_COLOURS,BUILDING_STYLES} from './planet-construction.js';
 const TAU=2*Math.PI;
 export function campusAnchor(angle,size,ridge){
  if(!Number.isFinite(angle)||!(size>0))return null;
@@ -17,9 +18,9 @@ export function returnToSurface(snapshot,now){
 
 // First create a continuous retaining surface. The lower edge is the measured
 // render contour; the upper edge is the straight base the building stands on.
-export function terrainFoundation(anchor,size,ridge){
+export function terrainFoundation(anchor,size,ridge,scale=1){
  const {x}=anchor.ground;
- const width=Math.min(size*.14,83);
+ const width=Math.min(size*.14,83)*scale;
  const half=width/2,stepCount=12;
  const contact=Array.from({length:stepCount+1},(_,i)=>{
   const px=x+half*(2*i/stepCount-1);
@@ -35,11 +36,11 @@ export function terrainFoundation(anchor,size,ridge){
   contact,overlap:Math.max(.7,size*.0018)};
 }
 
-export function drawCampusOnTerrain(ctx,foundation,id="bayes"){
+export function drawCampusOnTerrain(ctx,foundation,id="bayes",view={}){
  const {width,originX,deckY,deck,contact,overlap}=foundation;
  const unit=width/88;
  const pos=(u,dy)=>{
-  const dx=u*unit;
+  const dx=u*unit*(view.mirror?-1:1);
   return [originX+dx,deckY+dy*unit];
  };
  function poly(points,fill,stroke=null){
@@ -54,7 +55,18 @@ export function drawCampusOnTerrain(ctx,foundation,id="bayes"){
  poly([...deck,...contact.slice().reverse().map(([x,y])=>[x,y+overlap])],'#544639');
  ctx.beginPath();contact.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.lineWidth=Math.max(.8,unit);ctx.strokeStyle='#a89477';ctx.stroke();
  poly(wall([[-43,0],[26,0],[44,-9],[-25,-9]]),'#7e6851');
- if(id==='essec'){
+ if(view.building){
+   const b=view.building,style=BUILDING_STYLES[b.style],wide=b.style==='campus'?36:b.style==='tower'?23:31;
+   const h=b.floors*8+6, left=-wide,right=wide-11,side=12;
+   poly(wall([[left,0],[right,0],[right,-h],[left,-h]]),BUILDING_COLOURS[b.colour]??style.wall,'#232427');
+   poly(wall([[right,0],[right+side,-7],[right+side,-h-7],[right,-h]]),'#434348');
+   poly(wall([[left,-h],[right,-h],[right+side,-h-7],[left+side,-h-7]]),style.roof);
+   for(let floor=0;floor<b.floors;floor++){
+    const y=-4-floor*8;
+    for(let i=0;i<4;i++){const x=left+4+i*(right-left-6)/4;
+     poly(wall([[x,y],[x+5,y],[x+5,y-4],[x,y-4]]),style.glass);}
+   }
+  }else if(id==='essec'){
    poly(wall([[-37,0],[31,0],[31,-29],[-37,-29]]),'#c7c4ba','#948f82');
    poly(wall([[31,0],[42,-6],[42,-35],[31,-29]]),'#7b817d');
    poly(wall([[-37,-29],[31,-29],[42,-35],[-26,-35]]),'#e5e0d4');
@@ -83,5 +95,5 @@ export function drawCampusOnTerrain(ctx,foundation,id="bayes"){
  }
  }
  ctx.restore();
- return {left:originX,top:deckY-width*.25};
+ return {left:originX,top:deckY-width*(view.building?.floors??2)*.125};
 }

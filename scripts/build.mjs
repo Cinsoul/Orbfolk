@@ -22,7 +22,7 @@ if(!process.argv.includes('--check')){
   await rm(dist,{recursive:true,force:true});
   await mkdir(join(dist,'assets'),{recursive:true});
   await cp(join(root,'index.html'),join(dist,'index.html'));
-  for(const file of ['world.css','world-data.js','main.js','registry.mjs','world-zones.js','world-directory.js','landmark-state.js','landmark-route.js','bayes-viewer.js']) await cp(join(root,'src',file),join(dist,'assets',file));
+  for(const file of ['world.css','world-data.js','main.js','registry.mjs','world-zones.js','world-directory.js','landmark-state.js','landmark-route.js','planet-construction.js','bayes-viewer.js']) await cp(join(root,'src',file),join(dist,'assets',file));
   for(const file of ['bayes-2021.svg','essec.svg','arthera.svg']) await cp(join(root,'src','assets',file),join(dist,'assets',file));
   await writeFile(join(dist,'assets','community.mjs'),'export default '+JSON.stringify(characters,null,2)+';\n');
   console.log('Built dist/index.html');
