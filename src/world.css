@@ -113,7 +113,7 @@ dialog .checkline input{width:17px;height:17px;min-height:17px;flex:none;accent-
 .share-preview{white-space:pre-wrap;overflow-wrap:anywhere;background:#090909;color:#ddd4c6;border:1px solid #39342b;padding:9px;font:12px/1.45 system-ui;max-height:145px;overflow:auto}
 #visit-items{max-height:195px;overflow:auto}
 @media(max-width:420px){.avatar-workbench{grid-template-columns:65px 1fr}.avatar-workbench svg{width:65px}.traits{grid-template-columns:1fr 1fr}}
-.campus-pin{position:absolute;z-index:2;transform:translate(-50%,-100%);width:clamp(57px,12vw,103px);min-height:44px;display:block;padding:0;background:none;border:0;touch-action:manipulation}
+.campus-pin{position:absolute;z-index:2;transform:translate(-61%,-99%) rotate(var(--campus-slope,0deg));transform-origin:61% 99%;width:clamp(57px,12vw,103px);min-height:44px;display:block;padding:0;background:none;border:0;touch-action:manipulation}
 .campus-pin svg{width:100%;display:block;filter:drop-shadow(0 4px 6px #000c)}.campus-pin span{position:absolute;left:50%;bottom:3%;transform:translateX(-50%);font:650 9px/1 system-ui;padding:4px 7px;border-radius:4px;background:#18140eea;color:#ffefcc;pointer-events:none}.campus-pin:hover svg,.campus-pin:focus-visible svg{filter:drop-shadow(0 0 9px #f6ca7a83)}
 .campus-dialog{width:min(920px,calc(100% - 28px));padding:17px 20px;background:#11100d;border-color:#585044}
 .campus-content{display:grid;grid-template-columns:1.45fr 1fr;gap:20px;align-items:center;padding:12px 0 5px}

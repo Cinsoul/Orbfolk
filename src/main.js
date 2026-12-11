@@ -162,7 +162,23 @@ import {checkCharacter} from './registry.mjs';
    }
    const campus=mode==='seed'?campusAnchor(turn,size,ridgeY):null;
    campusPin.hidden=!campus;
-   if(campus){campusPin.style.left=campus.x.toFixed(2)+'%';campusPin.style.top=campus.y.toFixed(2)+'%';}
+   if(campus){
+     campusPin.style.left=campus.x.toFixed(2)+'%';
+     campusPin.style.top=campus.y.toFixed(2)+'%';
+     campusPin.style.setProperty('--campus-slope',campus.slope.toFixed(2)+'deg');
+     const {x,probe}=campus.ground;
+     const edge=Array.from({length:9},(_,i)=>{
+       const px=x+probe*(i/4-1)*1.34;
+       return [px,ridgeY(px)];
+     });
+     // Draw a curved stone contact patch on the actual world silhouette.
+     ctx.beginPath();
+     edge.forEach(([px,py],i)=>i?ctx.lineTo(px,py):ctx.moveTo(px,py));
+     for(const [px,py] of [...edge].reverse())ctx.lineTo(px,py+Math.max(3,size*.012));
+     ctx.closePath();ctx.fillStyle='#392d22';ctx.fill();
+     ctx.beginPath();edge.forEach(([px,py],i)=>i?ctx.lineTo(px,py):ctx.moveTo(px,py));
+     ctx.lineWidth=Math.max(1,size*.0022);ctx.strokeStyle='#b99f78';ctx.stroke();
+   }
    const metric=500/size, bodyY=ridgeY(walkerX);
    hit.style.top=(200*(bodyY-size*.040)/size).toFixed(2)+'%';
    const stride=Math.sin(phase*gait*Math.PI*2);
