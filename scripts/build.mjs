@@ -33,7 +33,7 @@ if(!process.argv.includes('--check')){
   await mkdir(join(dist,'assets'),{recursive:true});
   const html=await readFile(join(root,'index.html'),'utf8');
   for(const file of ['world.css','world-data.js','profile-data.js','main.js','registry.mjs','world-zones.js','world-directory.js','landmark-state.js','landmark-route.js','planet-construction.js','explorer-route.js','creative-workspace.js','bayes-viewer.js','particle-surface.js','planet-style.js','founder-world.js','world-names.js','walker-motion.js','particle-avatar.js']) await cp(join(root,'src',file),join(dist,'assets',file));
-  for(const file of ['bayes-2021.svg','essec.svg','arthera.svg','o-worlds.svg']) await cp(join(root,'src','assets',file),join(dist,'assets',file));
+  for(const file of ['bayes-2021.svg','essec.svg','arthera.svg','o-worlds.svg','github-mark.svg']) await cp(join(root,'src','assets',file),join(dist,'assets',file));
   const founderDir=join(root,'src','assets','founder'), builtFounder=join(dist,'assets','founder');
   await cp(founderDir,builtFounder,{recursive:true,filter:path=>!path.endsWith('.pvox')});
   const model=await readFile(join(founderDir,'particle.pvox'));

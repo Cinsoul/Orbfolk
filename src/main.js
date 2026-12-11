@@ -780,6 +780,10 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
   for(const item of links){
    const link=document.createElement('a');link.href=item.url;link.target='_blank';link.rel='noopener noreferrer';link.setAttribute('aria-label',item.type);link.title=item.type;
    const icon=socialIcons.get(item.type);
+   if(item.type==='GitHub'){
+     const handle=/^https:\/\/github\.com\/([a-z0-9-]+)\/?$/i.exec(item.url)?.[1];
+     if(handle)link.title='GitHub · @'+handle;
+   }
    if(icon){const clone=icon.cloneNode();clone.width=20;clone.height=20;link.append(clone);}
    else link.textContent=item.type;
    list.append(link);
@@ -812,8 +816,10 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  }
  by('header-profile').onclick=()=>{
    drawMine();mine.querySelector('details').open=false;
+   by('view-particle-profile').hidden=mode!=='seed'||!started;
    open(mine);by('my-profile-title').focus({preventScroll:true});
  };
+ by('view-particle-profile').onclick=()=>{if(mode==='seed'&&started){close(mine);showProfile();}};
  by('profile-world').onclick=()=>{close(mine);openMine();};
  by('profile-edit').onclick=()=>{
    if(!owned)return;

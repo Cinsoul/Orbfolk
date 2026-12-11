@@ -405,3 +405,6 @@ body[data-entry="active"][data-world-view="own"] .orbital{width:min(955px,100%,m
 
 /* Icon hit areas are unfilled. Keyboard navigation keeps its focus indication. */
 :is(.world-brand,.header-search,.profile-social a):focus-visible{outline:2px solid #f7f6f2;outline-offset:2px}
+
+.identity-public-profile{display:block;min-height:44px;margin-top:4px;font-size:13px}
+@media(max-width:360px){.identity-card .profile-social{column-gap:0}}

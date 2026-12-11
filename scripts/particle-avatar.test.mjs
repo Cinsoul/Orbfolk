@@ -45,3 +45,12 @@ test('the founder profile has a lightweight, standalone portrait from the same m
  assert.equal(portrait.toString('ascii',8,12),'WEBP');
  assert.ok(portrait.length>1_000&&portrait.length<28_000);
 });
+
+test('the founder GitHub entry uses a bundled original mark and the public Cinsoul profile',async()=>{
+ const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+ const template=html.split('<template id="founder-social-assets">')[1].split('</template>')[0];
+ assert.match(template,/<a href="https:\/\/github\.com\/Cinsoul" aria-label="GitHub"[^>]*><img src="\.\/assets\/github-mark\.svg"/);
+ const icon=await readFile(new URL('../src/assets/github-mark.svg',import.meta.url),'utf8');
+ assert.match(icon,/<svg[^>]*viewBox="0 0 24 24"><path fill="#fff"/);
+ assert.doesNotMatch(icon,/<(?:rect|image|script)\b/);
+});
