@@ -36,3 +36,15 @@ test('starter buildings rotate at different positions and are hidden on the far 
    assert.equal(projectedSite(p,project(turn+Math.PI),500,turn+Math.PI),null);
  }
 });
+
+test('map preview snaps to geometric plots without rerouting occupied targets',async()=>{
+ const {PLOT_MAP_POINTS,snapPlot}=await import('../src/planet-construction.js');
+ for(const [i,p] of PLOT_MAP_POINTS.entries())assert.deepEqual(snapPlot(p.x+.008,p.y,[]),{plot:i,occupied:false});
+ const {x,y}=PLOT_MAP_POINTS[5];
+ assert.deepEqual(snapPlot(x,y,[mark]),{plot:5,occupied:true});
+ assert.deepEqual(snapPlot(x,y,[mark],mark.id),{plot:5,occupied:false});
+ assert.deepEqual(snapPlot(x,y,[{...mark,archived:true}]),{plot:5,occupied:false});
+ assert.deepEqual(snapPlot(.5,.5,[]),{plot:null,occupied:false});
+ assert.deepEqual(snapPlot(-.01,.5,[]),{plot:null,occupied:false});
+ assert.deepEqual(snapPlot(NaN,0,[]),{plot:null,occupied:false});
+});

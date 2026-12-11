@@ -4,7 +4,7 @@ import {bayesViewer} from './bayes-viewer.js';
 import {ZONES,CAPACITY,surfaceItems,pageItems,appearance,visitSnapshot,publicCharacter} from './world-zones.js';
 import {FIRST_WORLD,WORLD_FLOWS,directoryPage,publicWorldAt,publicWorldLink} from './world-directory.js';
 import WorldData from './world-data.js';
-import {STARTER_BUILDINGS,PLOTS,buildingSpec,occupant,customSite,projectedSite} from './planet-construction.js';
+import {STARTER_BUILDINGS,PLOTS,buildingSpec,occupant,customSite,projectedSite,PLOT_MAP_POINTS,snapPlot} from './planet-construction.js';
 import community from './community.mjs';
 import {checkCharacter} from './registry.mjs';
 (() => {
@@ -317,6 +317,11 @@ import {checkCharacter} from './registry.mjs';
      const li=document.createElement('li'),body=document.createElement('div'),title=document.createElement('strong'), kind=document.createElement('span');
      title.textContent=part.text;kind.textContent=(part.building?'Building · plot '+(part.building.plot+1):part.shape)+(part.kind==='shared'?' · By '+part.author:'');body.append(title,kind);
      if(part.details){const d=document.createElement('p');d.textContent=part.details;body.append(d);}li.append(body);
+     if(part.building&&!part.archived){
+       const locate=document.createElement('button');locate.type='button';locate.className='text-action';locate.textContent='See on planet';
+       locate.setAttribute('aria-label','See '+part.text+' on planet');locate.onclick=()=>focusBuilding(part.building);
+       li.append(locate);
+     }
      if(mode==='own'){
        if(part.building&&!part.archived){const edit=document.createElement('button');edit.type='button';edit.className='text-action';edit.textContent='Edit building';edit.onclick=()=>editBuilding(part);li.append(edit);}
        const button=document.createElement('button');button.type='button';button.className='text-action';button.textContent=part.archived?'Restore':'Archive';
@@ -419,8 +424,82 @@ import {checkCharacter} from './registry.mjs';
  };
  const buildDialog=by('building-dialog'),buildingForm=by('building-form');
  let editingBuilding=null;
+ const plotMap=by('building-map');
+ let plotGesture=null,plotHover=null;
+ const selectedPlot=()=>buildingForm.querySelector('[name="plot"]:checked');
+ function focusBuilding(spec){
+   pause();if(frame){clearTimeout(frame);frame=0;}
+   turn=customSite(spec).longitude-Math.PI/2;tilt=.376;phase=0;
+   show(1,true);draw();by('world-name').focus();
+ }
+ function plotAt(e){
+   const b=plotMap.getBoundingClientRect();
+   return snapPlot((e.clientX-b.left)/b.width,(e.clientY-b.top)/b.height,owned?.marks??[],editingBuilding?.id);
+ }
+ function drawPlotMap(target=null){
+   const c=plotMap.getContext('2d'),w=plotMap.width,mid=w/2;
+   if(!c)return;
+   const selected=selectedPlot(),fixed=selected?Number(selected.value):null;
+   const active=target??{plot:fixed,occupied:false};
+   c.clearRect(0,0,w,w);
+   const orb=c.createRadialGradient(mid-32,mid-43,10,mid,mid,mid);
+   orb.addColorStop(0,'#26282b');orb.addColorStop(1,'#0d0e11');
+   c.beginPath();c.arc(mid,mid,mid-5,0,2*Math.PI);c.fillStyle=orb;c.fill();c.strokeStyle='#686052';c.lineWidth=1;c.stroke();
+   c.strokeStyle='#aaa59840';
+   for(const ring of [.16,.28,.4]){c.beginPath();c.arc(mid,mid,w*ring,0,2*Math.PI);c.stroke();}
+   const studio=buildingInput();
+   for(const [i,p] of PLOT_MAP_POINTS.entries()){
+     const x=p.x*w,y=p.y*w,blocked=Boolean(occupant(owned?.marks??[],i,editingBuilding?.id));
+     const hovered=active.plot===i;const radius=hovered?17:13;
+     c.beginPath();c.arc(x,y,radius,0,2*Math.PI);c.fillStyle=blocked?'#563431':hovered?'#f0e4cf':fixed===i?'#7a6c56':'#2c2b2b';c.fill();
+     c.strokeStyle=blocked?'#ffc2b3':hovered||fixed===i?'#f0e2c8':'#a79d8a';c.lineWidth=hovered?1.7:1;c.stroke();
+     c.fillStyle=hovered&&!blocked?'#211b15':'#f7ede0';c.font='600 12px system-ui';c.textAlign='center';c.textBaseline='middle';
+     c.fillText(blocked?'×':String(i+1),x,y+1);
+     if(hovered&&!blocked&&studio){
+       const h=5+4*studio.floors;
+       c.globalAlpha=.8;c.fillStyle='#a88c67';c.fillRect(x-8,y-16-h,16,h);
+       c.fillStyle='#f2e5ce';c.fillRect(x-9,y-18-h,18,2);c.globalAlpha=1;
+     }
+   }
+ }
+ function announcePlot(result){
+   const selected=selectedPlot();
+   const text=result?.occupied?'Plot '+(result.plot+1)+' is occupied. Your selection is unchanged.':
+     result?.plot!=null?'Preview: plot '+(result.plot+1)+'. Release to select.':
+     result?'Drag near a plot to preview it.':
+     selected?'Plot '+(Number(selected.value)+1)+' selected. Save to place your building.':'No plot selected.';
+   if(by('building-placement').textContent!==text)by('building-placement').textContent=text;
+ }
+ plotMap.addEventListener('pointerdown',e=>{
+   if(!e.isPrimary||e.button!==0||plotGesture!==null)return;
+   plotGesture=e.pointerId;plotMap.setPointerCapture(e.pointerId);plotHover=plotAt(e);
+   drawPlotMap(plotHover);announcePlot(plotHover);
+ });
+ plotMap.addEventListener('pointermove',e=>{
+   if(e.pointerId!==plotGesture)return;
+   const target=plotAt(e);
+   if(target.plot===plotHover?.plot&&target.occupied===plotHover?.occupied)return;
+   plotHover=target;drawPlotMap(target);announcePlot(target);
+ });
+ plotMap.addEventListener('pointerup',e=>{
+   if(e.pointerId!==plotGesture)return;
+   const target=plotAt(e);plotGesture=null;plotHover=null;
+   if(target.plot!==null&&!target.occupied){
+     const radio=buildingForm.querySelector('[name="plot"][value="'+target.plot+'"]');
+     if(radio&&!radio.disabled)radio.checked=true;
+   }
+   previewBuilding();drawPlotMap();announcePlot(target.occupied?target:null);
+ });
+ function cancelPlot(e){
+   if(e.pointerId!==plotGesture)return;
+   plotGesture=null;plotHover=null;drawPlotMap();announcePlot(null);
+ }
+ plotMap.addEventListener('pointercancel',cancelPlot);
+ plotMap.addEventListener('lostpointercapture',cancelPlot);
+ buildDialog.addEventListener('close',()=>{plotGesture=null;plotHover=null;});
+
  function buildingInput(){
-   const plot=buildingForm.querySelector('[name="plot"]:checked');
+   const plot=selectedPlot();
    if(!plot)return null;
    return buildingSpec({plot:Number(plot.value),style:by('building-style').value,colour:by('building-colour').value,floors:Number(by('building-floors').value),heading:Number(by('building-heading').value)});
  }
@@ -454,10 +533,10 @@ import {checkCharacter} from './registry.mjs';
    }
    by('building-error').textContent=chosen?'':'All plots are occupied. Archive a building to free a plot.';
    buildingForm.querySelector('button[type="submit"]').disabled=!chosen;
-   open(buildDialog);previewBuilding();
+   open(buildDialog);previewBuilding();drawPlotMap();announcePlot(null);
  }
  by('build-open').onclick=()=>editBuilding();
- buildingForm.onchange=previewBuilding;
+ buildingForm.onchange=()=>{previewBuilding();drawPlotMap();announcePlot(null);};
  buildingForm.onsubmit=e=>{
    e.preventDefault();if(mode!=='own'||!owned)return;
    try{
@@ -466,8 +545,7 @@ import {checkCharacter} from './registry.mjs';
      if(!editingBuilding&&owned.marks.length>=CAPACITY)throw Error('Your world is full. Remove an archived object first.');
      const mark={id:editingBuilding?.id??D.id(),worldId:owned.id,text,author:owned.avatar.name,kind:'creation',shape:'beacon',archived:false,details:'',building:b};
      persist({...owned,marks:editingBuilding?owned.marks.map(m=>m.id===mark.id?mark:m):[...owned.marks,mark]});
-     close(buildDialog);render('own',owned);pause();turn=customSite(b).longitude-Math.PI/2;
-     show(1,true);draw();by('world-name').focus();
+     close(buildDialog);render('own',owned);focusBuilding(b);
      notice(disk?'Building placed on plot '+(b.plot+1)+'. Saved on this device.':'Building placed for this session. Storage is unavailable.');
    }catch(err){by('building-error').textContent=err.message;}
  };

@@ -169,7 +169,14 @@
  <label>Floors<select id="building-floors"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option></select></label>
  <label>Material colour<select id="building-colour"><option value="natural">Original</option><option value="sand">Sandstone</option><option value="moss">Moss</option><option value="ice">Glacier</option></select></label>
  <label>Facing<select id="building-heading"><option value="-2">Far left</option><option value="-1">Left</option><option value="0" selected>Front</option><option value="1">Right</option><option value="2">Far right</option></select></label></div></div>
- <fieldset><legend>Choose a plot around your planet</legend><div id="building-plots" class="building-plots"></div></fieldset>
+ <fieldset class="plot-picker"><legend>Choose a plot around your planet</legend>
+ <div class="plot-layout">
+  <canvas id="building-map" width="320" height="320" aria-hidden="true"></canvas>
+  <div><p class="soft" id="building-map-help">Tap a dot or drag across the map to preview that plot. Occupied plots don’t move your selection.</p>
+  <div id="building-plots" class="building-plots" aria-describedby="building-map-help"></div>
+  <p id="building-placement" class="soft" role="status"></p></div>
+ </div>
+ </fieldset>
  <p id="building-error" class="error" role="alert"></p>
  <button type="submit" class="primary">Place building</button>
  </form></dialog>

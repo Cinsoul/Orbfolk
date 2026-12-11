@@ -158,3 +158,9 @@ dialog .checkline input{width:17px;height:17px;min-height:17px;flex:none;accent-
 .building-plots label:has(input:disabled){opacity:.56}
 .district-head>div:first-child{margin-right:auto}.district-head{flex-wrap:wrap;gap:8px}
 @media(max-width:520px){.building-studio{grid-template-columns:1fr}#building-preview{max-height:125px;object-fit:contain}}
+
+.plot-picker{margin-top:12px;min-width:0}
+.plot-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:12px;align-items:center}
+#building-map{display:block;max-width:320px;width:100%;aspect-ratio:1;touch-action:none;cursor:crosshair;margin-inline:auto}
+#building-placement{min-height:2.5em;margin:7px 0 0}
+@media(max-width:560px){.plot-layout{grid-template-columns:1fr}#building-map{max-width:230px}}

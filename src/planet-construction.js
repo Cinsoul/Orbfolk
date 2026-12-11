@@ -36,3 +36,19 @@ export function projectedSite(site,project,size,turn){
 export function customSite(spec){
  return {...PLOTS[spec.plot],heading:spec.heading*.48};
 }
+
+// Polar map uses the same authored coordinates as the interactive planet.
+export const PLOT_MAP_POINTS=PLOTS.map(plot=>{
+ const [x,,z]=worldPoint(plot);
+ return {x:.5+.49*x,y:.5-.49*z};
+});
+export function snapPlot(x,y,marks,editingId){
+ if(!Number.isFinite(x)||!Number.isFinite(y)||Math.hypot(x-.5,y-.5)>.5)
+   return {plot:null,occupied:false};
+ let plot=null,best=.104;
+ for(const [i,p] of PLOT_MAP_POINTS.entries()){
+   const d=Math.hypot(x-p.x,y-p.y);
+   if(d<best){best=d;plot=i;}
+ }
+ return {plot,occupied:plot!==null&&Boolean(occupant(marks,plot,editingId))};
+}
