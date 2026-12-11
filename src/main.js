@@ -10,7 +10,7 @@ import {STARTER_BUILDINGS,PLOTS,buildingSpec,occupant,customSite,projectedSite,P
 import community from './community.mjs';
 import {checkCharacter} from './registry.mjs';
 import {worldNameConflict,worldNameKey} from './world-names.js';
-import {DEFAULT_EXPLORER_SCALE,publicWalker,surfaceStride} from './walker-motion.js';
+import {DEFAULT_EXPLORER_SCALE,explorerProfileEnabled,publicWalker,surfaceStride} from './walker-motion.js';
 import {makeSurface,planetFrame,surfaceDot,paintStyle} from './particle-surface.js';
 import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyle,sameStyle,styleBrief} from './planet-style.js';
 (() => {
@@ -167,7 +167,9 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
      ctx.beginPath();ctx.arc(lane.end,ridgeY(lane.end),Math.max(2,size*.005),0,TAU);ctx.fillStyle='#f0d5a6';ctx.fill();
    }
 
-   hit.style.top=(200*(bodyY-size*.040)/size).toFixed(2)+'%';
+   hit.style.top=(200*(bodyY-size*(role==='host'?.045:.040))/size).toFixed(2)+'%';
+   hit.style.setProperty('--hit-height',role==='host'?(size*.102).toFixed(1)+'px':'46px');
+   hit.style.setProperty('--hit-width',role==='host'?(size*.068).toFixed(1)+'px':'46px');
    const stride=walking?.done?0:Math.sin(walkTime*gait*gaitSpeed*Math.PI*2);
    const bodyOffset=.75*Math.abs(stride);
    by("walker-position").setAttribute("transform",
@@ -706,8 +708,9 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
   close(studio);render('own',owned);notice(disk?(nameMatch?'Draft saved locally. Choose a different name before publishing.':'Draft saved on this device.'):'Storage unavailable here. Export a copy before closing.');
  }catch(err){by('studio-error').textContent=err.message;}};
  function syncExplorerAccess(){
-   by('avatar-hit').hidden=!started||mode==='seed';
-   by('hint').textContent='Drag the planet to explore. '+(mode==='seed'?'The Profile button opens the host’s profile. ':'Tap your explorer for their profile. ')+'Tap the planet or press Space to pause or resume. Arrow keys also work.';
+   by('avatar-hit').hidden=!explorerProfileEnabled(started,mode);
+   if(by('avatar-hit').hidden)avatarHover=false;
+   by('hint').textContent='Drag the planet to explore. '+'Tap the explorer to open their profile. '+'Tap the planet or press Space to pause or resume. Arrow keys also work.';
  }
  function showProfile(){
   const a=active?.avatar??{name:'Xindi Wang',bio:'Founder of Arthera. I want to build a world out of particles.',links:seedSocial};

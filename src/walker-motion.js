@@ -14,3 +14,7 @@ export function surfaceStride(time, xAt, size, {rate=2.35,hold=.58,lift=.018,sta
  return {front:foot(0),back:foot(.5),arm:Math.sin(time*rate*TAU)*32};
 }
 export function publicWalker(started,mode){return mode==='seed'?(started?'host':'default'):'community';}
+
+export function explorerProfileEnabled(started,mode){
+ return Boolean(started)&&publicWalker(started,mode)!=='default';
+}
