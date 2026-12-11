@@ -56,8 +56,8 @@ test('host leg segments retain length throughout the walking range, even beyond 
  const hip={x:28,y:55},length=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
  for(const p of [{x:30,y:75},{x:12,y:76},{x:41,y:71},{x:65,y:86},hip]){
   const s=hostLeg(hip,p);
-  assert.ok(Math.abs(length(s.hip,s.knee)-12.5)<1e-7);
-  assert.ok(Math.abs(length(s.knee,s.ankle)-13.5)<1e-7);
+  assert.ok(Math.abs(length(s.hip,s.knee)-11)<1e-7);
+  assert.ok(Math.abs(length(s.knee,s.ankle)-11.5)<1e-7);
  }
  const contact={x:24,y:75};
  assert.notEqual(hostLegArt(hip,contact,-1).sole,hostLegArt(hip,contact,1).sole);
@@ -66,7 +66,42 @@ test('host leg segments retain length throughout the walking range, even beyond 
 
 test('host turns front-on before mirroring the entire figure',async()=>{
  const {hostHeading}=await import('../src/walker-motion.js');
- assert.deepEqual(hostHeading(Math.PI/2-.2),{facing:1,view:'side'});
- assert.deepEqual(hostHeading(Math.PI/2),{facing:1,view:'front'});
- assert.deepEqual(hostHeading(Math.PI/2+.2),{facing:-1,view:'side'});
+ assert.equal(hostHeading(Math.PI/2-.2).facing,1);
+ assert.deepEqual(hostHeading(Math.PI/2),{facing:1,view:'front',side:0});
+ assert.equal(hostHeading(Math.PI/2+.2).facing,-1);
+});
+
+test('host stands with distinct feet at a turn and after arriving, and swings opposite the forward leg',async()=>{
+ const {hostPose,hostOrientation}=await import('../src/walker-motion.js');
+ const x=t=>250+t*24,y=x=>65+(x-250)**2/2500;
+ for(const heading of [hostOrientation(0),hostOrientation(1),hostOrientation(-1)]){
+  for(const time of [0,.21,.5]){
+   const pose=hostPose(time,x,y,500,heading,{still:true});
+   assert.equal(pose.swing,0);
+   assert.deepEqual(pose.legs.map(l=>l.ankle.x),[23,33]);
+   assert.ok(pose.legs.every(l=>l.pitch===0));
+  }
+ }
+ const h=hostOrientation(1);
+ const offsets=[];
+ for(let i=0;i<120;i++){
+  const {legs,swing}=hostPose(i/60,x,y,500,h);
+  const delta=legs[0].ankle.x-legs[1].ankle.x+7;
+  assert.ok(delta*swing>=-1e-9&&Math.abs(swing)<=16);
+  offsets.push(swing);
+ }
+ assert.ok(Math.min(...offsets)<-6&&Math.max(...offsets)>6);
+});
+
+test('a host support foot holds its world coordinate until liftoff in either direction',async()=>{
+ const {hostPose,hostOrientation}=await import('../src/walker-motion.js');
+ for(const direction of [-1,1]){
+  const x=t=>250+t*24*direction;
+  const toWorld=(t,l)=>x(t)+(l.ankle.x-28)*direction*.6;
+  const a=hostPose(.04,x,()=>65,500,hostOrientation(direction));
+  const b=hostPose(.19,x,()=>65,500,hostOrientation(direction));
+  assert.ok(Math.abs(toWorld(.04,a.legs[1])-toWorld(.19,b.legs[1]))<1e-9);
+  assert.equal(a.legs[1].ankle.y,75);
+  assert.equal(b.legs[1].ankle.y,75);
+ }
 });

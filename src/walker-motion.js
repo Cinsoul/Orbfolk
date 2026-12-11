@@ -20,10 +20,10 @@ export function explorerProfileEnabled(started,mode){
  return Boolean(started)&&publicWalker(started,mode)!=='default';
 }
 
-export const HOST_WALK=Object.freeze({rate:1.78,hold:.65,lift:.0066});
+export const HOST_WALK=Object.freeze({rate:1.78,hold:.65,lift:.0048});
 const clamp=(x,lo,hi)=>Math.min(hi,Math.max(lo,x));
 // A two-link leg keeps both bone lengths fixed while the surface sets the foot target.
-export function hostLeg(hip,target,thigh=12.5,shin=13.5){
+export function hostLeg(hip,target,thigh=11,shin=11.5){
  const dx=target.x-hip.x,dy=target.y-hip.y,raw=Math.hypot(dx,dy);
  const d=clamp(raw,Math.abs(thigh-shin)+.001,thigh+shin-.001);
  const ux=raw>.001?dx/raw:0,uy=raw>.001?dy/raw:1;
@@ -41,22 +41,52 @@ function pixelBand(a,b,w){
  return 'M'+[a.x+nx,a.y+ny,b.x+nx,b.y+ny,b.x-nx,b.y-ny,a.x-nx,a.y-ny]
    .map(Math.round).reduce((s,v,i)=>s+(i?i%2?' ':'L':'')+v,'')+'Z';
 }
-export function hostLegArt(hip,target,pitch=0){
+export function hostLegArt(hip,target,pitch=0,side=1){
  const {knee,ankle}=hostLeg(hip,target);
+ // Foreshorten the forward knee bend as the character faces the camera.
+ const centerX=hip.x+(ankle.x-hip.x)*.48;
+ knee.x=centerX+(knee.x-centerX)*side;
  const p=Math.round(ankle.x),y=Math.round(ankle.y)+2,tip=Math.round(y-pitch);
- const foot='M'+(p-2)+' '+(y-3)+'H'+(p+2)+'L'+(p+6)+' '+(tip-1)+'V'+tip+'L'+(p-2)+' '+y+'Z';
- const sole='M'+(p-2)+' '+y+'L'+(p+6)+' '+tip+'v1L'+(p-2)+' '+(y+1)+'Z';
- return {leg:pixelBand(hip,knee,7)+pixelBand(knee,ankle,6),foot,sole};
+ const toe=p+3+Math.round(side*2);
+ const foot='M'+(p-3)+' '+(y-3)+'H'+(p+1)+'L'+toe+' '+(tip-1)+'V'+tip+'L'+(p-3)+' '+y+'Z';
+ const sole='M'+(p-3)+' '+y+'L'+toe+' '+tip+'v1L'+(p-3)+' '+(y+1)+'Z';
+ return {leg:pixelBand(hip,knee,7)+pixelBand(knee,ankle,6)+'M'+(Math.round(knee.x)-3)+' '+(Math.round(knee.y)-2)+'v4h6v-4z',foot,sole};
 }
 export function hostArmArt(shoulder,swing,back=false){
- const a=(back?-swing:swing)*Math.PI/180,fore=a-.24;
+ const a=(back?-swing:swing)*Math.PI/180,fore=a-.12;
  const elbow={x:shoulder.x+Math.sin(a)*7.5,y:shoulder.y+Math.cos(a)*7.5};
  const hand={x:elbow.x+Math.sin(fore)*6,y:elbow.y+Math.cos(fore)*6};
  const x=Math.round(hand.x),y=Math.round(hand.y);
- return {sleeve:pixelBand(shoulder,elbow,6),forearm:pixelBand(elbow,hand,4)+'M'+(x-1)+' '+(y-1)+'h3v3h-3z'};
+ return {sleeve:pixelBand(shoulder,elbow,6),forearm:pixelBand(elbow,hand,4)+'M'+(x-1)+' '+(y-1)+'v3h3v-3z'};
 }
 
 export function hostHeading(walkingAngle){
- const v=Math.cos(walkingAngle),turning=Math.abs(v)<.135;
- return {facing:turning?1:v<0?-1:1,view:turning?'front':'side'};
+ const v=Math.cos(walkingAngle);
+ return hostOrientation(v);
+}
+
+const smooth=x=>{const t=clamp(x,0,1);return t*t*(3-2*t);};
+export function hostOrientation(velocity){
+ const side=smooth((Math.abs(velocity)-.105)/.25);
+ return {facing:side===0?1:velocity<0?-1:1,view:side===0?'front':'side',side};
+}
+
+// Resolve both foot tracks in the same local frame as the head and torso.
+export function hostPose(time,xAt,ridgeY,size,heading,{still=false,effort=1,pace=1}={}){
+ const x=xAt(time),y=ridgeY(x),metric=500/size/.6;
+ const weight=still?0:heading.side*effort;
+ const stride=surfaceStride(time,xAt,size,{...HOST_WALK,rate:HOST_WALK.rate*pace});
+ const legs=['back','front'].map((id,i)=>{
+   const sign=i?1:-1,hipX=28+sign*(5-heading.side*1.5);
+   const neutral=28+sign*5;
+   const step=stride[id];
+   const dx=(step.x-x)*metric*heading.facing;
+   const ankleX=neutral+weight*(clamp(dx,-11,11)+hipX-neutral);
+   const worldX=x+(ankleX-28)*heading.facing/metric;
+   const ankleY=75+(ridgeY(worldX)-y-step.lift*weight)*metric;
+   return {id,hip:{x:hipX,y:54},ankle:{x:ankleX,y:ankleY},pitch:step.pitch*weight*.5};
+ });
+ // A forward leg pulls the opposite shoulder forward, not its own.
+ const swing=clamp((legs[0].ankle.x-legs[1].ankle.x+10-3*heading.side*weight)*2.4,-16,16);
+ return {legs,swing};
 }
