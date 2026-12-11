@@ -33,3 +33,13 @@ A local draft is not published. A submission does not go live until it is review
 - `community/characters/` — reviewed directory source, one JSON per explorer.
 - `scripts/` — dependency-free build, local server and tests.
 - GitHub Actions validates PRs; the separate Pages workflow is manual and restricted to `main`.
+
+## Campus landmark study
+
+Xindi’s first world has one working building entrance. Open Bayes from the globe or the text entrance, switch between the study space and exterior, and then return to the same location. Clicking the explorer still opens the profile, not the building.
+
+The model is an original, simplified study based on the [Bayes undergraduate campus description](https://www.bayes.citystgeorges.ac.uk/about/find-us) and [LTS Architects’ Drysdale Building reference](https://www.lts-architects.co.uk/project/drysdale-building/), not a measured building model. The [historical Bayes mark](https://commons.wikimedia.org/wiki/File:Bayes_Business_School_Logo.svg) is used only to identify the institution, not to suggest endorsement; the project does not offer it as a community asset.
+
+The first world shows one building per journey chapter: Bayes, ESSEC, and the imagined Arthera workshop. The May 2025 chapter is a story beat without a building. The guide and the surface share the same chapter; visitors can also use Places without waiting for rotation. ESSEC's exterior uses [the 2022 Cergy entrance reference](https://essec.edu/fr/actualites/journees-portes-ouvertes-2022-venez-vivre-lexperience-essec-le-29-janvier/), not a claimed location or surveyed interior. The ESSEC mark identifies the school; the Arthera mark is from its [official site](https://arthera.xyz/). The Arthera workshop is fictional. These marks identify their owners, not partnerships or endorsements.
+
+The guide switches to the active world's own district data when leaving Xindi's world. The community directory shows only reviewed public profiles with lightweight thumbnails based on the palette and particle rule, not real coordinates, social proximity, or private milestones. Private visits still require an explicitly shared file.
