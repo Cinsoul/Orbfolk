@@ -9,6 +9,7 @@ import WorldData from './world-data.js';
 import {STARTER_BUILDINGS,PLOTS,buildingSpec,occupant,customSite,projectedSite,PLOT_MAP_POINTS,snapPlot} from './planet-construction.js';
 import community from './community.mjs';
 import {checkCharacter} from './registry.mjs';
+import {worldNameConflict,worldNameKey} from './world-names.js';
 import {makeSurface,planetFrame,surfaceDot,paintStyle} from './particle-surface.js';
 import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyle,sameStyle,styleBrief} from './planet-style.js';
 (() => {
@@ -28,7 +29,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  let turn=0, tilt=.376, phase=0, displayed=-1, size=0, last=0, grab=null, frame=0, resumeAt=0;
  const clampTilt=value=>Math.max(-1.12,Math.min(1.12,value));
  const motion=matchMedia('(prefers-reduced-motion: reduce)');
- let spinning=!motion.matches, walkSession=null, started=false;
+ let spinning=!motion.matches, walkSession=null, started=false, waveTimer=0, founderWaving=false;
  let surfaceSamples=[], surfaceSeed=0;
  const particleBins=Array.from({length:36},()=>[]);
  function show(index,explicit=false){
@@ -135,7 +136,16 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
      return {x:a+(b-a)*blend,lift:Math.sin(free*Math.PI)*size*.010};
    }
    const front=foot(0),back=foot(.5);
-   if(!started){
+   const founder=mode==='seed', founderPose=by('founder-position');
+   founderPose.toggleAttribute('hidden',!founder);
+   by('walker-position').toggleAttribute('hidden',founder);
+   by('intro-walker').toggleAttribute('hidden',founder);
+   if(founder){
+     const nearest=front.lift<=back.lift?front:back;
+     const y=founderWaving?bodyY:ridgeY(nearest.x);
+     const lift=(!motion.matches&&spinning&&!founderWaving)?Math.abs(Math.sin(walkTime*gait*Math.PI*2))*.022:0;
+     founderPose.setAttribute('transform','translate('+(walkerX*metric).toFixed(2)+' '+(y*metric).toFixed(2)+') scale('+(founderWaving?1:facing)+' '+(1+lift).toFixed(3)+')');
+   }else if(!started){
      const pixel=by('intro-walker');
      const planted=front.lift<=back.lift?front:back;
      pixel.setAttribute('transform','translate('+(walkerX*metric).toFixed(2)+' '+(ridgeY(planted.x)*metric).toFixed(2)+') scale('+facing+' 1)');
@@ -176,7 +186,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  function tick(){
    const now=performance.now();
    const dt=last?Math.min(.1,Math.max(0,(now-last)/1000)):0;last=now;
-   if(spinning&&!grab&&!document.hidden&&!document.querySelector('dialog[open]')&&!avatarHover&&!Array.from(landmarkPins.values()).some(pin=>!pin.hidden&&pin.matches(':hover'))&&!by('journey-places').open&&![by('avatar-hit'),by('journey-enter'),...landmarkPins.values()].includes(document.activeElement)&&now>=resumeAt){
+   if(spinning&&!founderWaving&&!grab&&!document.hidden&&!document.querySelector('dialog[open]')&&!avatarHover&&!Array.from(landmarkPins.values()).some(pin=>!pin.hidden&&pin.matches(':hover'))&&!by('journey-places').open&&![by('avatar-hit'),by('journey-enter'),...landmarkPins.values()].includes(document.activeElement)&&now>=resumeAt){
      const ramp=resumeAt?Math.min(1,(now-resumeAt)/480):1;
      const eased=ramp*ramp*(3-2*ramp);
      turn+=dt*unit/7.5*eased*(active?.style?.speed??1);phase+=dt*.68*eased;
@@ -312,7 +322,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    pause();turn=(i+.1)*unit;show(i,true);draw();
  }
  function render(m,w=null,publicRecord=null){
-  walkSession=null;
+  walkSession=null;resetFounderWave();
   if(reviewOnPlanet&&m!=='own'){
     reviewOnPlanet=false;by('creative-walk-preview').hidden=true;clearCreative();
   }
@@ -322,7 +332,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
   if(!published)setPublicAddress(null);
   mode=m;active=w;displayed=-1;turn=0;phase=0;tilt=.376;
   faces.splice(0,faces.length,...(active?optionsForWorld(active):seedFaces));
-  by('world-name').textContent=active?active.name:'A world out of particles.';
+  by('world-name').textContent=active?active.name:FIRST_WORLD.world.name;
   by('world-mode').textContent=m==='seed'?'THE FIRST WORLD · BY XINDI':m==='community'?'COMMUNITY WORLD · REVIEWED PROFILE':m==='own'?(disk?'LOCAL STUDIO · SAVED ON THIS DEVICE':'LOCAL STUDIO · NOT SAVED'):'VISITOR COPY · OFFLINE';
   by('studio-open').textContent=mode==='own'?'Edit world':'My world';
   by('world-tools').hidden=!active;by('world-tools').open=mode==='own';
@@ -418,6 +428,14 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  }
  by('style-color').addEventListener('input',e=>setStudioStyle(planetStyle({...resolvedStyle(),colors:[e.target.value,...resolvedStyle().colors.slice(1)]})));
  motion.addEventListener('change',()=>{if(studio.open){paintStudio();if(!previewHandle)previewLoop();}});
+ function checkedWorldName(name){return worldNameConflict(name,[FIRST_WORLD,...community]);}
+ function updateWorldNameCheck(){
+   const input=by('world-input'), note=by('world-name-check'), match=checkedWorldName(input.value);
+   note.dataset.conflict=String(Boolean(match));
+   const msg=match?'“'+match.world.name+'” is already in the public directory. You can save it locally, but choose another name before publishing.':worldNameKey(input.value)?'No match in the current public directory. This does not reserve the name.':'Only checked against the public directory. Private drafts are not searchable.';
+   if(note.textContent!==msg)note.textContent=msg;
+   return match;
+ }
  function previewLook(){
    const look=readLook();
    by('preview-skin').setAttribute('fill',skinColours[look.skin]);by('preview-suit').setAttribute('fill',outfitColours[by('outfit-input').value]);paintTraits(by('preview-traits'),look);
@@ -425,6 +443,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    preview.dataset.flow=by('rule-input').value;
    paintStudio();
    by('preview-world-name').textContent=by('world-input').value.trim()||'Unnamed world';
+   updateWorldNameCheck();
    by('preview-explorer-name').textContent=by('avatar-name').value.trim()||'Explorer';
  }
  studioForm.addEventListener('input',previewLook);
@@ -665,6 +684,8 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
   by('studio-error').textContent='';open(studio);if(!previewHandle)previewLoop();
  };
  studioForm.onsubmit=e=>{e.preventDefault();try{
+  if(!worldNameKey(by('world-input').value)){by('world-input').focus();throw Error('Enter a visible world name.');}
+  const nameMatch=updateWorldNameCheck();
   const links=[];
   for(const input of studioForm.querySelectorAll('[data-social]')){
    if(!input.value.trim())continue;const url=D.social(input.dataset.social,input.value);if(!url){by('studio-profile-details').open=true;input.focus();throw Error('Use an HTTPS profile address on '+input.dataset.social+'.');}links.push({type:input.dataset.social,url});
@@ -672,10 +693,22 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
   const history=owned&&!sameStyle(draftStyle,initialStyle)?{previousStyle:initialStyle}:owned&&Object.hasOwn(owned,'previousStyle')?{previousStyle:owned.previousStyle}:{};
   persist({...history,style:draftStyle,id:owned?.id??D.id(),name:by('world-input').value,theme:owned?.theme??'snow',rule:by('rule-input').value,marks:owned?.marks??[],route:owned?.route,
     avatar:{name:by('avatar-name').value,bio:by('avatar-bio').value,outfit:by('outfit-input').value,appearance:readLook(),links}});
-  close(studio);render('own',owned);notice(disk?'Draft saved on this device.':'Storage unavailable here. Export a copy before closing.');
+  close(studio);render('own',owned);notice(disk?(nameMatch?'Draft saved locally. Choose a different name before publishing.':'Draft saved on this device.'):'Storage unavailable here. Export a copy before closing.');
  }catch(err){by('studio-error').textContent=err.message;}};
+ function resetFounderWave(){
+   clearTimeout(waveTimer);founderWaving=false;
+   by('founder-wave').setAttribute('hidden','');by('founder-walk').removeAttribute('hidden');
+ }
+ by('founder-wave-action').onclick=()=>{
+   if(mode!=='seed')return;
+   resetFounderWave();founderWaving=true;
+   by('founder-walk').setAttribute('hidden','');by('founder-wave').removeAttribute('hidden');
+   close(profile);by('world-name').focus({preventScroll:true});draw();
+   waveTimer=setTimeout(()=>{resetFounderWave();draw();restart();},1600);
+ };
  function showProfile(){
   const a=active?.avatar??{name:'Xindi Wang',bio:'Founder of Arthera. I want to build a world out of particles.',links:seedSocial};
+  for(const id of ['founder-portrait','founder-wave-action'])by(id).hidden=mode!=='seed';
   by('profile-name').textContent=a.name;by('profile-bio').textContent=a.bio;
   const list=by('profile-social');list.replaceChildren();
   for(const item of a.links){
@@ -901,6 +934,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
   if(!owned||mode!=='own')return;
   try{
    const c=checkCharacter(makePublic());
+   if(checkedWorldName(c.world.name))throw Error('This world name is already in the public directory. Rename your world before submitting.');
    if(community.some(x=>x.id===c.id))throw Error('That ID is already in the directory. Choose a different ID for a new character.');
    writeFile(c,c.id+'.json');close(by('submission-dialog'));
    notice('Character downloaded. Add the file to community/characters and open a pull request.');

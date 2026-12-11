@@ -1,8 +1,9 @@
+import {founderWorldName} from './founder-world.js';
 export const DIRECTORY_PAGE=6;
 export const WORLD_FLOWS={orbit:'Orbit',attract:'Gather',drift:'Drift'};
 export const FIRST_WORLD={
  id:':founder',name:'Xindi Wang',bio:'Follow the chapters from Bayes and ESSEC to the Arthera workshop.',
- world:{name:'The First World',palette:'snow',rule:'orbit'}
+ world:{name:founderWorldName,palette:'snow',rule:'orbit'}
 };
 const keys=s=>String(s).trim().normalize('NFKC').toLowerCase().split(/\s+/).filter(Boolean);
 export function directoryPage(reviewed,{query='',flow='',page=0,includeFounder=true}={}){

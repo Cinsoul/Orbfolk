@@ -303,3 +303,12 @@ body[data-entry="intro"] .planet{margin:0;width:100%;max-width:none}
  .studio-preview-orbit{height:auto;min-height:82px}
  .studio-preview #avatar-preview{transform:translate(-50%,-6px);width:29px;height:34px}
 }
+
+/* The featured artwork belongs to Xindi, never to a visitor or local draft. */
+.walker-art [hidden]{display:none!important}
+#founder-position,.founder-portrait{image-rendering:pixelated}
+#founder-portrait{display:block;margin:7px auto 0}
+#founder-portrait[hidden]{display:none}
+#founder-wave-action{margin-top:12px}
+.name-check{margin:-5px 0 12px;color:#bcb6ae;font-size:11px}
+.name-check[data-conflict="true"]{color:#f1bd94}
