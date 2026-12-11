@@ -274,7 +274,9 @@ import {checkCharacter} from './registry.mjs';
 
  const ruleCopy={orbit:'Particles circle the world.',attract:'Particles gather near the explorer.',drift:'Particles scatter into a drifting halo.'},ruleLabel={orbit:'Orbit',attract:'Gather',drift:'Drift'};
  let owned=null,active=null,mode='seed',pending=null,disk=true,zonePage=0,surface=[];
- const seedSocial=Array.from(document.querySelectorAll('.social-icons a')).map(a=>({type:a.getAttribute('aria-label'),url:a.href}));
+ const socialAssets=Array.from(by('founder-social-assets').content.querySelectorAll('a'));
+ const seedSocial=socialAssets.map(a=>({type:a.getAttribute('aria-label'),url:a.href}));
+ const socialIcons=new Map(socialAssets.map(a=>[a.getAttribute('aria-label'),a.querySelector('img')]));
  try{const raw=localStorage.getItem(key);if(raw)owned=D.world(JSON.parse(raw));}catch{disk=false;}
  const studio=by('studio'),fileDialog=by('file-dialog'),profile=by('profile'),markDialog=by('mark-dialog'),reviewDialog=by('review-dialog'),studioForm=by('studio-form');
  const notice=s=>by('world-status').textContent=s;
@@ -336,7 +338,8 @@ import {checkCharacter} from './registry.mjs';
   by('studio-open').textContent=owned?(mode==='own'?'Edit my world':'Open my world'):'Create a world';
   by('journey-places').hidden=m!=='seed';by('journey-places').open=false;by('seed-return').hidden=m==='seed';by('share-character').hidden=m!=='own';by('export-visit').hidden=m!=='own';by('review-open').hidden=m!=='own';by('leave-mark').hidden=m!=='visitor';by('local-obs').hidden=!active;
   surface=[];zonePage=0;by('add-object').hidden=m!=='own';
-  by('avatar-hit').setAttribute('aria-label','Open '+(active?.avatar.name??'Xindi Wang')+'’s profile');
+  const profileLabel='Open '+(active?.avatar.name??'Xindi Wang')+'’s profile';
+  for(const id of ['header-profile','avatar-hit'])by(id).setAttribute('aria-label',profileLabel);
   const palette={sand:['#fff0ca','#f1cf9d','#a780b9'],moss:['#efebd4','#9de1ac','#497c65'],lilac:['#fff0e8','#c9bdff','#7957ad']};
   const c=palette[active?.avatar.outfit??'sand'],g=by('walker-face');
   g.querySelector('circle').setAttribute('fill',skinColours[appearance(active?.avatar.appearance).skin]);paintTraits(walkerTraits,active?.avatar.appearance);g.querySelector(':scope > path').setAttribute('fill',c[1]);g.querySelector('rect').setAttribute('fill',c[2]);g.querySelector('#stride-front').setAttribute('stroke',c[1]);
@@ -399,7 +402,6 @@ import {checkCharacter} from './registry.mjs';
  };
  const open=d=>{if(!d.open)d.showModal();},close=d=>{if(d.open)d.close();};
  for(const b of document.querySelectorAll('[data-close]'))b.onclick=()=>close(by(b.dataset.close));
- by('about-link').onclick=()=>{by('about').open=true;};
  by('studio-open').onclick=()=>{
   if(owned&&mode!=='own'){notice('');render('own',owned);return;}
   by('studio-title').textContent=owned?'Your world':'Create a world';
@@ -424,14 +426,14 @@ import {checkCharacter} from './registry.mjs';
   const list=by('profile-social');list.replaceChildren();
   for(const item of a.links){
    const link=document.createElement('a');link.href=item.url;link.target='_blank';link.rel='noopener noreferrer';
-   const icon=Array.from(document.querySelectorAll('.social-icons a')).find(x=>x.getAttribute('aria-label')===item.type)?.querySelector('img');
+   const icon=socialIcons.get(item.type);
    if(icon){const clone=icon.cloneNode();clone.width=20;clone.height=20;link.append(clone);}
    link.append(document.createTextNode(item.type));list.append(link);
   }
   if(!a.links.length)list.textContent='No social links shared.';by('profile-about').hidden=Boolean(active);open(profile);
  }
- by('avatar-hit').onclick=showProfile;by('profile-open').onclick=showProfile;
- by('profile-about').onclick=()=>{close(profile);by('about').open=true;};
+ by('avatar-hit').onclick=showProfile;by('header-profile').onclick=showProfile;
+ by('profile-about').onclick=()=>{close(profile);by('about').open=true;by('about').focus({preventScroll:true});};
  by('seed-return').onclick=()=>{notice('');render('seed');};
  function writeFile(body,name){
   const u=URL.createObjectURL(new Blob([JSON.stringify({version:1,...body},null,2)],{type:'application/json'}));
