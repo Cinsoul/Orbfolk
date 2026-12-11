@@ -386,3 +386,11 @@ body[data-entry="active"][data-world-view="own"] .orbital{width:min(955px,100%,m
 .public-sharing-controls legend{font-size:13px;padding:0 5px}
 .public-preview-dialog #public-download:disabled{opacity:.5;cursor:not-allowed}
 @media(max-width:600px){.public-preview-layout{grid-template-columns:minmax(0,1fr);gap:16px}.public-preview-dialog{padding-inline:15px}.public-preview-dialog input[type=text],.public-preview-dialog #submission-id{font-size:16px}}
+
+.workshop-visit{margin:18px 0 0;padding:13px 0 0;border-top:1px solid #45433f}
+.workshop-visit h3{margin:4px 0 10px;font-size:17px}
+.workshop-links{display:flex;flex-wrap:wrap;gap:4px 15px;font-size:13px}
+.workshop-links a{display:flex;align-items:center;min-height:40px;text-underline-offset:3px}
+.workshop-visit .world-actions{display:flex;flex-wrap:wrap;margin-top:8px}
+#workshop-brief-dialog textarea{font-size:16px;resize:vertical}
+#workshop-copy:disabled{opacity:.5;cursor:not-allowed}

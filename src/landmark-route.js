@@ -11,3 +11,28 @@ export function routeStop(mode,turn,unit){
  const id=CHAPTER_LANDMARKS[slot];
  return id?{id,offset:turn/unit-Math.floor(turn/unit)-.5}:null;
 }
+
+// Only the public founder's explicitly supported stops can be opened by URL.
+export function publicLandmarkAt(href){
+ const url=new URL(href),world=url.searchParams.getAll('world'),places=url.searchParams.getAll('place');
+ return world.length===1&&world[0]==='xindi'&&places.length===1&&Object.hasOwn(LANDMARKS,places[0])?places[0]:null;
+}
+
+export function publicLandmarkLink(href,id){
+ if(!Object.hasOwn(LANDMARKS,id))return null;
+ const url=new URL(href);url.search='';url.hash='';
+ url.searchParams.set('world','xindi');url.searchParams.set('place',id);
+ return url.toString();
+}
+
+export function workshopBrief(href,topic,proposal){
+ const topics={demo:'Demo feedback',integration:'Integration idea',other:'Other collaboration'};
+ if(!Object.hasOwn(topics,topic)||typeof proposal!=='string'||!proposal.trim()||proposal.trim().length>600)return null;
+ return [
+  'Collaboration draft · Arthera Workshop',
+  'Topic: '+topics[topic],
+  'Workshop: '+publicLandmarkLink(href,'arthera'),
+  '',
+  proposal.trim()
+ ].join('\n');
+}
