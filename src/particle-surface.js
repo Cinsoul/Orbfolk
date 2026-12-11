@@ -1,10 +1,10 @@
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
 const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
 
-export function makeSurface(count) {
+export function makeSurface(count,seed=0) {
  return Array.from({length:count},(_,i)=>{
-   const z=1-2*(i+.5)/count, radius=Math.sqrt(1-z*z), a=i*GOLDEN_ANGLE;
-   return [radius*Math.cos(a),radius*Math.sin(a),z,((i*281)%997)/997];
+   const z=1-2*(i+.5)/count, radius=Math.sqrt(1-z*z), a=i*GOLDEN_ANGLE+seed*GOLDEN_ANGLE;
+   return [radius*Math.cos(a),radius*Math.sin(a),z,((i*281+seed*17)%997)/997];
  });
 }
 
@@ -37,4 +37,37 @@ export function surfaceDot(point, frame, rule='orbit', target=frame.c, i=0) {
  const grain=.5+.5*Math.cos((point[0]*13-point[1]*9+point[2]*8));
  const light=clamp(.13+.70*(1-depth)**1.25+.11*grain**4,0,1)*falloff;
  return {x,y,bucket:Math.min(11,Math.floor(light*12)),weight};
+}
+
+export function paintStyle(ctx,points,frame,style,{phase=0,rule='orbit',target=frame.c,bins}={}) {
+ const {c,r}=frame;
+ const scale=Math.max(.72,Math.min(1.4,r/268));
+ const colors=style.colors, stride=12;
+ const batches=bins??Array.from({length:36},()=>[]);
+ for(const bin of batches)bin.length=0;
+ for(let i=0;i<points.length;i++){
+   const p=points[i];
+   if(p[3]>style.density)continue;
+   const dot=surfaceDot(p,frame,rule,target,i);
+   if(!dot || dot.bucket===0)continue;
+   const b=(dot.y-c)/r, a=(dot.x-c)/r;
+   const flow=b+.23*Math.sin(a*3.7+phase*.48+p[2]);
+   const stripe=.5+.5*Math.sin(flow*17+phase*.55);
+   const grain=style.shape==='grain'?.74+.44*Math.cos(a*4+phase*.9+p[3]*6)**2:1;
+   const alpha=(dot.bucket/11)*grain*style.brightness*((1-style.banding)+style.banding*(.24+.85*stripe**2));
+   const shade=Math.round(clamp(alpha,0,1)*11);
+   if(!shade)continue;
+   const ci=colors.length===1?0:Math.min(colors.length-1,Math.max(0,Math.floor((flow+1.14)*colors.length/1.22)));
+   const flare=style.spread>0&&i%7===0?style.spread*p[3]:0;
+   const d=(.48+p[3]*.93)*style.size*scale;
+   batches[stride*ci+shade].push(c+(dot.x-c)*(1+flare),c+(dot.y-c)*(1+flare),d);
+ }
+ for(let ci=0;ci<colors.length;ci++)for(let shade=1;shade<stride;shade++){
+   const bin=batches[stride*ci+shade];
+   if(!bin.length)continue;
+   ctx.beginPath();
+   for(let i=0;i<bin.length;i+=3){const d=bin[i+2];ctx.moveTo(bin[i]+d,bin[i+1]);ctx.arc(bin[i],bin[i+1],d,0,Math.PI*2);}
+   ctx.globalAlpha=shade/11;ctx.fillStyle=colors[ci];ctx.fill();
+ }
+ ctx.globalAlpha=1;
 }

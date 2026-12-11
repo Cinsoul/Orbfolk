@@ -11,7 +11,7 @@
   <div class="world-heading" id="world-heading" hidden><p id="world-mode" class="folio">THE FIRST WORLD · BY XINDI</p><h1 id="world-name" tabindex="-1">A world out of particles.</h1></div>
   <div class="intro-action">
     <h1>Every person is a world.</h1>
-    <button class="primary" type="button" id="start-explore">Start exploring</button>
+    <button class="primary" type="button" id="start-explore" disabled>Start exploring</button>
   </div>
   <div class="orbital">
     <div class="sr" id="orbit-banner" hidden aria-label="Current journey chapter">
@@ -110,7 +110,7 @@
   <div class="discovery-pages" id="discovery-pages" hidden><button class="secondary" id="discovery-prev" type="button">Previous worlds</button><button class="secondary" id="discovery-next" type="button">More worlds</button></div>
   <p id="community-empty" class="soft" hidden>No worlds match. Try a different name or motion style.</p>
   <p class="soft">Only reviewed public profiles appear here. Private worlds stay on your device.</p>
-  <a id="contribute-guide" class="read-link" href="https://github.com/Cinsoul/particle-worlds/blob/main/CONTRIBUTING.md">How to contribute ↗</a>
+  <a id="contribute-guide" class="read-link" href="https://github.com/Cinsoul/Orbfolk/blob/main/CONTRIBUTING.md">How to contribute ↗</a>
 </dialog>
 <dialog id="about" class="story-dialog" aria-labelledby="journey-title"><div class="dialog-head"><p class="folio">XINDI WANG</p><button class="text-action" type="button" data-close="about">Close</button></div>
 <section id="journey" class="work" aria-labelledby="journey-title">
@@ -145,21 +145,11 @@
 </main>
 <footer id="quiet-footer" class="foot quiet-footer" hidden><span>O Worlds · by Xindi Wang</span></footer><dialog id="studio" class="create-world" aria-labelledby="studio-title"><form id="studio-form">
  <div class="dialog-head create-world-head"><p class="folio">WORLD STUDIO</p><button type="button" data-close="studio" class="text-action">Close</button></div>
- <div class="create-world-intro"><h2 id="studio-title">Create a world</h2><p class="soft">Name your world and give your explorer a look of their own.</p></div>
+ <div class="create-world-intro"><h2 id="studio-title">Create a world</h2><p class="soft">Choose a surface, make it yours, and preview it before saving.</p></div>
  <div class="studio-layout">
   <figure class="studio-preview" id="studio-preview" data-flow="orbit" aria-label="World and explorer preview">
    <div class="studio-preview-scene">
-    <svg class="studio-preview-orbit" viewBox="0 0 220 130" aria-hidden="true">
-     <defs><radialGradient id="studio-shade" cx=".43" cy=".30" r=".72"><stop stop-color="currentColor" stop-opacity=".22"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></radialGradient>
-     <clipPath id="studio-surface"><path d="M25 121a85 85 0 1 1 170 0z"/></clipPath></defs>
-     <path d="M25 121a85 85 0 1 1 170 0z" fill="url(#studio-shade)" stroke="currentColor" stroke-opacity=".35"/>
-     <g class="studio-mesh" clip-path="url(#studio-surface)" fill="none" stroke="currentColor" stroke-opacity=".32">
-      <ellipse cx="110" cy="108" rx="88" ry="31" transform="rotate(-16 110 108)"/><ellipse cx="110" cy="108" rx="95" ry="49" transform="rotate(-15 110 108)"/>
-      <ellipse cx="110" cy="108" rx="96" ry="64" transform="rotate(-14 110 108)"/><ellipse cx="110" cy="108" rx="43" ry="85" transform="rotate(-23 110 108)"/>
-      <path d="M66 26c1 45 32 75 100 117M129 22c-29 28-44 64-38 114"/>
-     </g>
-     <g class="studio-stardust" fill="currentColor" opacity=".62"><circle cx="41" cy="32" r="1"/><circle cx="174" cy="40" r="1.1"/><circle cx="71" cy="24" r=".7"/><circle cx="176" cy="68" r=".8"/><circle cx="29" cy="76" r=".6"/><circle cx="154" cy="34" r=".9"/><circle cx="87" cy="62" r=".7"/></g>
-    </svg>
+    <canvas class="studio-preview-orbit" id="style-canvas" width="320" height="156" aria-hidden="true"></canvas>
     <svg id="avatar-preview" width="80" height="92" viewBox="0 0 65 73" aria-hidden="true"><g transform="translate(32 62)"><path d="M-7-21 L-9-3 M7-21 L9-3" stroke="#c6b6a1" stroke-width="5" stroke-linecap="round"/><rect id="preview-suit" x="-13" y="-34" width="26" height="17" rx="7" fill="#f1cf9d"/><circle id="preview-skin" cx="0" cy="-46" r="11" fill="#fff0ca"/><g id="preview-traits" /></g></svg>
    </div>
    <figcaption><p class="folio">LIVE PREVIEW</p><strong id="preview-world-name">Unnamed world</strong><span id="preview-explorer-name">Explorer</span></figcaption>
@@ -167,11 +157,29 @@
   <div class="studio-fields">
    <label>World name<input id="world-input" required maxlength="46" placeholder="e.g. The quiet orbit"></label>
    <label>Explorer name <span class="studio-optional">Optional</span><input id="avatar-name" maxlength="44" placeholder="Explorer"></label>
-   <fieldset class="studio-palettes"><legend>Planet colour</legend><div class="studio-swatches">
-    <label><input type="radio" name="studio-theme" value="snow" checked><span class="studio-swatch snow"></span> White</label>
-    <label><input type="radio" name="studio-theme" value="ember"><span class="studio-swatch ember"></span> Amber</label>
-    <label><input type="radio" name="studio-theme" value="tide"><span class="studio-swatch tide"></span> Ice blue</label>
-   </div></fieldset>
+   <fieldset class="planet-choices"><legend>Choose a starting point</legend><div class="planet-options" id="planet-options"></div>
+    <p class="soft" id="style-selection">Quiet white · fine particles</p>
+   </fieldset>
+   <details class="studio-options" id="studio-ai-style"><summary>Design with AI</summary>
+    <div class="studio-option-body">
+     <p class="soft">Copy an appearance-only brief to your AI, then paste its JSON here. This site does not call the AI or send profile data.</p>
+     <button type="button" class="secondary" id="style-brief">Show AI brief</button>
+     <label id="style-brief-label" hidden>Copy this brief<textarea id="style-brief-value" readonly rows="3"></textarea></label>
+     <label>Paste style JSON<textarea id="style-json" maxlength="4096" rows="3" spellcheck="false"></textarea></label>
+     <div class="style-toolbar"><button type="button" class="secondary" id="style-import">Preview JSON</button><button type="button" class="text-action" id="style-example">Try an aurora example</button></div>
+    </div>
+   </details>
+   <details class="studio-options" id="style-tuning"><summary>Fine-tune the surface</summary>
+     <div class="studio-option-body">
+      <label>Primary particle color<input id="style-color" type="color"></label>
+      <label>Brighter or darker <output id="style-brightness-read"></output><input id="style-brightness" aria-label="Brighter or darker" type="range" min=".55" max="1.25" step=".01"></label>
+      <label>Grain size <output id="style-size-read"></output><input id="style-size" aria-label="Grain size" type="range" min=".5" max="1.7" step=".01"></label>
+      <label>Particle density <output id="style-density-read"></output><input id="style-density" aria-label="Particle density" type="range" min=".45" max="1" step=".01"></label>
+      <label>Rotation speed <output id="style-speed-read"></output><input id="style-speed" aria-label="Rotation speed" type="range" min="0" max="1.5" step=".01"></label>
+     </div>
+   </details>
+   <p class="soft style-note" id="style-feedback" aria-live="polite"></p>
+   <div class="style-toolbar"><button type="button" class="text-action" id="style-undo" hidden>Undo preview changes</button><button type="button" class="text-action" id="style-restore" hidden>Restore previous saved style</button></div>
    <details class="studio-options" name="studio-options" id="studio-appearance"><summary>Customize appearance</summary>
     <div class="studio-option-body"><div class="form-row"><label>Particle motion<select id="rule-input"><option value="orbit">Orbit</option><option value="attract">Gather around the explorer</option><option value="drift">Drift outwards</option></select></label><label>Outfit<select id="outfit-input"><option value="sand">Sand &amp; violet</option><option value="moss">Moss green</option><option value="lilac">Lilac</option></select></label></div>
     <div class="traits"><label>Hair<select id="hair-input"><option value="none">None</option><option value="crop">Crop</option><option value="wave">Wavy</option><option value="bun">Bun</option></select></label>

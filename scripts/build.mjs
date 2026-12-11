@@ -23,7 +23,7 @@ if(!process.argv.includes('--check')){
   await rm(dist,{recursive:true,force:true});
   await mkdir(join(dist,'assets'),{recursive:true});
   await cp(join(root,'index.html'),join(dist,'index.html'));
-  for(const file of ['world.css','world-data.js','main.js','registry.mjs','world-zones.js','world-directory.js','landmark-state.js','landmark-route.js','planet-construction.js','explorer-route.js','creative-workspace.js','bayes-viewer.js','particle-surface.js']) await cp(join(root,'src',file),join(dist,'assets',file));
+  for(const file of ['world.css','world-data.js','main.js','registry.mjs','world-zones.js','world-directory.js','landmark-state.js','landmark-route.js','planet-construction.js','explorer-route.js','creative-workspace.js','bayes-viewer.js','particle-surface.js','planet-style.js']) await cp(join(root,'src',file),join(dist,'assets',file));
   for(const file of ['bayes-2021.svg','essec.svg','arthera.svg','o-worlds.svg']) await cp(join(root,'src','assets',file),join(dist,'assets',file));
   const globe=planetFrame(500,0,.376,true);
   const dots=makeSurface(6200).map((point,i)=>surfaceDot(point,globe,'orbit',globe.c,i)).filter(dot=>dot?.bucket>0);
