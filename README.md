@@ -45,3 +45,5 @@ The first world shows one building per journey chapter: Bayes, ESSEC, and the im
 The guide switches to the active world's own district data when leaving Xindi's world. The community directory shows only reviewed public profiles with lightweight thumbnails based on the palette and particle rule, not real coordinates, social proximity, or private milestones. Private visits still require an explicitly shared file.
 
 The community directory searches only published explorer names and world names, and filters by particle motion. It renders six worlds at a time; each thumbnail uses the chosen palette and motion style. The First World remains the only entry until another profile is reviewed. Visiting a result loads one planet, and returning to the directory preserves search and focus. This is not a map of real locations or relationships.
+
+Published worlds can be shared with `?world=<reviewed-id>`; `?world=xindi` opens the First World. Links do not encode world data or provide access to a local draft. An unknown ID falls back to the directory. Private visit files have explicit field choices and a readable summary before download; nothing is uploaded.

@@ -18,3 +18,18 @@ test('filtering and pagination keep bounded, stable and non-overlapping pages',(
  assert.equal(directoryPage(rows,{flow:'attract',page:99}).current,1);
  assert.equal(directoryPage(rows,{query:'missing',page:99}).current,0);
 });
+
+test('public links resolve only reviewed IDs and contain no private data',async()=>{
+ const {publicWorldAt,publicWorldLink}=await import('../src/world-directory.js');
+ const base='https://cinsoul.github.io/particle-worlds/';
+ const world=rows[3];
+ assert.equal(publicWorldLink(base+'?draft=secret#about',world,rows),base+'?world=member-3');
+ assert.equal(publicWorldAt(base+'?world=member-3',rows),world);
+ assert.equal(publicWorldAt(base+'?world=xindi',[]),FIRST_WORLD);
+ assert.equal(publicWorldAt(base+'?world=member-3',[]),null);
+ assert.equal(publicWorldAt(base+'?world=xindi&world=member-3',rows),null);
+ assert.equal(publicWorldAt(base+'?world=javascript%3Aalert%281%29',rows),null);
+ assert.equal(publicWorldAt(base,rows),undefined);
+ assert.equal(publicWorldLink(base,{...world},rows),null);
+ assert.equal(publicWorldLink(base,null,rows),null);
+});

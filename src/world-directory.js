@@ -17,3 +17,19 @@ export function directoryPage(reviewed,{query='',flow='',page=0}={}){
  const current=Number.isInteger(page)?Math.min(pages-1,Math.max(0,page)):0;
  return {items:filtered.slice(current*DIRECTORY_PAGE,(current+1)*DIRECTORY_PAGE),current,pages,total:filtered.length};
 }
+
+const PUBLIC_ID=/^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+export function publicWorldAt(href,reviewed){
+ const ids=new URL(href).searchParams.getAll('world');
+ if(!ids.length)return undefined; // ordinary home
+ const [id]=ids;
+ if(ids.length!==1||id.length<3||id.length>32||!PUBLIC_ID.test(id))return null;
+ return id==='xindi'?FIRST_WORLD:reviewed.find(item=>item.id===id)??null;
+}
+export function publicWorldLink(href,world,reviewed){
+ if(!world||(world!==FIRST_WORLD&&!reviewed.includes(world)))return null;
+ const url=new URL(href);
+ url.search='';url.hash='';
+ url.searchParams.set('world',world===FIRST_WORLD?'xindi':world.id);
+ return url.toString();
+}

@@ -40,11 +40,13 @@
 </div>
 <div class="world-actions" aria-label="World actions">
     <button class="primary" type="button" id="studio-open">Create a world</button>
-    <button class="secondary" type="button" id="visit-open">Visit a world</button>
+    <a class="secondary explore-action" href="#community">Explore public worlds</a>
+    <button class="text-action" type="button" id="visit-open">Import a visit file</button>
+    <button class="text-action" type="button" id="public-link-open">Share public link</button>
     <details id="journey-places" class="journey-places"><summary>Places</summary><div><button type="button" class="text-action" data-landmark="bayes">Bayes</button><button type="button" class="text-action" data-landmark="essec">ESSEC</button><button type="button" class="text-action" data-landmark="arthera">Arthera</button></div></details>
     <button class="text-action" type="button" id="seed-return" hidden>Back to Xindi’s world</button>
     <button class="text-action" type="button" id="discovery-return" hidden>Back to other worlds</button>
-    <button class="secondary" type="button" id="export-visit" hidden>Share a visit</button>
+    <button class="secondary" type="button" id="export-visit" hidden>Share a visit file</button>
     <button class="secondary" type="button" id="review-open" hidden>Review a landmark</button><button class="text-action" type="button" id="share-character" hidden>Contribute explorer</button>
     <button class="primary" type="button" id="leave-mark" hidden>Leave a landmark</button>
   </div>
@@ -56,11 +58,12 @@
     <ul id="landmark-list"></ul>
     <div class="pagination"><button id="prev-objects" type="button" class="text-action">Previous</button><span id="object-page"></span><button id="next-objects" type="button" class="text-action">Next</button></div>
   </section>
-  <p class="prototype">Offline prototype • Create on this device and exchange visit files with friends.</p>
+  <p class="prototype">Create on this device. Browse public worlds or import a file a friend sent you.</p>
   </section>
 <section id="community" class="community" aria-labelledby="community-title">
   <div class="community-head"><div><p class="folio">The community</p><h2 id="community-title">Other worlds.</h2></div>
   <a id="contribute-guide" class="read-link" href="https://github.com/Cinsoul/particle-worlds/blob/main/CONTRIBUTING.md">How to contribute ↗</a></div>
+  <p id="discovery-notice" class="soft" role="status" hidden>This public world is not available. You can explore the worlds listed here.</p>
   <div class="discovery-controls">
     <label for="world-search">Find a world<input type="search" id="world-search" maxlength="120" placeholder="World or explorer name" aria-controls="community-list"></label>
     <label for="world-flow">Particle motion<select id="world-flow" aria-controls="community-list"><option value="">All motion styles</option><option value="orbit">Orbit</option><option value="attract">Gather</option><option value="drift">Drift</option></select></label>
@@ -143,6 +146,12 @@
  <label>Explorer ID<input id="submission-id" required maxlength="32" placeholder="e.g. quiet-orbit"></label>
  <p id="submission-error" class="error" role="alert"></p><button class="primary" type="submit">Download character JSON</button>
  </form></dialog>
+ <dialog id="public-link-dialog" aria-labelledby="public-link-title">
+ <div class="dialog-head"><p class="folio">PUBLIC WORLD LINK</p><button data-close="public-link-dialog" type="button" class="text-action">Close</button></div>
+ <h2 id="public-link-title">Share this world</h2><p class="soft">Anyone with this link can open this published world. It does not include local drafts or private visits.</p>
+ <label>Public link<input id="public-link-value" type="url" readonly></label>
+ <button id="public-link-copy" type="button" class="primary">Copy link</button><p id="public-link-status" class="soft" role="status"></p>
+ </dialog>
  <dialog id="file-dialog" aria-labelledby="file-title"><form id="file-form"><div class="dialog-head"><p class="folio">OFFLINE EXCHANGE</p><button data-close="file-dialog" type="button" class="text-action">Close</button></div>
  <h2 id="file-title">Open a file</h2><label>Choose a Particle Worlds JSON file<input id="file-input" type="file" accept=".json,application/json" required></label>
  <p id="file-error" class="error" role="alert"></p><button class="primary" type="submit">Open file</button></form></dialog>
@@ -167,7 +176,10 @@
  <label class="checkline"><input type="checkbox" id="visit-bio"> Include my bio</label>
  <label class="checkline"><input type="checkbox" id="visit-links"> Include my social links</label>
  <fieldset id="visit-choices"><legend>Optional objects</legend><div id="visit-items"></div></fieldset>
- <pre id="visit-preview" class="share-preview" aria-label="Visit file preview"></pre>
+ <section class="visit-summary" aria-labelledby="visit-preview-title">
+ <h3 id="visit-preview-title">Your friend will see</h3><ul id="visit-preview-summary" aria-live="polite"></ul>
+ </section>
+ <details><summary>Inspect the exact file data</summary><pre id="visit-preview" class="share-preview" aria-label="Visit file preview"></pre></details>
  <button type="submit" class="primary">Download visit file</button>
  </form></dialog>
  <dialog id="review-dialog" aria-labelledby="review-title"><div class="dialog-head"><p class="folio">HOST REVIEW</p><button data-close="review-dialog" type="button" class="text-action">Close</button></div>

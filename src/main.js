@@ -2,7 +2,7 @@ import {campusAnchor,rememberSurface,returnToSurface,terrainFoundation,drawCampu
 import {LANDMARKS,CHAPTER_LANDMARKS,routeStop} from './landmark-route.js';
 import {bayesViewer} from './bayes-viewer.js';
 import {ZONES,CAPACITY,surfaceItems,pageItems,appearance,visitSnapshot,publicCharacter} from './world-zones.js';
-import {FIRST_WORLD,WORLD_FLOWS,directoryPage} from './world-directory.js';
+import {FIRST_WORLD,WORLD_FLOWS,directoryPage,publicWorldAt,publicWorldLink} from './world-directory.js';
 import WorldData from './world-data.js';
 import community from './community.mjs';
 import {checkCharacter} from './registry.mjs';
@@ -273,7 +273,7 @@ import {checkCharacter} from './registry.mjs';
  }
 
  const ruleCopy={orbit:'Particles circle the world.',attract:'Particles gather near the explorer.',drift:'Particles scatter into a drifting halo.'},ruleLabel={orbit:'Orbit',attract:'Gather',drift:'Drift'};
- let owned=null,active=null,mode='seed',pending=null,disk=true,zonePage=0,surface=[];
+ let owned=null,active=null,mode='seed',pending=null,disk=true,zonePage=0,surface=[],published=FIRST_WORLD;
  const socialAssets=Array.from(by('founder-social-assets').content.querySelectorAll('a'));
  const seedSocial=socialAssets.map(a=>({type:a.getAttribute('aria-label'),url:a.href}));
  const socialIcons=new Map(socialAssets.map(a=>[a.getAttribute('aria-label'),a.querySelector('img')]));
@@ -329,8 +329,11 @@ import {checkCharacter} from './registry.mjs';
  function selectDistrict(i){
    pause();turn=(i+.1)*unit;show(i,true);draw();
  }
- function render(m,w=null){
+ function render(m,w=null,publicRecord=null){
   by('discovery-return').hidden=true;
+  published=m==='seed'?FIRST_WORLD:m==='community'?publicRecord:null;
+  by('public-link-open').hidden=!published;
+  if(!published)setPublicAddress(null);
   mode=m;active=w;displayed=-1;turn=0;phase=0;tilt=.376;
   faces.splice(0,faces.length,...(active?optionsForWorld(active):seedFaces));
   by('world-name').textContent=active?active.name:'A world out of particles.';
@@ -434,7 +437,30 @@ import {checkCharacter} from './registry.mjs';
  }
  by('avatar-hit').onclick=showProfile;by('header-profile').onclick=showProfile;
  by('profile-about').onclick=()=>{close(profile);by('about').open=true;by('about').focus({preventScroll:true});};
- by('seed-return').onclick=()=>{notice('');render('seed');};
+ function setPublicAddress(item){
+   const next=new URL(location.href);
+   if(item)next.searchParams.set('world',item===FIRST_WORLD?'xindi':item.id);
+   else next.searchParams.delete('world');
+   if(next.href!==location.href)history.replaceState(history.state,'',next.href);
+ }
+ by('seed-return').onclick=()=>{setPublicAddress(null);notice('');render('seed');};
+ const linkDialog=by('public-link-dialog');
+ by('public-link-open').onclick=()=>{
+   const url=publicWorldLink(location.href,published,community);
+   if(!url)return;
+   by('public-link-value').value=url;by('public-link-status').textContent='';open(linkDialog);
+ };
+ by('public-link-copy').onclick=async()=>{
+   const input=by('public-link-value'),value=input.value;
+   try{
+    await navigator.clipboard.writeText(value);
+    if(linkDialog.open&&input.value===value)by('public-link-status').textContent='Public link copied.';
+   }catch{
+    if(linkDialog.open&&input.value===value){input.focus();input.select();by('public-link-status').textContent='Copy the selected address to share it.';}
+   }
+ };
+ linkDialog.addEventListener('close',()=>{by('public-link-value').value='';});
+
  function writeFile(body,name){
   const u=URL.createObjectURL(new Blob([JSON.stringify({version:1,...body},null,2)],{type:'application/json'}));
   const a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);
@@ -444,7 +470,13 @@ import {checkCharacter} from './registry.mjs';
  }
  function previewVisit(){
    if(!owned)return;const w=visitSnapshot(owned,visitOptions());
-   by('visit-preview').textContent=JSON.stringify(w,null,2);
+   by('visit-preview').textContent=JSON.stringify({version:1,kind:'visit',world:w},null,2);
+   const summary=by('visit-preview-summary');summary.replaceChildren();
+   const lines=[w.avatar.name+' on '+w.name+' · appearance, palette and motion',w.avatar.bio?'Bio: '+w.avatar.bio:'Bio: not included',w.avatar.links.length?'Social links: '+w.avatar.links.map(l=>l.type).join(', '):'Social links: not included'];
+   if(w.marks.length)lines.push(...w.marks.map(m=>'Object: '+m.text));
+   else lines.push('Objects: none selected');
+   for(const line of lines){const li=document.createElement('li');li.textContent=line;summary.append(li);}
+
  }
  by('export-visit').onclick=()=>{
    if(!owned||mode!=='own')return;
@@ -465,7 +497,7 @@ import {checkCharacter} from './registry.mjs';
  };
  function askFile(type){
   by('file-form').dataset.type=type;by('file-input').value='';by('file-error').textContent='';
-  by('file-title').textContent=type==='visit'?'Visit a world':'Review a landmark';open(fileDialog);
+  by('file-title').textContent=type==='visit'?'Import a visit file':'Review a landmark';open(fileDialog);
  }
  by('visit-open').onclick=()=>askFile('visit');by('review-open').onclick=()=>askFile('landmark');
  by('file-form').onsubmit=async e=>{
@@ -509,6 +541,15 @@ import {checkCharacter} from './registry.mjs';
   }catch(err){by('submission-error').textContent=err.message;}
  };
  let directoryIndex=0,lastVisit=null;
+ function visitPublished(c){
+    lastVisit=c.id;
+    if(c===FIRST_WORLD){render('seed');notice('Visiting the first world.');}
+    else{
+     render('community',{id:'published-'+c.id,name:c.world.name,theme:c.world.palette,rule:c.world.rule,avatar:{name:c.name,bio:c.bio,outfit:c.outfit,appearance:c.appearance,links:c.links},marks:[]},c);
+     notice('Visiting a reviewed community profile.');
+    }
+    setPublicAddress(c);by('discovery-return').hidden=false;by('world-name').focus();
+ }
  function drawDirectory(){
   const {items,current,pages,total}=directoryPage(community,{query:by('world-search').value,flow:by('world-flow').value,page:directoryIndex});
   directoryIndex=current;
@@ -520,19 +561,10 @@ import {checkCharacter} from './registry.mjs';
   const list=by('community-list');list.replaceChildren();
   for(const c of items){
    const entry=document.createElement('article'),name=document.createElement('h3'),note=document.createElement('p'),visit=document.createElement('button'),label=document.createElement('p');
-   const isFounder=c===FIRST_WORLD;
    entry.className='community-card';label.className='folio';label.textContent=c.name+' · '+WORLD_FLOWS[c.world.rule];
    name.textContent=c.world.name;note.className='soft';note.textContent=c.bio||'No bio shared.';
    visit.type='button';visit.className='secondary';visit.textContent='Visit '+c.name;visit.dataset.world=c.id;
-   visit.onclick=()=>{
-    lastVisit=c.id;
-    if(isFounder){render('seed');notice('Visiting the first world.');}
-    else{
-     render('community',{id:'published-'+c.id,name:c.world.name,theme:c.world.palette,rule:c.world.rule,avatar:{name:c.name,bio:c.bio,outfit:c.outfit,appearance:c.appearance,links:c.links},marks:[]});
-     notice('Visiting a reviewed community profile.');
-    }
-    by('discovery-return').hidden=false;by('world-name').focus();
-   };
+   visit.onclick=()=>visitPublished(c);
    const planet=document.createElement('span');planet.className='directory-orb';planet.setAttribute('aria-hidden','true');
    planet.dataset.flow=c.world.rule;planet.style.setProperty('--world-tone','rgb('+D.themes[c.world.palette].join(',')+')');
    entry.append(planet,label,name,note,visit);list.append(entry);
@@ -598,4 +630,10 @@ import {checkCharacter} from './registry.mjs';
  by('avatar-hit').hidden=false;
  canvas.hidden=false;by('planet').classList.add('ready');
  show(0);resize();new ResizeObserver(resize).observe(canvas);restart();
+ const fromLink=publicWorldAt(location.href,community);
+ if(fromLink)visitPublished(fromLink);
+ else if(fromLink===null){
+   setPublicAddress(null);
+   by('discovery-notice').hidden=false;by('world-search').focus();
+ }
 })();
