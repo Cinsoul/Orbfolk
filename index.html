@@ -53,14 +53,21 @@
 <g id="host-explorer" hidden>
  <g id="host-figure">
   <svg x="-16.8" y="-46.8" width="33.6" height="48" viewBox="0 0 56 80">
-   <defs><clipPath id="host-torso-clip"><path d="M0 0H56V43H39L36 59H19L17 43H0Z"/></clipPath></defs>
-   <path id="host-rear-arm" d="M17 44l-4 8 1 6" stroke="#b9866e" stroke-width="5.7" fill="none" stroke-linecap="square"/>
-   <g fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <path id="host-back" d="M24 57L25 68 23 77h5" stroke="#454551" stroke-width="7.4"/>
-    <path id="host-front" d="M33 57L33 69 36 77h5" stroke="#30313d" stroke-width="8.0"/>
+   <defs>
+    <clipPath id="host-head-clip"><path d="M0 0H56V40H0Z"/></clipPath>
+    <clipPath id="host-torso-clip"><path d="M0 40H56V43H39L36 59H19L17 43H0Z"/></clipPath>
+   </defs>
+   <g shape-rendering="crispEdges">
+    <path id="host-rear-sleeve" fill="#bdb8ac"/>
+    <path id="host-rear-arm" fill="#a77862"/>
+    <path id="host-back" fill="#50515e"/><path id="host-back-shoe" fill="#31333c"/><path id="host-back-sole" fill="#a7a6a0"/>
+    <path id="host-front" fill="#383a48"/><path id="host-front-shoe" fill="#252731"/><path id="host-front-sole" fill="#d1cec4"/>
    </g>
-   <image id="host-artwork" width="56" height="80" clip-path="url(#host-torso-clip)"/>
-   <g id="host-arm"><path d="M38 43l3 5" stroke="#e4ded0" stroke-width="7" fill="none" stroke-linecap="square"/><path d="M41 49l-1 7" stroke="#c99679" stroke-width="5.7" fill="none" stroke-linecap="round"/></g>
+   <image id="host-torso" width="56" height="80" clip-path="url(#host-torso-clip)"/>
+   <image id="host-artwork" width="56" height="80" transform="translate(28 40) scale(.9) translate(-28 -40)" clip-path="url(#host-head-clip)"/>
+   <g shape-rendering="crispEdges">
+    <path id="host-sleeve" fill="#e8e3d8"/><path id="host-arm" fill="#cc9b81"/>
+   </g>
   </svg>
  </g>
 </g>
