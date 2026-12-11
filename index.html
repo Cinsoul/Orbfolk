@@ -10,7 +10,7 @@
 <section class="scene" aria-label="Interactive particle world">
   <div class="world-heading" id="world-heading" hidden><p id="world-mode" class="folio">THE FIRST WORLD · BY XINDI</p><h1 id="world-name" tabindex="-1">The First World</h1></div>
   <div class="intro-action">
-    <h1>Every person is a world.</h1>
+    <h1 aria-label="Every person is a world."><span>Every person</span><span>is a world<span class="hero-period">.</span></span></h1>
     <button class="primary" type="button" id="start-explore" disabled>Start exploring</button>
   </div>
   <div class="orbital">
@@ -27,20 +27,41 @@
 <canvas id="sphere" tabindex="-1" aria-label="Interactive particle planet with a small walker." aria-describedby="hint" hidden></canvas>
 <svg class="walker-art" viewBox="0 0 500 250" aria-hidden="true">
 <defs><filter id="walker-glow" x="-35%" y="-35%" width="170%" height="170%"><feGaussianBlur stdDeviation="1.8"/></filter></defs>
-<g id="trail-explorer" transform="translate(218 25)">
+<g id="trail-explorer" transform="translate(218 54) scale(.8)">
  <g id="trail-figure">
-  <path d="M-6-24h-3l-2 4v10h5z" fill="#68737c"/>
-  <path d="M-9-20h3v5h-4v-3z" fill="#aab6bf"/>
-  <path d="M-5-35h9l3 3v4h-2v3h-8l-2-3z" fill="#dedbd3"/>
-  <path d="M-5-35h9l3 3v3H-7v-4z" fill="#faf5e7"/>
-  <path d="M-2-25h7l3 5-1 8H-5l-1-8z" fill="#e7e5db"/>
-  <path d="M-4-14h11v3H-4z" fill="#aab1b4"/>
-  <path d="M-3-24h2l-1 10h-2z" fill="#697783"/>
-  <path id="trail-arm" d="M5-22l2 4 3 2" stroke="#f5efe1" stroke-width="2.7" fill="none" stroke-linecap="round"/>
+  <!-- Anonymous field explorer: white silhouette with soft grey depth. -->
+  <path d="M-5-30h-5l-3 3v13l2 3h6l2-5z" fill="#727272" stroke="#434343" stroke-width="1.2"/>
+  <path d="M-11-24h5v6h-6v-4z" fill="#9f9f9f"/>
+  <path d="M-12-17h6v3h-6z" fill="#c0c0c0"/>
+  <path id="trail-rear-arm" d="M-4-24l-4 5-1 5" stroke="#a4a4a4" stroke-width="3.9" fill="none" stroke-linecap="round"/>
+  <path d="M-5-37h9l3 3v8l-3 3h-7l-3-4-1-5z" fill="#bebebe" stroke="#555555" stroke-width=".72"/>
+  <path d="M-7-39l3-3h8l3 3 1 4h4v2H-8l-2-2z" fill="#eaeaea"/>
+  <path d="M-9-35h20l1 2H-8z" fill="#a3a3a3"/>
+  <path d="M4-31h1.6v1.6H4z" fill="#4e4e4e"/>
+  <path d="M-3-24h8l4 5-2 9H-7l-1-8z" fill="#e1e1e1" stroke="#979797" stroke-width=".8"/>
+  <path d="M-4-25h9v3H-4z M-4-23l-4 7 3-1 4-6z" fill="#909090"/>
+  <path d="M-5-23h2l-1 11h-2z" fill="#737373"/>
+  <path d="M1-20h4v3H1z" fill="#b8b8b8"/>
+  <path d="M-6-13h13v3H-6z" fill="#b2b2b2"/>
+  <path id="trail-arm" d="M5-22l3 4 3 2" stroke="#f1f1f1" stroke-width="3.7" fill="none" stroke-linecap="round"/>
   <g stroke-linecap="round" stroke-linejoin="round" fill="none">
-   <path id="trail-back" d="M-2-11L-4-5-5-.8h2.8" stroke="#909ba5" stroke-width="2.8"/>
-   <path id="trail-front" d="M3-11L4-5 4-.8h2.8" stroke="#d5ddde" stroke-width="3"/>
+   <path id="trail-back" d="M-2-11L-4-5-5-.8h2.8" stroke="#8e8e8e" stroke-width="3.6"/>
+   <path id="trail-front" d="M3-11L4-5 4-.8h2.8" stroke="#c5c5c5" stroke-width="4"/>
   </g>
+ </g>
+</g>
+<g id="host-explorer" hidden>
+ <g id="host-figure">
+  <svg x="-16.8" y="-46.8" width="33.6" height="48" viewBox="0 0 56 80">
+   <defs><clipPath id="host-torso-clip"><path d="M0 0H56V43H39L36 59H19L17 43H0Z"/></clipPath></defs>
+   <path id="host-rear-arm" d="M17 44l-4 8 1 6" stroke="#b9866e" stroke-width="5.7" fill="none" stroke-linecap="square"/>
+   <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path id="host-back" d="M24 57L25 68 23 77h5" stroke="#454551" stroke-width="7.4"/>
+    <path id="host-front" d="M33 57L33 69 36 77h5" stroke="#30313d" stroke-width="8.0"/>
+   </g>
+   <image id="host-artwork" width="56" height="80" clip-path="url(#host-torso-clip)"/>
+   <g id="host-arm"><path d="M38 43l3 5" stroke="#e4ded0" stroke-width="7" fill="none" stroke-linecap="square"/><path d="M41 49l-1 7" stroke="#c99679" stroke-width="5.7" fill="none" stroke-linecap="round"/></g>
+  </svg>
  </g>
 </g>
 <g id="walker-position" transform="translate(218 70) rotate(-9)">
