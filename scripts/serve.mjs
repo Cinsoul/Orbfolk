@@ -3,7 +3,7 @@ import {readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 const base=new URL('../dist/',import.meta.url);
 const types={html:'text/html; charset=utf-8',css:'text/css',js:'text/javascript',mjs:'text/javascript',json:'application/json'};
-const allowed=new Set(['index.html','assets/world.css','assets/world-data.js','assets/main.js','assets/registry.mjs','assets/community.mjs']);
+const allowed=new Set(['index.html','assets/world.css','assets/world-data.js','assets/main.js','assets/registry.mjs','assets/world-zones.js','assets/community.mjs']);
 const port=Number(process.argv[2]||4173);
 createServer(async(req,res)=>{
   const pathname=(req.url||'/').split('?')[0];

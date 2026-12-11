@@ -18,7 +18,14 @@ Open the local address printed in your terminal. Run `npm test` for the registry
 
 Anyone can propose a character. The quickest path is **Create a world → Save my world → Contribute explorer**, which exports a character JSON. Add it to `community/characters/` and open a pull request. [Contribution guide](CONTRIBUTING.md) · [Example](community/examples/first-explorer.json)
 
-A local draft is not published. A submission does not go live until it is reviewed, merged, and published. Never include private information. The name and social links are contributor-supplied, not verified accounts. This version has no public chat, account system, or live multiplayer. Offline visit files can carry a proposed landmark, and a host must explicitly accept it.
+A local draft is not published. A submission does not go live until it is reviewed, merged, and published. Never include private information. The name and social links are contributor-supplied, not verified accounts. This version has no public chat, account system, or live multiplayer.
+
+## Build your own world
+
+- Choose hair, glasses, skin tone and outfit. A reference photo can be opened temporarily on-device. It is not analyzed, stored or shared.
+- Make life milestones and creations, or accept friend-submitted objects into Shared. Each district displays up to three objects on the globe and five on a list page. A draft holds up to 60 objects including the archive.
+- The private visit file starts with appearance, nickname and world settings. You may choose to share a bio, social links or individual objects. Already downloaded copies cannot be remotely revoked.
+- A public character file never contains a reference photo, object history or the private world ID. Bio and links start off unless you opt in.
 
 ## Structure
 

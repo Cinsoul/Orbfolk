@@ -1,3 +1,4 @@
+import { appearance, appearanceOptions } from './world-zones.js';
 export const palettes = ['snow', 'ember', 'tide'];
 export const behaviours = ['orbit', 'attract', 'drift'];
 export const outfits = ['sand', 'moss', 'lilac'];
@@ -23,8 +24,16 @@ function plain(value, max, label, optional = false) {
   return value;
 }
 export function checkCharacter(item, filename) {
-  record(item, ['version', 'id', 'name', 'bio', 'outfit', 'world', 'links'], 'Character');
+  record(item, ['version', 'id', 'name', 'bio', 'outfit', 'world', 'links', 'appearance'], 'Character');
   const {version, id, name, bio, outfit, world, links} = item;
+  let look;
+  if (Object.hasOwn(item,'appearance')) {
+    record(item.appearance,Object.keys(appearanceOptions),'Appearance');
+    for (const [k, choices] of Object.entries(appearanceOptions)) {
+      if (!choices.includes(item.appearance[k])) fail('Use the built-in appearance options.');
+    }
+    look=appearance(item.appearance);
+  }
   if (version !== 1) fail('Use character version 1.');
   if (typeof id !== 'string' || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id) || id.length < 3 || id.length > 32 || reserved.has(id)) fail('Use a unique lowercase ID (3–32 characters).');
   if (filename && filename !== id + '.json') fail('The filename must be ' + id + '.json.');
@@ -46,5 +55,5 @@ export function checkCharacter(item, filename) {
         !hosts[pair.type].includes(u.hostname) || u.pathname === '/' ||
         /[%\\]/.test(u.pathname)) fail('Use a public HTTPS profile URL, without tracking parameters.');
   }
-  return {version,id,name,bio,outfit,world:{name:world.name,palette:world.palette,rule:world.rule},links:links.map(({type,url})=>({type,url}))};
+  return {version,id,name,bio,outfit,...(look?{appearance:look}:{}),world:{name:world.name,palette:world.palette,rule:world.rule},links:links.map(({type,url})=>({type,url}))};
 }

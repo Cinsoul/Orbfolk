@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><title>Particle Worlds · Make a place of your own</title>
-<meta name="referrer" content="no-referrer"><meta name="description" content="Make a particle world, create an explorer, and share a visit with a friend.">
+<meta http-equiv="Content-Security-Policy" content="connect-src 'none'; object-src 'none'; base-uri 'none'"><meta name="referrer" content="no-referrer"><meta name="description" content="Make a particle world, create an explorer, and share a visit with a friend.">
 <link rel="stylesheet" href="./assets/world.css">
 
 </head><body><a class="skip" href="#content">Skip to content</a><div class="shell">
@@ -41,12 +41,18 @@
     <button class="secondary" type="button" id="visit-open">Visit a world</button>
     <button class="text-action" type="button" id="profile-open">Explorer profile</button>
     <button class="text-action" type="button" id="seed-return" hidden>Back to Xindi’s world</button>
-    <button class="secondary" type="button" id="export-visit" hidden>Download visit file</button>
+    <button class="secondary" type="button" id="export-visit" hidden>Share a visit</button>
     <button class="secondary" type="button" id="review-open" hidden>Review a landmark</button><button class="text-action" type="button" id="share-character" hidden>Contribute explorer</button>
     <button class="primary" type="button" id="leave-mark" hidden>Leave a landmark</button>
   </div>
   <p class="world-status" role="status" id="world-status">Drag the planet to explore. Tap the explorer to see their profile.</p>
-  <div id="local-obs" class="local-obs" hidden><p class="folio">Landmarks</p><ul id="landmark-list"></ul></div>
+  <section id="local-obs" class="local-obs" hidden aria-labelledby="district-title">
+    <div class="district-head"><div><p class="folio">WORLD DISTRICTS</p><h2 id="district-title">What lives here</h2></div><button class="secondary" type="button" id="add-object" hidden>Add to world</button></div>
+    <nav id="district-nav" aria-label="World districts"><button data-zone="0" type="button">Milestones</button><button data-zone="1" type="button">Creations</button><button data-zone="2" type="button">Shared</button><button data-zone="3" type="button">Archive</button></nav>
+    <p id="district-summary" class="soft" aria-live="polite"></p>
+    <ul id="landmark-list"></ul>
+    <div class="pagination"><button id="prev-objects" type="button" class="text-action">Previous</button><span id="object-page"></span><button id="next-objects" type="button" class="text-action">Next</button></div>
+  </section>
   <p class="prototype">Offline prototype • Create on this device and exchange visit files with friends.</p>
   </section>
 <section id="community" class="community" aria-labelledby="community-title">
@@ -93,15 +99,25 @@
  <label>World name<input id="world-input" required maxlength="46" placeholder="e.g. The quiet orbit"></label>
  <div class="form-row"><label>Particle colour<select id="theme-input"><option value="snow">White</option><option value="ember">Amber</option><option value="tide">Ice blue</option></select></label><label>Particle rule<select id="rule-input"><option value="orbit">Orbit</option><option value="attract">Gather around the explorer</option><option value="drift">Drift outwards</option></select></label></div>
  <fieldset><legend>Your explorer</legend><div class="form-row"><label>Display name<input id="avatar-name" maxlength="44" placeholder="Explorer"></label><label>Outfit<select id="outfit-input"><option value="sand">Sand &amp; violet</option><option value="moss">Moss green</option><option value="lilac">Lilac</option></select></label></div>
+ <div class="avatar-workbench">
+   <svg id="avatar-preview" width="80" height="92" viewBox="0 0 65 73" aria-hidden="true"><g transform="translate(32 62)"><path d="M-7-21 L-9-3 M7-21 L9-3" stroke="#c6b6a1" stroke-width="5" stroke-linecap="round"/><rect id="preview-suit" x="-13" y="-34" width="26" height="17" rx="7" fill="#f1cf9d"/><circle id="preview-skin" cx="0" cy="-46" r="11" fill="#fff0ca"/><g id="preview-traits" /></g></svg>
+   <div class="traits"><label>Hair<select id="hair-input"><option value="none">None</option><option value="crop">Crop</option><option value="wave">Wavy</option><option value="bun">Bun</option></select></label>
+   <label>Glasses<select id="glasses-input"><option value="none">None</option><option value="round">Round</option><option value="square">Square</option></select></label>
+   <label>Skin tone<select id="skin-input"><option value="porcelain">Light</option><option value="warm">Warm</option><option value="brown">Brown</option><option value="deep">Deep</option></select></label></div>
+  </div>
+  <details class="social-fields"><summary>Optional: view a reference photo</summary><label>Reference photo (local only)<input id="avatar-reference" type="file" accept="image/jpeg,image/png,image/webp"></label><img id="reference-preview" alt="Your local reference photo" hidden><p class="soft">The photo is not saved, uploaded, or included in either export. It’s just a reference while you edit.</p></details>
  <label>Short bio<textarea id="avatar-bio" maxlength="150" rows="2" placeholder="A sentence about you"></textarea></label>
- <details class="social-fields"><summary>Optional social profiles</summary><p class="soft">Only add links you want visitors to see. Visit files include these links and your explorer bio.</p><label>X<input data-social="X" type="url" maxlength="250" placeholder="https://"></label><label>Instagram<input data-social="Instagram" type="url" maxlength="250" placeholder="https://"></label><label>YouTube<input data-social="YouTube" type="url" maxlength="250" placeholder="https://"></label><label>GitHub<input data-social="GitHub" type="url" maxlength="250" placeholder="https://"></label><label>LinkedIn<input data-social="LinkedIn" type="url" maxlength="250" placeholder="https://"></label></details></fieldset>
+ <details class="social-fields"><summary>Optional social profiles</summary><p class="soft">Optional. Your bio and links stay in the local draft unless you select them when sharing.</p><label>X<input data-social="X" type="url" maxlength="250" placeholder="https://"></label><label>Instagram<input data-social="Instagram" type="url" maxlength="250" placeholder="https://"></label><label>YouTube<input data-social="YouTube" type="url" maxlength="250" placeholder="https://"></label><label>GitHub<input data-social="GitHub" type="url" maxlength="250" placeholder="https://"></label><label>LinkedIn<input data-social="LinkedIn" type="url" maxlength="250" placeholder="https://"></label></details></fieldset>
  <p id="studio-error" class="error" role="alert"></p><button type="submit" class="primary">Save my world</button>
  </form></dialog>
  <dialog id="profile" aria-labelledby="profile-name"><div class="dialog-head"><p class="folio">EXPLORER PROFILE</p><button data-close="profile" type="button" class="text-action">Close</button></div>
  <h2 id="profile-name"></h2><p id="profile-bio" class="soft"></p><nav id="profile-social" class="profile-social" aria-label="Explorer social profiles"></nav><a id="profile-about" href="#about" class="read-link">About Xindi ↘</a></dialog>
  <dialog id="submission-dialog" aria-labelledby="submission-title"><form id="submission-form">
  <div class="dialog-head"><p class="folio">COMMUNITY CONTRIBUTION</p><button type="button" data-close="submission-dialog" class="text-action">Close</button></div>
- <h2 id="submission-title">Add your explorer</h2><p class="soft">The file contains your display name, bio, chosen look, world settings, and any social links you entered. Only share what you want public. Private landmarks are not included.</p>
+ <h2 id="submission-title">Add your explorer</h2><p class="soft">A maintainer can review this JSON before listing you. Use a nickname if you prefer. Your photo, milestones, private objects and shared landmarks are never included in this public file.</p>
+ <label class="checkline"><input type="checkbox" id="public-bio"> Include my bio</label>
+ <label class="checkline"><input type="checkbox" id="public-links"> Include my social links</label>
+ <pre class="share-preview" id="public-preview" aria-label="Public fields preview"></pre>
  <label>Explorer ID<input id="submission-id" required maxlength="32" placeholder="e.g. quiet-orbit"></label>
  <p id="submission-error" class="error" role="alert"></p><button class="primary" type="submit">Download character JSON</button>
  </form></dialog>
@@ -110,10 +126,30 @@
  <p id="file-error" class="error" role="alert"></p><button class="primary" type="submit">Open file</button></form></dialog>
  <dialog id="mark-dialog" aria-labelledby="mark-title"><form id="mark-form"><div class="dialog-head"><p class="folio">VISITOR CONTRIBUTION</p><button data-close="mark-dialog" type="button" class="text-action">Close</button></div>
  <h2 id="mark-title">Leave a landmark</h2><p class="soft">The host will see this only when you send them the file. It appears in the world after they approve it.</p>
- <label>Your name<input id="mark-name" required maxlength="44"></label><label>Landmark note<input id="mark-text" required maxlength="96"></label>
+ <label>Your name<input id="mark-name" required maxlength="44"></label><label>Landmark title<input id="mark-text" required maxlength="96"></label>
+  <label>Object shape<select id="mark-shape"><option value="beacon">Beacon</option><option value="keepsake">Keepsake</option><option value="constellation">Constellation</option></select></label>
+  <label>A short note (optional)<textarea id="mark-details" maxlength="220" rows="2"></textarea></label>
  <p id="mark-error" class="error" role="alert"></p><button type="submit" class="primary">Download contribution</button></form></dialog>
+ <dialog id="object-editor" aria-labelledby="object-title"><form id="object-form">
+ <div class="dialog-head"><p class="folio">LOCAL DRAFT</p><button data-close="object-editor" type="button" class="text-action">Close</button></div>
+ <h2 id="object-title">Add to your world</h2><p class="soft">Turn a chapter of your life into a milestone, or place something you made in the Creations district. This stays on this device until you share it.</p>
+ <label>District<select id="object-kind"><option value="milestone">Milestones</option><option value="creation">Creations</option></select></label>
+ <label>Title<input id="object-name" required maxlength="96" placeholder="e.g. My first year in a new city"></label>
+ <label>Details or date<textarea id="object-details" maxlength="220" rows="3"></textarea></label>
+ <label>Object shape<select id="object-shape"><option value="beacon">Beacon</option><option value="keepsake">Keepsake</option><option value="constellation">Constellation</option></select></label>
+ <p id="object-error" class="error" role="alert"></p><button type="submit" class="primary">Save object</button>
+ </form></dialog>
+ <dialog id="visit-share" aria-labelledby="visit-share-title"><form id="visit-share-form">
+ <div class="dialog-head"><p class="folio">PRIVATE VISIT COPY</p><button data-close="visit-share" type="button" class="text-action">Close</button></div>
+ <h2 id="visit-share-title">Choose what a friend sees</h2><p class="soft">The file includes your nickname, your explorer’s appearance and your world settings. Add only the objects you want to share. Exports can be forwarded and cannot be remotely revoked.</p>
+ <label class="checkline"><input type="checkbox" id="visit-bio"> Include my bio</label>
+ <label class="checkline"><input type="checkbox" id="visit-links"> Include my social links</label>
+ <fieldset id="visit-choices"><legend>Optional objects</legend><div id="visit-items"></div></fieldset>
+ <pre id="visit-preview" class="share-preview" aria-label="Visit file preview"></pre>
+ <button type="submit" class="primary">Download visit file</button>
+ </form></dialog>
  <dialog id="review-dialog" aria-labelledby="review-title"><div class="dialog-head"><p class="folio">HOST REVIEW</p><button data-close="review-dialog" type="button" class="text-action">Close</button></div>
- <h2 id="review-title">Add this landmark?</h2><p id="review-copy" class="review-copy"></p><p class="soft" id="review-author"></p><button id="accept-mark" type="button" class="primary">Accept landmark</button></dialog>
+ <h2 id="review-title">Add this landmark?</h2><p id="review-copy" class="review-copy"></p><p id="review-details" class="soft"></p><p class="soft" id="review-author"></p><button id="accept-mark" type="button" class="primary">Accept landmark</button></dialog>
 
 <span id="hint" class="sr">Drag left or right to discover notes. Tap the explorer for their profile. Tap the planet, or press Space on the canvas, to pause or resume. The arrow keys also work.</span><div id="spoken" class="sr" aria-live="polite"></div>
 </div>
