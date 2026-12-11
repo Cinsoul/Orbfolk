@@ -31,3 +31,12 @@ test('the welcome ridge leaves space for the full character above the surface at
   for(const fraction of [-.42,-.21,.21,.42])assert.ok(g.ridgeY(g.c+fraction*g.r)>=g.ridgeY(g.c));
  }
 });
+
+test('the smaller welcome silhouette uses a monochrome palette',async()=>{
+ const {DEFAULT_EXPLORER_SCALE}=await import('../src/walker-motion.js');
+ const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+ const art=html.slice(html.indexOf('<g id="trail-explorer"'),html.indexOf('<g id="host-explorer"'));
+ assert.equal(DEFAULT_EXPLORER_SCALE,.8);
+ const colors=[...art.matchAll(/#([a-f0-9]{2})([a-f0-9]{2})([a-f0-9]{2})/gi)];
+ assert.ok(colors.length>3&&colors.every(([,r,g,b])=>r===g&&g===b));
+});

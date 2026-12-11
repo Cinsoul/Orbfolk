@@ -1,3 +1,4 @@
+export const DEFAULT_EXPLORER_SCALE=.8;
 const TAU=2*Math.PI;
 // Feet stay put between liftoff and contact. Arms follow the opposite leg.
 export function surfaceStride(time, xAt, size, {rate=2.35,hold=.58,lift=.018,staticPose=false}={}){

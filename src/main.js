@@ -10,7 +10,7 @@ import {STARTER_BUILDINGS,PLOTS,buildingSpec,occupant,customSite,projectedSite,P
 import community from './community.mjs';
 import {checkCharacter} from './registry.mjs';
 import {worldNameConflict,worldNameKey} from './world-names.js';
-import {publicWalker,surfaceStride} from './walker-motion.js';
+import {DEFAULT_EXPLORER_SCALE,publicWalker,surfaceStride} from './walker-motion.js';
 import {makeSurface,planetFrame,surfaceDot,paintStyle} from './particle-surface.js';
 import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyle,sameStyle,styleBrief} from './planet-style.js';
 (() => {
@@ -147,12 +147,13 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
      const style=role==='host'?'host':'trail';
      const puppet=role==='host'?host:art;
      const gait=surfaceStride(walkTime,xAt,size,{staticPose:motion.matches});
-     puppet.setAttribute('transform','translate('+(walkerX*metric).toFixed(2)+' '+(bodyY*metric).toFixed(2)+')');
+     const isHost=role==='host', renderScale=isHost?1:DEFAULT_EXPLORER_SCALE;
+     puppet.setAttribute('transform','translate('+(walkerX*metric).toFixed(2)+' '+(bodyY*metric).toFixed(2)+') scale('+renderScale+')');
      by(style+'-figure').setAttribute('transform','scale('+facing+' 1)');
-     const isHost=role==='host', x0=isHost?28:0, y0=isHost?78:0, factor=isHost?.6:1;
+     const x0=isHost?28:0, y0=isHost?78:0, factor=isHost?.6:renderScale;
      for(const [id,hip,step] of [['back',isHost?24:-2,gait.back],['front',isHost?33:3,gait.front]]){
        const dx=x0+(step.x-walkerX)*metric*facing/factor;
-       const dy=y0+(ridgeY(step.x)-bodyY-step.lift)*metric/factor-(isHost?3.9:1);
+       const dy=y0+(ridgeY(step.x)-bodyY-step.lift*renderScale)*metric/factor-(isHost?3.9:1);
        const hy=isHost?57:-11,kx=(dx+hip)/2+(isHost?3.6:2.2), ky=(dy+hy)/2;
        by(style+'-'+id).setAttribute('d','M'+hip+' '+hy+' Q'+(kx+1).toFixed(2)+' '+(ky-1).toFixed(2)+' '+kx.toFixed(2)+' '+ky.toFixed(2)+' L'+dx.toFixed(2)+' '+dy.toFixed(2)+' l'+(isHost?3.4:2.4)+' .1');
      }
