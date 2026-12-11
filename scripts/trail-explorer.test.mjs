@@ -40,3 +40,13 @@ test('the smaller welcome silhouette uses a monochrome palette',async()=>{
  const colors=[...art.matchAll(/#([a-f0-9]{2})([a-f0-9]{2})([a-f0-9]{2})/gi)];
  assert.ok(colors.length>3&&colors.every(([,r,g,b])=>r===g&&g===b));
 });
+
+test('the welcome character is inert but the featured explorer opens a profile after entry',async()=>{
+ const {explorerProfileEnabled}=await import('../src/walker-motion.js');
+ assert.equal(explorerProfileEnabled(false,'seed'),false);
+ assert.equal(explorerProfileEnabled(true,'seed'),true);
+ for(const m of ['own','community','visitor']){
+  assert.equal(explorerProfileEnabled(true,m),true);
+  assert.equal(explorerProfileEnabled(false,m),false);
+ }
+});
