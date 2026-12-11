@@ -1,13 +1,22 @@
-import {readFile,readdir} from 'node:fs/promises';
+import {readFile} from 'node:fs/promises';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-test('the anonymous trail explorer has no founder portrait or artwork dependency',async()=>{
+import {surfaceStride,publicWalker} from '../src/walker-motion.js';
+test('the anonymous welcome explorer is isolated from the host artwork',async()=>{
  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
- const art=html.slice(html.indexOf('<g id="trail-explorer"'),html.indexOf('<g id="walker-position"'));
- assert.match(art,/id="trail-front"/);
- assert.match(art,/id="trail-back"/);
+ const art=html.slice(html.indexOf('<g id="trail-explorer"'),html.indexOf('<g id="host-explorer"'));
+ assert.match(art,/id="trail-front"/);assert.match(art,/id="trail-back"/);
  assert.doesNotMatch(art,/Xindi|<image|data:|href=/i);
- assert.doesNotMatch(html,/founder-portrait|founder-wave-action|assets\/founder/);
- const assets=await readdir(new URL('../src/assets/',import.meta.url));
- assert.ok(!assets.includes('founder'));
+ assert.doesNotMatch(html,/xindi-three-quarter\.svg/);
+ assert.equal(publicWalker(false,'seed'),'default');
+ assert.equal(publicWalker(true,'seed'),'host');
+ for(const mode of ['own','visitor','community'])assert.equal(publicWalker(true,mode),'community');
+});
+test('walking alternates planted and lifted feet, with opposed arm motion',()=>{
+ const x=t=>t*60;
+ const a=surfaceStride(.2,x,500,{rate:2}), b=surfaceStride(.25,x,500,{rate:2});
+ assert.equal(a.front.x,b.front.x);assert.equal(a.front.lift,0);assert.ok(a.back.lift>0);
+ const c=surfaceStride(.45,x,500,{rate:2});assert.equal(c.back.lift,0);assert.ok(c.front.lift>0);assert.ok(c.arm<0);
+ const still=surfaceStride(.45,x,500,{staticPose:true});
+ assert.deepEqual([still.arm,still.front.lift,still.back.lift],[0,0,0]);
 });

@@ -10,6 +10,7 @@ import {STARTER_BUILDINGS,PLOTS,buildingSpec,occupant,customSite,projectedSite,P
 import community from './community.mjs';
 import {checkCharacter} from './registry.mjs';
 import {worldNameConflict,worldNameKey} from './world-names.js';
+import {publicWalker,surfaceStride} from './walker-motion.js';
 import {makeSurface,planetFrame,surfaceDot,paintStyle} from './particle-surface.js';
 import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyle,sameStyle,styleBrief} from './planet-style.js';
 (() => {
@@ -136,18 +137,27 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
      return {x:a+(b-a)*blend,lift:Math.sin(free*Math.PI)*size*.010};
    }
    const front=foot(0),back=foot(.5);
-   const generic=mode==='seed', art=by('trail-explorer');
-   art.toggleAttribute('hidden',!generic);
-   by('walker-position').toggleAttribute('hidden',generic);
-   if(generic){
-     art.setAttribute('transform','translate('+(walkerX*metric).toFixed(2)+' '+(bodyY*metric).toFixed(2)+')');
-     by('trail-figure').setAttribute('transform','scale('+facing+' 1)');
-     for(const [id,hip,step] of [['trail-back',-2,back],['trail-front',3,front]]){
-       const dx=(step.x-walkerX)*metric*facing,dy=(ridgeY(step.x)-bodyY-step.lift)*metric;
-       const kx=(dx+hip)/2+1.25, ky=(dy-11)/2;
-       by(id).setAttribute('d','M'+hip+' -11 Q'+(kx+1).toFixed(2)+' '+ky.toFixed(2)+' '+kx.toFixed(2)+' '+ky.toFixed(2)+' L'+dx.toFixed(2)+' '+(dy-1).toFixed(2)+' l2.4 .1');
+   const role=publicWalker(started,mode), art=by('trail-explorer'), host=by('host-explorer'), image=by('host-artwork');
+   art.toggleAttribute('hidden',role!=='default');
+   host.toggleAttribute('hidden',role!=='host');
+   by('walker-position').toggleAttribute('hidden',role!=='community');
+   if(role==='host'&&!image.hasAttribute('href'))image.setAttribute('href','./assets/founder/xindi-three-quarter.svg');
+   if(role!=='host'&&image.hasAttribute('href'))image.removeAttribute('href');
+   if(role!=='community'){
+     const style=role==='host'?'host':'trail';
+     const puppet=role==='host'?host:art;
+     const gait=surfaceStride(walkTime,xAt,size,{staticPose:motion.matches});
+     puppet.setAttribute('transform','translate('+(walkerX*metric).toFixed(2)+' '+(bodyY*metric).toFixed(2)+')');
+     by(style+'-figure').setAttribute('transform','scale('+facing+' 1)');
+     const isHost=role==='host', x0=isHost?28:0, y0=isHost?78:0, factor=isHost?.6:1;
+     for(const [id,hip,step] of [['back',isHost?24:-2,gait.back],['front',isHost?33:3,gait.front]]){
+       const dx=x0+(step.x-walkerX)*metric*facing/factor;
+       const dy=y0+(ridgeY(step.x)-bodyY-step.lift)*metric/factor-(isHost?3.9:1);
+       const hy=isHost?57:-11,kx=(dx+hip)/2+(isHost?3.6:2.2), ky=(dy+hy)/2;
+       by(style+'-'+id).setAttribute('d','M'+hip+' '+hy+' Q'+(kx+1).toFixed(2)+' '+(ky-1).toFixed(2)+' '+kx.toFixed(2)+' '+ky.toFixed(2)+' L'+dx.toFixed(2)+' '+dy.toFixed(2)+' l'+(isHost?3.4:2.4)+' .1');
      }
-     by('trail-arm').setAttribute('transform','rotate('+(-Math.sin(walkTime*gait*TAU)*20).toFixed(1)+' 5 -22)');
+     by(style+'-arm').setAttribute('transform','rotate('+gait.arm.toFixed(1)+(isHost?' 38 43)':' 5 -22)'));
+     by(style+'-rear-arm').setAttribute('transform','rotate('+(-gait.arm).toFixed(1)+(isHost?' 17 44)':' -4 -22)'));
    }
    if(walking){
      ctx.beginPath();for(let i=0;i<=25;i++){const x=lane.start+(lane.end-lane.start)*i/25,y=ridgeY(x);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}

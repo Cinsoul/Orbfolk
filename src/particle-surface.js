@@ -9,7 +9,7 @@ export function makeSurface(count,seed=0) {
 }
 
 export function planetFrame(size, turn, tilt, intro=false) {
- const c=size/2, r=size*(intro?.457:.398), a=turn, b=tilt;
+ const c=size/2, r=size*(intro?.416:.398), a=turn, b=tilt;
  const cs=Math.cos(a), ss=Math.sin(a), ct=Math.cos(b), st=Math.sin(b);
  return {
    c, r,
