@@ -93,6 +93,7 @@
     <button class="secondary" id="community-open" type="button" aria-haspopup="dialog">Community</button>
     <button class="text-action" id="discovery-return" type="button" hidden>Back to other worlds</button>
     <details id="world-more" class="world-more"><summary>More</summary><div class="more-panel">
+      <button class="text-action" type="button" data-open-avatar-library aria-haspopup="dialog">Avatar library</button>
       <button class="text-action" type="button" id="visit-open">Import a visit file</button>
       <button class="text-action" type="button" id="public-link-open">Share public link</button>
       <details id="journey-places" class="journey-places"><summary>Places</summary><div><button type="button" class="text-action" data-landmark="bayes">Bayes</button><button type="button" class="text-action" data-landmark="essec">ESSEC</button><button type="button" class="text-action" data-landmark="arthera">Arthera</button><button type="button" class="text-action" data-landmark="particle-lab">Orbfolk</button></div></details>
@@ -133,6 +134,32 @@
   </details>
 </div>
 </section>
+<dialog id="avatar-library" class="avatar-library" aria-labelledby="avatar-library-title">
+ <div class="dialog-head"><p class="folio">AVATAR LIBRARY</p><button type="button" class="text-action" data-close="avatar-library">Close</button></div>
+ <h2 id="avatar-library-title" tabindex="-1">Find a silhouette</h2>
+ <p class="soft">Turn the three starter models. This preview does not change your explorer.</p>
+ <div class="avatar-library-options" role="group" aria-label="Starter models">
+  <button type="button" data-starter-choice="scout" aria-pressed="true">White explorer</button>
+  <button type="button" data-starter-choice="voxel" aria-pressed="false">Voxel resident</button>
+  <button type="button" data-starter-choice="relay" aria-pressed="false">Geometric robot</button>
+ </div>
+ <div class="avatar-library-stage">
+  <canvas id="starter-view" width="216" height="240" role="img" aria-label="Starter model view"></canvas>
+  <div class="avatar-library-scale" aria-hidden="true"><canvas id="starter-small" width="216" height="240"></canvas><span>Planet scale</span></div>
+ </div>
+ <p id="starter-status" role="status" class="soft"></p>
+ <p class="avatar-library-description"><strong id="starter-name"></strong> <span id="starter-detail" class="soft"></span></p>
+ <div class="avatar-library-turn">
+  <label for="starter-angle">View angle <output id="starter-angle-value" for="starter-angle">0°</output></label>
+  <input id="starter-angle" type="range" min="0" max="11" step="1" value="0">
+  <div class="avatar-library-options" role="group" aria-label="Key angles">
+   <button type="button" data-angle="0" aria-pressed="true">Front</button>
+   <button type="button" data-angle="3" aria-pressed="false">Right</button>
+   <button type="button" data-angle="6" aria-pressed="false">Back</button>
+   <button type="button" data-angle="9" aria-pressed="false">Left</button>
+  </div>
+ </div>
+</dialog>
 <dialog id="my-profile" class="identity-card" aria-labelledby="my-profile-title">
  <div class="dialog-head"><p class="folio">YOUR PROFILE</p><button type="button" class="text-action" data-close="my-profile">Close</button></div>
  <div class="identity-cover" aria-hidden="true"><canvas width="640" height="288"></canvas><div class="identity-avatar"></div></div>
@@ -272,6 +299,7 @@
    <p class="soft style-note" id="style-feedback" aria-live="polite"></p>
    <div class="style-toolbar"><button type="button" class="text-action" id="style-undo" hidden>Undo preview changes</button><button type="button" class="text-action" id="style-restore" hidden>Restore previous saved style</button></div>
    <details class="studio-options" name="studio-options" id="studio-appearance"><summary>Customize appearance</summary>
+    <button class="text-action" type="button" data-open-avatar-library aria-haspopup="dialog">Compare 3D starter silhouettes</button>
     <div class="studio-option-body"><div class="form-row"><label>Particle motion<select id="rule-input"><option value="orbit">Orbit</option><option value="attract">Gather around the explorer</option><option value="drift">Drift outwards</option></select></label><label>Outfit<select id="outfit-input"><option value="sand">Sand &amp; violet</option><option value="moss">Moss green</option><option value="lilac">Lilac</option></select></label></div>
     <div class="traits"><label>Hair<select id="hair-input"><option value="none">None</option><option value="crop">Crop</option><option value="wave">Wavy</option><option value="bun">Bun</option></select></label>
    <label>Glasses<select id="glasses-input"><option value="none">None</option><option value="round">Round</option><option value="square">Square</option></select></label>
@@ -448,4 +476,5 @@
 
 <span id="hint" hidden class="sr">Drag left or right to discover notes. Tap the explorer for their profile. Tap the planet, or press Space on the canvas, to pause or resume. The arrow keys also work.</span><div id="spoken" class="sr" aria-live="polite"></div>
 </div>
-<script type="module" src="./assets/main.js"></script></body></html>
+<script type="module" src="./assets/main.js"></script><script type="module" src="./assets/avatar-library.js"></script>
+</body></html>

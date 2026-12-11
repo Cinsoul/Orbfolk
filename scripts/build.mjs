@@ -32,12 +32,13 @@ if(!process.argv.includes('--check')){
   await rm(dist,{recursive:true,force:true});
   await mkdir(join(dist,'assets'),{recursive:true});
   const html=await readFile(join(root,'index.html'),'utf8');
-  for(const file of ['world.css','world-data.js','profile-data.js','main.js','registry.mjs','world-zones.js','world-directory.js','landmark-state.js','landmark-route.js','planet-construction.js','explorer-route.js','creative-workspace.js','bayes-viewer.js','particle-surface.js','planet-style.js','founder-world.js','world-names.js','walker-motion.js','particle-avatar.js']) await cp(join(root,'src',file),join(dist,'assets',file));
+  for(const file of ['world.css','world-data.js','profile-data.js','main.js','registry.mjs','world-zones.js','world-directory.js','landmark-state.js','landmark-route.js','planet-construction.js','explorer-route.js','creative-workspace.js','bayes-viewer.js','particle-surface.js','planet-style.js','founder-world.js','world-names.js','walker-motion.js','particle-avatar.js','avatar-library.js']) await cp(join(root,'src',file),join(dist,'assets',file));
   for(const file of ['bayes-2021.svg','essec.svg','arthera.svg','o-worlds.svg','github-mark.svg']) await cp(join(root,'src','assets',file),join(dist,'assets',file));
   const founderDir=join(root,'src','assets','founder'), builtFounder=join(dist,'assets','founder');
   await cp(founderDir,builtFounder,{recursive:true,filter:path=>!path.endsWith('.pvox')});
   const model=await readFile(join(founderDir,'particle.pvox'));
   await writeFile(join(builtFounder,'particle-mesh.mjs'),'export default '+JSON.stringify(model.toString('base64'))+';\n');
+  await cp(join(root,'src','assets','avatar-library'),join(dist,'assets','avatar-library'),{recursive:true});
   const globe=planetFrame(500,0,.376,true);
   const dots=makeSurface(6200).map((point,i)=>surfaceDot(point,globe,'orbit',globe.c,i)).filter(dot=>dot?.bucket>0);
   await writeFile(join(dist,'assets','particle-surface.svg'),'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500" fill="#fff">'+dots.map(dot=>'<circle cx="'+dot.x.toFixed(2)+'" cy="'+dot.y.toFixed(2)+'" r="'+(.36+.72*dot.weight).toFixed(2)+'" opacity="'+(dot.bucket/11).toFixed(2)+'"/>').join('')+'</svg>');
