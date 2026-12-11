@@ -174,3 +174,30 @@ export function hostTurn(time,angle,angularSpeed,xAt,ridgeY,size){
    shoulderYaw:lerp(same?1:-1,shoulderYaw,weight),
    swing:lerp(natural.swing,lerp(4,-4,smooth((t-.31)/.43)),weight)};
 }
+
+const polygon=(...points)=>'M'+points.map(p=>[p.x.toFixed(2),p.y.toFixed(2)].join(' ')).join('L')+'Z';
+
+// Shirt outline follows both the pelvis and the ribcage. Each sleeve starts
+// at its actual shoulder and the neck carries the head with much less roll.
+export function hostBodyRig(pose,yaw=1){
+ const waist={x:28+pose.shift,y:53.7+pose.bob};
+ const frontal=1-Math.abs(yaw);
+ const twist=pose.swing/16;
+ const tilt=clamp(pose.lean*.8+twist*3.4,-6,6);
+ const chest={x:waist.x+tilt*.25-yaw*frontal*.55,y:waist.y-10.9+.22*frontal};
+ const width=8.2+frontal*1.8;
+ const slope=twist*.72-yaw*.6;
+ const rear={x:chest.x-width,y:chest.y-slope};
+ const near={x:chest.x+width,y:chest.y+slope};
+ const neck={x:chest.x-.55*twist,y:chest.y-4.6};
+ const left={x:waist.x-6.7,y:waist.y+.25*twist};
+ const right={x:waist.x+6.7,y:waist.y-.25*twist};
+ const side=(a,x,y)=>({x:a.x+x,y:a.y+y});
+ const shoulderR=side(rear,-1,-1), shoulderN=side(near,1,-1);
+ const armpitR=side(rear,1.7,5.5), armpitN=side(near,-1.7,5.5);
+ return {rear,near,neck,waist,tilt,
+   shirt:polygon(side(neck,-3,-.7),shoulderR,armpitR,left,side(right,0,.35),armpitN,shoulderN,side(neck,3,-.7)),
+   shadow:polygon(shoulderR,side(rear,2.6,.1),side(armpitR,2.3,0),side(left,2.7,0),left,armpitR),
+   collar:polygon(side(neck,-3,-1),side(neck,3,-1),side(neck,1.7,2),side(neck,0,2.8),side(neck,-2.3,1.3)),
+   belt:polygon(side(left,-.35,-.1),side(right,.35,-.1),side(right,.35,3.2),side(left,-.35,3.2))};
+}

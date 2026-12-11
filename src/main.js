@@ -11,7 +11,7 @@ import {STARTER_BUILDINGS,PLOTS,buildingSpec,occupant,customSite,projectedSite,P
 import community from './community.mjs';
 import {checkCharacter} from './registry.mjs';
 import {worldNameConflict,worldNameKey} from './world-names.js';
-import {DEFAULT_EXPLORER_SCALE,explorerProfileEnabled,hostArmArt,hostHeading,hostLegArt,hostOrientation,hostPose,hostTurn,turnHeadMix,publicWalker,surfaceStride} from './walker-motion.js';
+import {DEFAULT_EXPLORER_SCALE,explorerProfileEnabled,hostArmArt,hostBodyRig,hostHeading,hostLegArt,hostOrientation,hostPose,hostTurn,turnHeadMix,publicWalker,surfaceStride} from './walker-motion.js';
 import {makeSurface,planetFrame,surfaceDot,paintStyle} from './particle-surface.js';
 import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyle,sameStyle,styleBrief} from './planet-style.js';
 (() => {
@@ -184,12 +184,12 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
            layer.setAttribute('transform',flipped?'translate(56 0) scale(-1 1)':'');
          }
        }
-       const body='translate('+pose.shift.toFixed(2)+' '+pose.bob.toFixed(2)+') rotate('+pose.lean.toFixed(2)+' 28 53.7)';
-       const shoulder=turning?.shoulderYaw??1;
-       const blend=turning?Math.sin(Math.PI*turning.t):0;
-       const upper=' translate('+((.7*shoulder-.7)*blend).toFixed(2)+' 0) rotate('+(1.2*shoulder*blend).toFixed(2)+' 28 53.7)';
-       for(const id of ['torso','head','arm','sleeve','rear-arm','rear-sleeve'])by('host-'+id).setAttribute('transform',body+(turning?upper:''));
-       const arm=hostArmArt({x:36,y:42},pose.swing), rear=hostArmArt({x:20,y:42},pose.swing,true);
+       const rig=hostBodyRig(pose,turning?.shoulderYaw??heading.side);
+       for(const [id,d] of [['shirt',rig.shirt],['shirt-shadow',rig.shadow],['collar',rig.collar],['belt',rig.belt]])
+         by('host-'+id).setAttribute('d',d);
+       by('host-head').setAttribute('transform','translate('+
+         (rig.neck.x-28).toFixed(2)+' '+(rig.neck.y-38.1).toFixed(2)+') rotate('+(rig.tilt*.32).toFixed(2)+' 28 38.1)');
+       const arm=hostArmArt(rig.near,pose.swing), rear=hostArmArt(rig.rear,pose.swing,true);
        by('host-arm').setAttribute('d',arm.forearm);by('host-sleeve').setAttribute('d',arm.sleeve);
        by('host-rear-arm').setAttribute('d',rear.forearm);by('host-rear-sleeve').setAttribute('d',rear.sleeve);
      }else{

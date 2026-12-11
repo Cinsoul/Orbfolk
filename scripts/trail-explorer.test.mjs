@@ -168,3 +168,17 @@ test('both turn directions keep an outside foot planted until the other steps an
  assert.deepEqual(turnHeadMix(0),{front:1,side:0,flip:false});
  assert.deepEqual(turnHeadMix(-1),{front:0,side:1,flip:true});
 });
+
+test('shrug and chest rotation leave the waist anchored and carry both sleeves with the shirt',async()=>{
+ const {hostBodyRig,hostPose,hostOrientation}=await import('../src/walker-motion.js');
+ const x=t=>250+t*20;
+ const pose=hostPose(.39,x,()=>65,500,hostOrientation(1));
+ const a=hostBodyRig({...pose,swing:-14},1),b=hostBodyRig({...pose,swing:14},1);
+ assert.equal(a.waist.x,28+pose.shift);assert.equal(a.waist.y,pose.legs[0].hip.y);
+ assert.deepEqual(a.waist,b.waist);
+ assert.ok(a.near.y<a.rear.y&&b.rear.y<b.near.y);
+ assert.ok(a.neck.x!==b.neck.x);assert.notEqual(a.shirt,b.shirt);
+ const still=hostBodyRig({shift:0,bob:0,lean:0,swing:0},0);
+ assert.equal(still.rear.y,still.near.y);
+ assert.ok(still.near.x-still.rear.x>b.near.x-b.rear.x);
+});
