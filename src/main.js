@@ -12,6 +12,7 @@ import community from './community.mjs';
 import {checkCharacter} from './registry.mjs';
 import {worldNameConflict,worldNameKey} from './world-names.js';
 import {DEFAULT_EXPLORER_SCALE,explorerProfileEnabled,HOST_WALK,hostArmArt,hostHeading,hostLegArt,publicWalker,surfaceStride} from './walker-motion.js';
+import {createParticleAvatar,particleYaw} from './particle-avatar.js';
 import {makeSurface,planetFrame,surfaceDot,paintStyle} from './particle-surface.js';
 import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyle,sameStyle,styleBrief} from './planet-style.js';
 (() => {
@@ -33,6 +34,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  const clampTilt=value=>Math.max(-1.12,Math.min(1.12,value));
  const motion=matchMedia('(prefers-reduced-motion: reduce)');
  let spinning=!motion.matches, walkSession=null, started=false;
+ let particleAvatar=null, particleAvatarRequested=false;
  let surfaceSamples=[], surfaceSeed=0;
  const particleBins=Array.from({length:36},()=>[]);
  function show(index,explicit=false){
@@ -144,7 +146,10 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    const front=foot(0),back=foot(.5);
    const role=publicWalker(started,mode), art=by('trail-explorer'), host=by('host-explorer'), image=by('host-artwork');
    art.toggleAttribute('hidden',role!=='default');
-   host.toggleAttribute('hidden',role!=='host');
+   if(hostMode&&!particleAvatarRequested){
+     particleAvatarRequested=true;
+     createParticleAvatar(asset('./founder/particle-mesh.mjs'),()=>draw()).then(avatar=>{particleAvatar=avatar;draw();}).catch(error=>console.warn("Particle 3D unavailable; using the illustrated explorer.",error));
+   }
    by('walker-position').toggleAttribute('hidden',role!=='community');
    if(hostMode)host.dataset.pose=heading.view;
    const sprite=role==='host'?asset('./founder/xindi-'+(heading.view==='front'?'front':'three-quarter')+'.svg'):null;
@@ -152,6 +157,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
      if(sprite&&layer.getAttribute('href')!==sprite)layer.setAttribute('href',sprite);
      if(!sprite&&layer.hasAttribute('href'))layer.removeAttribute('href');
    }
+   const hostGait=hostMode?surfaceStride(walkTime,xAt,size,{...HOST_WALK,staticPose:motion.matches||Boolean(walking?.done)}):null;
    if(role!=='community'){
      const style=role==='host'?'host':'trail';
      const puppet=role==='host'?host:art;
@@ -187,6 +193,19 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
      ctx.setLineDash([3,5]);ctx.lineWidth=1.4;ctx.strokeStyle='#f0d5a6';ctx.stroke();ctx.setLineDash([]);
      ctx.beginPath();ctx.arc(lane.end,ridgeY(lane.end),Math.max(2,size*.005),0,TAU);ctx.fillStyle='#f0d5a6';ctx.fill();
    }
+
+   let painted3D=false;
+   if(hostMode&&particleAvatar){
+     const direction=walking?(walking.done?0:lane.facing):Math.cos(phase*walkingPace-.46);
+     const staticPose=motion.matches||Boolean(walking?.done);
+     const yaw=particleYaw(direction,staticPose), screen=Math.sin(yaw);
+     // Keep feet under the body near a turnaround; never divide by a vanishing stride direction.
+     const footAt=step=>[(step.x-walkerX)*metric/20.7*screen/Math.max(.38,screen*screen),step.lift*metric/20.7];
+     painted3D=particleAvatar.paint(ctx,{x:walkerX,y:bodyY,heading:direction,
+       stepA:footAt(hostGait.front),stepB:footAt(hostGait.back),swing:hostGait.arm*.016*Math.abs(screen),staticPose,metric});
+   }
+   host.toggleAttribute('hidden',role!=='host'||painted3D);
+   host.dataset.renderer=role==='host'?(painted3D?'voxel-3d':'svg-fallback'):'inactive';
 
    hit.style.top=(200*(bodyY-size*(role==='host'?.045:.040))/size).toFixed(2)+'%';
    hit.style.setProperty('--hit-height',role==='host'?(size*.102).toFixed(1)+'px':'46px');
