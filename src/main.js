@@ -13,6 +13,7 @@ import {checkCharacter} from './registry.mjs';
 import {worldNameConflict,worldNameKey} from './world-names.js';
 import {DEFAULT_EXPLORER_SCALE,explorerProfileEnabled,HOST_WALK,hostArmArt,hostHeading,hostLegArt,publicWalker,surfaceStride} from './walker-motion.js';
 import {createParticleAvatar,particleYaw} from './particle-avatar.js';
+import {mountResidentNotes} from './resident-notes.js';
 import {makeSurface,planetFrame,surfaceDot,paintStyle} from './particle-surface.js';
 import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyle,sameStyle,styleBrief} from './planet-style.js';
 (() => {
@@ -381,6 +382,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
   by('discovery-return').hidden=true;
   published=m==='seed'?FIRST_WORLD:m==='community'?publicRecord:null;
   by('public-link-open').hidden=!published;
+  by('world-note-open').hidden=!published;
   if(!published)setPublicAddress(null);
   mode=m;document.body.dataset.worldView=m;syncExplorerAccess();active=w;displayed=-1;turn=0;phase=0;tilt=.376;
   faces.splice(0,faces.length,...(active?optionsForWorld(active):seedFaces));
@@ -1338,6 +1340,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  by('avatar-hit').hidden=true;
  canvas.hidden=false;by('planet').classList.add('ready');
  show(0);resize();new ResizeObserver(resize).observe(canvas);restart();
+ mountResidentNotes({reviewed:community,getWorld:()=>published,getPlace:()=>landmarkId,href:()=>location.href});
  const fromLink=publicWorldAt(location.href,community),fromPlace=publicLandmarkAt(location.href);
  if(fromLink){
    visitPublished(fromLink);

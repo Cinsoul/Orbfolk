@@ -426,3 +426,19 @@ body[data-entry="active"][data-world-view="own"] .orbital{width:min(955px,100%,m
 .avatar-library-turn output{font-variant-numeric:tabular-nums;color:#c4c5c5}
 .avatar-library-turn input{display:block;width:100%;min-height:26px;margin:0 0 6px;accent-color:#ebe7df}
 @media(max-width:380px){.avatar-library{padding:15px}.avatar-library-options button{font-size:13px}}
+
+.campus-notes{min-height:44px;margin:8px 0 12px}
+.resident-notes{max-height:calc(100dvh - 24px);overflow:auto}
+.resident-notes .resident-note-modes{margin:13px 0}
+.resident-notes form label{display:grid;gap:5px;margin:12px 0;font-size:14px}
+.resident-notes :is(input,textarea,select){display:block;width:100%;font:inherit;color:inherit;background:#161719;border:1px solid #494a4f;border-radius:7px;padding:10px}
+.resident-notes textarea{resize:vertical}
+.resident-notes button{min-height:44px}
+.resident-notes #visitor-note-status:empty{display:none}
+.visitor-note-card{margin-top:14px;padding:14px;background:#1b1c20;border:1px solid #35373d;border-radius:10px}
+.visitor-note-card h3{margin:0 0 5px}
+.visitor-note-card #visitor-note-body{white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0}
+.visitor-note-card a{display:inline-flex;align-items:center;min-height:44px}
+
+#visitor-note-manual{margin-top:9px;font-size:13px;color:#c2bdb7}
+.visitor-note-card .identity-meta:not(#visitor-note-context){margin:0;color:#a9a7a2}

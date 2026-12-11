@@ -94,6 +94,7 @@
     <button class="text-action" id="discovery-return" type="button" hidden>Back to other worlds</button>
     <details id="world-more" class="world-more"><summary>More</summary><div class="more-panel">
       <button class="text-action" type="button" data-open-avatar-library aria-haspopup="dialog">Avatar library</button>
+      <button class="text-action" type="button" id="world-note-open" data-open-visitor-notes="world" aria-haspopup="dialog">Visitor notes</button>
       <button class="text-action" type="button" id="visit-open">Import a visit file</button>
       <button class="text-action" type="button" id="public-link-open">Share public link</button>
       <details id="journey-places" class="journey-places"><summary>Places</summary><div><button type="button" class="text-action" data-landmark="bayes">Bayes</button><button type="button" class="text-action" data-landmark="essec">ESSEC</button><button type="button" class="text-action" data-landmark="arthera">Arthera</button><button type="button" class="text-action" data-landmark="particle-lab">Orbfolk</button></div></details>
@@ -159,6 +160,42 @@
    <button type="button" data-angle="9" aria-pressed="false">Left</button>
   </div>
  </div>
+</dialog>
+<dialog id="resident-notes" class="identity-card resident-notes" aria-labelledby="resident-notes-title">
+ <div class="dialog-head"><p class="folio">BETWEEN WORLDS</p><button type="button" class="text-action" data-close="resident-notes">Close</button></div>
+ <h2 id="resident-notes-title" tabindex="-1">Visitor notes</h2>
+ <p id="visitor-notes-world" class="identity-meta"></p>
+ <div class="avatar-library-options resident-note-modes" role="group" aria-label="Note action">
+  <button type="button" data-note-mode="write" aria-pressed="true">Leave a note</button>
+  <button type="button" data-note-mode="read" aria-pressed="false">Preview a received note</button>
+ </div>
+ <form id="visitor-compose">
+  <p class="soft">Write a short note for this world. You decide who receives it; Orbfolk does not send it.</p>
+  <label>Public landmark <select id="visitor-note-place"></select></label>
+  <label>Your public world ID <span class="soft">(optional)</span><input id="visitor-note-from" maxlength="33" placeholder="@your-world" autocomplete="off" spellcheck="false"></label>
+  <label>Your note<textarea id="visitor-note-text" rows="3" required maxlength="280" placeholder="What would you like to tell the host?"></textarea></label>
+  <button type="submit" class="primary">Prepare note</button>
+  <div id="visitor-packet-box" hidden>
+   <button id="visitor-note-copy" class="secondary" type="button" disabled>Copy note</button>
+   <details id="visitor-note-manual"><summary>Copy manually</summary><label>Note to share<textarea id="visitor-note-packet" rows="4" readonly spellcheck="false"></textarea></label></details>
+  </div>
+ </form>
+ <form id="visitor-receive" hidden>
+  <p class="soft">Paste a note someone chose to share with you. Nothing is added to this world.</p>
+  <div id="visitor-receive-input">
+   <label>Received note<textarea id="visitor-note-import" rows="5" required maxlength="4096" spellcheck="false"></textarea></label>
+   <button type="submit" class="primary">Preview note</button>
+  </div>
+  <article id="visitor-note-preview" class="visitor-note-card" hidden>
+   <h3 id="visitor-note-origin" tabindex="-1"></h3>
+   <p id="visitor-note-context" class="identity-meta"></p>
+   <p id="visitor-note-body"></p>
+   <a id="visitor-note-backlink" class="text-action" hidden>Visit their world</a>
+   <p class="identity-meta">The sender’s identity is not verified.</p>
+   <button type="button" class="text-action" id="visitor-note-again">Preview another note</button>
+  </article>
+ </form>
+ <p id="visitor-note-status" class="soft" role="status"></p>
 </dialog>
 <dialog id="my-profile" class="identity-card" aria-labelledby="my-profile-title">
  <div class="dialog-head"><p class="folio">YOUR PROFILE</p><button type="button" class="text-action" data-close="my-profile">Close</button></div>
@@ -320,6 +357,7 @@
   <h2 id="campus-title">Bayes Business School</h2><p class="soft" id="campus-role"></p>
   <p id="campus-description"></p>
   <p id="campus-sources" class="campus-sources"></p>
+  <button type="button" class="secondary campus-notes" data-open-visitor-notes="landmark" aria-haspopup="dialog">Visitor notes</button>
   <section id="particle-lab-journal" class="workshop-visit" aria-labelledby="particle-lab-title" hidden>
    <p class="creator-credit"><img src="./assets/o-worlds.svg" alt="" width="20" height="20">Orbfolk · Created by Xindi Wang</p>
    <h3 id="particle-lab-title">Three stages of an experiment</h3>
