@@ -33,3 +33,31 @@ A local draft is not published. A submission does not go live until it is review
 - `community/characters/` — reviewed directory source, one JSON per explorer.
 - `scripts/` — dependency-free build, local server and tests.
 - GitHub Actions validates PRs; the separate Pages workflow is manual and restricted to `main`.
+
+## Campus landmark study
+
+Xindi’s first world has one working building entrance. Open Bayes from the globe or the text entrance, switch between the study space and exterior, and then return to the same location. Clicking the explorer still opens the profile, not the building.
+
+The model is an original, simplified study based on the [Bayes undergraduate campus description](https://www.bayes.citystgeorges.ac.uk/about/find-us) and [LTS Architects’ Drysdale Building reference](https://www.lts-architects.co.uk/project/drysdale-building/), not a measured building model. The [historical Bayes mark](https://commons.wikimedia.org/wiki/File:Bayes_Business_School_Logo.svg) is used only to identify the institution, not to suggest endorsement; the project does not offer it as a community asset.
+
+The first world shows one building per journey chapter: Bayes, ESSEC, and the imagined Arthera workshop. The May 2025 chapter is a story beat without a building. The guide and the surface share the same chapter; visitors can also use Places without waiting for rotation. ESSEC's exterior uses [the 2022 Cergy entrance reference](https://essec.edu/fr/actualites/journees-portes-ouvertes-2022-venez-vivre-lexperience-essec-le-29-janvier/), not a claimed location or surveyed interior. The ESSEC mark identifies the school; the Arthera mark is from its [official site](https://arthera.xyz/). The Arthera workshop is fictional. These marks identify their owners, not partnerships or endorsements.
+
+The guide switches to the active world's own district data when leaving Xindi's world. The community directory shows only reviewed public profiles with lightweight thumbnails based on the palette and particle rule, not real coordinates, social proximity, or private milestones. Private visits still require an explicitly shared file.
+
+The community directory searches only published explorer names and world names, and filters by particle motion. It renders six worlds at a time; each thumbnail uses the chosen palette and motion style. The First World remains the only entry until another profile is reviewed. Visiting a result loads one planet, and returning to the directory preserves search and focus. This is not a map of real locations or relationships.
+
+Published worlds can be shared with `?world=<reviewed-id>`; `?world=xindi` opens the First World. Links do not encode world data or provide access to a local draft. An unknown ID falls back to the directory. Private visit files have explicit field choices and a readable summary before download; nothing is uploaded.
+
+The founder buildings have separate spherical positions and facing directions; they rotate into and out of view with the planet. In a local world, Design a building supports Workshop, Campus and Tower templates, 1–4 floors, selected colours and headings, and eight fixed plots. Occupied plots cannot be overwritten. Buildings are stored locally and only included in a visit file if individually selected. This is a preset-based placement editor, not freeform drag-and-drop or structural simulation.
+
+The building studio's pole-view map supports tap and drag to preview one of the same eight plots. A blocked plot keeps the original selection; releasing over an empty plot selects it, and only the Place building button saves it. Keyboard users can select with the numbered plot controls. See on planet turns the view back to an existing creation's saved location.
+
+## Proposal files for external creative tools
+
+In your own world, select **Collaborate by file**. After placing at least one building, prepare a workspace and share the JSON with a tool of your choice. The workspace contains anonymous handles and plot geometry, not your profile, local world ID, building titles, visit data or account access. Ask the tool to return only the nested proposal object, with moves such as `{"handle":"building-1","plot":2}` (zero-based, so this is Plot 3 in the UI).
+
+Bring the reply back to the same tab and preview it. Missing, stale or foreign receipts, unexpected fields and collisions are rejected. The preview is a before/after list, not an update. Applying saves locally as a single operation; the last proposal can be undone in the current session unless the building layout was edited afterwards. No API credentials, executable code, plug-in connection, or automatic data transfer are involved.
+
+In your private world, Design a walking route lets you pick a placed building and an approaching pace. The preview follows the visible planet contour to a point alongside the building foundation and stops; people who prefer reduced motion see the arrival directly. Saving remembers only the building reference and pace on that device. The visit-file and public character exports do not include routes. This is one approaching walk, not arbitrary waypoints, collisions, or a full animation editor.
+
+Creative proposals can also include `"route":{"handle":"building-1","speed":"steady"}`, using an exported building handle and a supported pace. An empty moves list is valid for a route-only proposal. Mixed proposals preview the proposed layout and walking destination together, without applying them. Returning to the review or discarding the preview does not save anything; Apply proposal is required for changes.

@@ -27,7 +27,7 @@ export function visitSnapshot(w,opt={}){
  const chosen=new Set(opt.items??[]);
  return {id:w.id,name:w.name,theme:w.theme,rule:w.rule,avatar:shareAvatar(w.avatar,opt),marks:w.marks
   .filter(m=>!m.archived&&chosen.has(m.id))
-  .map(({id,worldId,text,author,kind,details,shape})=>({id,worldId,text,author,kind,details,shape}))};
+  .map(({id,worldId,text,author,kind,details,shape,building})=>({id,worldId,text,author,kind,details,shape,...(building?{building:{...building}}:{})}))};
 }
 export function publicCharacter(w,id,opt={}){
  const {name,bio,links,outfit,appearance:look}=shareAvatar(w.avatar,opt);

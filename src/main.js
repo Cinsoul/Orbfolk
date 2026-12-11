@@ -1,10 +1,16 @@
+import {rememberSurface,returnToSurface,terrainFoundation,drawCampusOnTerrain} from './landmark-state.js';
+import {LANDMARKS,CHAPTER_LANDMARKS} from './landmark-route.js';
+import {bayesViewer} from './bayes-viewer.js';
 import {ZONES,CAPACITY,surfaceItems,pageItems,appearance,visitSnapshot,publicCharacter} from './world-zones.js';
+import {FIRST_WORLD,WORLD_FLOWS,directoryPage,publicWorldAt,publicWorldLink} from './world-directory.js';
+import {PROPOSAL_LIMIT,makeWorkspace,planMoves,undoMoves} from './creative-workspace.js';
+import {routeSpec,routeFrame,routeLane,routeX} from './explorer-route.js';
 import WorldData from './world-data.js';
+import {STARTER_BUILDINGS,PLOTS,buildingSpec,occupant,customSite,projectedSite,PLOT_MAP_POINTS,snapPlot} from './planet-construction.js';
 import community from './community.mjs';
 import {checkCharacter} from './registry.mjs';
 (() => {
  const canvas=document.getElementById('sphere'), canvasCtx=canvas.getContext('2d');
- const orbital=canvas.closest('.orbital');
  const viewport=canvas.closest('.planet');
  viewport.addEventListener('scroll',()=>{ if(viewport.scrollTop)viewport.scrollTop=0; });
  if(!canvasCtx)return;
@@ -20,7 +26,7 @@ import {checkCharacter} from './registry.mjs';
  let turn=0, tilt=.376, phase=0, displayed=-1, size=0, last=0, grab=null, frame=0, resumeAt=0;
  const clampTilt=value=>Math.max(-1.12,Math.min(1.12,value));
  const motion=matchMedia('(prefers-reduced-motion: reduce)');
- let spinning=!motion.matches;
+ let spinning=!motion.matches, walkSession=null;
  const N=82,L=47;
  const sin=[],cos=[];
  for(let i=0;i<=N;i++){sin[i]=Math.sin(i*TAU/N);cos[i]=Math.cos(i*TAU/N);}
@@ -32,6 +38,10 @@ import {checkCharacter} from './registry.mjs';
      displayed=index;
      if(active){ zonePage=0; drawDistrict(index); }
      by('tag').textContent=f.tag;by('headline').textContent=f.title;by('copy').textContent=f.copy;
+     const id=mode==='seed'?CHAPTER_LANDMARKS[index]:null;
+     by('journey-enter').hidden=!id;
+     if(id){by('journey-enter').dataset.landmark=id;by('journey-enter').textContent='Enter '+LANDMARKS[id].label;}
+     else delete by('journey-enter').dataset.landmark;
      by('face').classList.remove('change'); void by('face').offsetWidth;
      if(!motion.matches)by('face').classList.add('change');
    }
@@ -46,26 +56,8 @@ import {checkCharacter} from './registry.mjs';
    const c=size/2,r=size*(size<530?.407:.382);
    const angle=q=>.45*Math.sin(q*.52-.46);
    const onRidge=q=>c+r*.94*Math.sin(angle(q));
-   const arc=angle(phase), walkerX=onRidge(phase);
-   // Subtle, bounded tracking from the same projected walker position used below.
-   const drift=motion.matches?0:Math.max(-12,Math.min(12,(walkerX-c)*.11));
-   orbital.style.setProperty('--drift',drift.toFixed(2)+'px');
-   const facing=Math.cos(phase*.52-.46)<0?-1:1;
    const hit=by('avatar-hit');
-   hit.style.left=(100*walkerX/size).toFixed(2)+'%';
-
    const profile=new Float32Array(101).fill(Infinity);
-   const gait=1.72, hold=.63;
-   function foot(offset){
-     const at=phase*gait+offset;
-     const base=Math.floor(at), part=at-base;
-     const contact=(base-offset+hold*.48)/gait;
-     const free=Math.max(0,(part-hold)/(1-hold));
-     const blend=free*free*(3-2*free);
-     const a=onRidge(contact),b=onRidge(contact+1/gait);
-     return {x:a+(b-a)*blend, lift:Math.sin(free*Math.PI)*size*.010};
-   }
-   const front=foot(0),back=foot(.5);
    const col=colorValue(), tint=col.join(',');
    ctx.clearRect(0,0,size,size);
    const fog=ctx.createRadialGradient(c,c,r*.22,c,c,r*1.37);
@@ -111,6 +103,7 @@ import {checkCharacter} from './registry.mjs';
      const a=(.026+Math.pow(shade/7,1.48)*.66)*(vein===2?1:.77);
      ctx.strokeStyle='rgba('+rgba.join(',')+','+a+')';ctx.stroke();
    }
+   const gatherX=onRidge(phase);
    for(let i=0;i<arcDots.length;i++){
      const [theta,uu,w]=arcDots[i],u=uu+Math.sin(theta*4+phase)*.068;
      const rs=1+(active?.rule==='drift'?.33:.11)*w*w;
@@ -121,7 +114,7 @@ import {checkCharacter} from './registry.mjs';
      ctx.fillStyle='rgba('+col.map(v=>Math.round(v+(255-v)*.58)).join(',')+','+a+')';
      const d=(.42+w*.86)*size/540;
      const gather=active?.rule==='attract'&&i%4===0?.24:0;
-     ctx.fillRect(p[0]+(walkerX-p[0])*gather,p[1]+(c-r*.93-p[1])*gather,d,d);
+     ctx.fillRect(p[0]+(gatherX-p[0])*gather,p[1]+(c-r*.93-p[1])*gather,d,d);
    }
    function ridgeY(x){
      const pos=Math.max(1,Math.min(99,x*100/size));
@@ -149,6 +142,7 @@ import {checkCharacter} from './registry.mjs';
    if(items.length){
      ctx.strokeStyle='#fff1ce';ctx.fillStyle='#fff1ce';ctx.lineWidth=Math.max(1,size*.0018);
      for(let i=0;i<items.length;i++){
+       if(items[i].building)continue;
        const h=.64+i*.125,u=Math.PI/2-turn+(i-1)*.47,st=Math.sin(h);
        const [x,y,z]=proj(st*Math.cos(u),-Math.cos(h),st*Math.sin(u));if(z<-.05)continue;
        const q=Math.max(3,size*.009);
@@ -158,9 +152,57 @@ import {checkCharacter} from './registry.mjs';
        else{ctx.arc(x,y,q*.70,0,TAU);ctx.stroke();ctx.beginPath();ctx.arc(x,y,Math.max(1.3,q*.26),0,TAU);ctx.fill();}
      }
    }
+   const candidates=mode==='seed'
+     ?Object.entries(STARTER_BUILDINGS).map(([id,site])=>({id,site}))
+     :(walkSession?.previewMarks??active?.marks)?.filter(m=>m.building&&!m.archived).map(m=>({id:m.id,site:customSite(m.building),building:m.building}))??[];
+   const visible=candidates.map(c=>({...c,view:projectedSite(c.site,proj,size,turn)})).filter(c=>c.view);
+   const painted=[];
+   let lane=null;
+   for(const c of visible.sort((a,b)=>Number(b.id===walkSession?.target)-Number(a.id===walkSession?.target)||b.view.depth-a.view.depth)){
+     const {x}=c.view;
+     if(painted.some(p=>Math.abs(p.view.x-x)<size*.106)||painted.length>=3)continue;
+     const foundation=terrainFoundation({ground:{x}},size,ridgeY,(c.building?.style==='tower'?.72:.86)*c.view.faceWidth);
+     if(!foundation)continue;
+     const hit=drawCampusOnTerrain(ctx,foundation,c.id,{...c.view,building:c.building});
+     if(c.id===walkSession?.target)lane=routeLane(x,size,foundation.width);
+     painted.push(c);
+     const pin=landmarkPins.get(c.id);
+     if(!pin)continue;
+     pin.style.left=(100*hit.left/size).toFixed(2)+'%';pin.style.top=(200*hit.top/size).toFixed(2)+'%';
+     pin.hidden=false;
+   }
+   for(const [id,pin] of landmarkPins)pin.hidden=!painted.some(c=>c.id===id);
+   if(mode==='seed'){
+     const primary=painted.reduce((a,b)=>!a||Math.abs(b.view.x-size/2)<Math.abs(a.view.x-size/2)?b:a,null);
+     show(primary?CHAPTER_LANDMARKS.indexOf(primary.id):norm(Math.floor(turn/unit)));
+     if(!primary)by('journey-enter').hidden=true;
+     else by('journey-enter').hidden=false;
+   }
+   const walking=lane&&walkSession?routeFrame(walkSession.elapsed,walkSession.speed):null;
+   const walkTime=walking?walking.seconds:phase, gait=1.72,hold=.63;
+   const gaitSpeed=walking?({slow:1,steady:1.23,quick:1.48}[walkSession.speed]):1;
+   const xAt=q=>walking?routeX(lane,q,walkSession.speed):onRidge(q);
+   const walkerX=xAt(walkTime);
+   const facing=walking?lane.facing:(Math.cos(phase*.52-.46)<0?-1:1);
+   const arc=walking?0:angle(phase);
    const metric=500/size, bodyY=ridgeY(walkerX);
+   hit.style.left=(100*walkerX/size).toFixed(2)+'%';
+   function foot(offset){
+     if(walking?.done)return {x:walkerX+(offset===0?2.5:-2.5)/metric,lift:0};
+     const scale=gait*gaitSpeed,at=walkTime*scale+offset,base=Math.floor(at),part=at-base;
+     const contact=(base-offset+hold*.48)/scale,free=Math.max(0,(part-hold)/(1-hold)),blend=free*free*(3-2*free);
+     const a=xAt(contact),b=xAt(contact+1/scale);
+     return {x:a+(b-a)*blend,lift:Math.sin(free*Math.PI)*size*.010};
+   }
+   const front=foot(0),back=foot(.5);
+   if(walking){
+     ctx.beginPath();for(let i=0;i<=25;i++){const x=lane.start+(lane.end-lane.start)*i/25,y=ridgeY(x);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}
+     ctx.setLineDash([3,5]);ctx.lineWidth=1.4;ctx.strokeStyle='#f0d5a6';ctx.stroke();ctx.setLineDash([]);
+     ctx.beginPath();ctx.arc(lane.end,ridgeY(lane.end),Math.max(2,size*.005),0,TAU);ctx.fillStyle='#f0d5a6';ctx.fill();
+   }
+
    hit.style.top=(200*(bodyY-size*.040)/size).toFixed(2)+'%';
-   const stride=Math.sin(phase*gait*Math.PI*2);
+   const stride=walking?.done?0:Math.sin(walkTime*gait*gaitSpeed*Math.PI*2);
    const bodyOffset=.75*Math.abs(stride);
    by("walker-position").setAttribute("transform",
      "translate("+(walkerX*metric).toFixed(2)+" "+(bodyY*metric-bodyOffset).toFixed(2)+") rotate("+(arc*180/Math.PI).toFixed(1)+")");
@@ -186,16 +228,20 @@ import {checkCharacter} from './registry.mjs';
  function tick(){
    const now=performance.now();
    const dt=last?Math.min(.1,Math.max(0,(now-last)/1000)):0;last=now;
-   if(spinning&&!grab&&!document.hidden&&!document.querySelector('dialog[open]')&&!avatarHover&&document.activeElement!==by('avatar-hit')&&now>=resumeAt){
+   if(spinning&&!grab&&!document.hidden&&!document.querySelector('dialog[open]')&&!avatarHover&&!Array.from(landmarkPins.values()).some(pin=>!pin.hidden&&pin.matches(':hover'))&&!by('journey-places').open&&![by('avatar-hit'),by('journey-enter'),...landmarkPins.values()].includes(document.activeElement)&&now>=resumeAt){
      const ramp=resumeAt?Math.min(1,(now-resumeAt)/480):1;
      const eased=ramp*ramp*(3-2*ramp);
      turn+=dt*unit/7.5*eased;phase+=dt*.68*eased;
    }
-   show(norm(Math.floor(turn/unit)));
+   if(walkSession&&!walkSession.done&&!document.hidden&&!document.querySelector('dialog[open]')){
+     walkSession.elapsed+=dt;
+     if(routeFrame(walkSession.elapsed,walkSession.speed).done)finishWalk();
+   }
+   if(mode!=='seed'&&!walkSession)show(norm(Math.floor(turn/unit)));
    if(!document.hidden)draw();
-   if(spinning||grab)frame=setTimeout(tick,33);else frame=0;
+   if(spinning||grab||(walkSession&&!walkSession.done))frame=setTimeout(tick,33);else frame=0;
  }
- function restart(){if(!frame&&(spinning||grab)){last=0;frame=setTimeout(tick,33);}}
+ function restart(){if(!frame&&(spinning||grab||(walkSession&&!walkSession.done))){last=0;frame=setTimeout(tick,33);}}
  function pause(){spinning=false;}
  const gesture=by('gesture-line');
  let seen=false;
@@ -221,14 +267,16 @@ import {checkCharacter} from './registry.mjs';
    show(norm(Math.floor(turn/unit)),true);draw();
  }
  document.addEventListener("visibilitychange",()=>{last=0;});
- motion.addEventListener('change',()=>{if(motion.matches){pause();draw();}});
+ motion.addEventListener('change',()=>{if(motion.matches){pause();if(walkSession){walkSession.elapsed=Infinity;finishWalk();}draw();}});
  canvas.addEventListener('keydown',e=>{
+   if(walkSession&&(e.code==='Space'||['Enter','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)))endWalk(false);
    if((e.code==='Space'||e.key==='Enter')&&!e.repeat){e.preventDefault();hideGesture();toggleMotion();return;}
    if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();step(e.key==='ArrowLeft'?-1:1);}
    if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();tilt=clampTilt(tilt+(e.key==='ArrowUp'?-.13:.13));draw();}
  });
  canvas.addEventListener('pointerdown',e=>{
    if(!e.isPrimary||e.button!==0)return;
+   if(walkSession)endWalk(false);
    hideGesture();
    grab={x:e.clientX,y:e.clientY,id:e.pointerId,moved:false};canvas.setPointerCapture(e.pointerId);restart();
  });
@@ -255,8 +303,10 @@ import {checkCharacter} from './registry.mjs';
  }
 
  const ruleCopy={orbit:'Particles circle the world.',attract:'Particles gather near the explorer.',drift:'Particles scatter into a drifting halo.'},ruleLabel={orbit:'Orbit',attract:'Gather',drift:'Drift'};
- let owned=null,active=null,mode='seed',pending=null,disk=true,zonePage=0,surface=[];
- const seedSocial=Array.from(document.querySelectorAll('.social-icons a')).map(a=>({type:a.getAttribute('aria-label'),url:a.href}));
+ let owned=null,active=null,mode='seed',pending=null,disk=true,zonePage=0,surface=[],published=FIRST_WORLD;
+ const socialAssets=Array.from(by('founder-social-assets').content.querySelectorAll('a'));
+ const seedSocial=socialAssets.map(a=>({type:a.getAttribute('aria-label'),url:a.href}));
+ const socialIcons=new Map(socialAssets.map(a=>[a.getAttribute('aria-label'),a.querySelector('img')]));
  try{const raw=localStorage.getItem(key);if(raw)owned=D.world(JSON.parse(raw));}catch{disk=false;}
  const studio=by('studio'),fileDialog=by('file-dialog'),profile=by('profile'),markDialog=by('mark-dialog'),reviewDialog=by('review-dialog'),studioForm=by('studio-form');
  const notice=s=>by('world-status').textContent=s;
@@ -283,14 +333,21 @@ import {checkCharacter} from './registry.mjs';
    const list=by('landmark-list');list.replaceChildren();
    for(const part of page.items){
      const li=document.createElement('li'),body=document.createElement('div'),title=document.createElement('strong'), kind=document.createElement('span');
-     title.textContent=part.text;kind.textContent=part.shape+(part.kind==='shared'?' · By '+part.author:'');body.append(title,kind);
+     title.textContent=part.text;kind.textContent=(part.building?'Building · plot '+(part.building.plot+1):part.shape)+(part.kind==='shared'?' · By '+part.author:'');body.append(title,kind);
      if(part.details){const d=document.createElement('p');d.textContent=part.details;body.append(d);}li.append(body);
+     if(part.building&&!part.archived){
+       const locate=document.createElement('button');locate.type='button';locate.className='text-action';locate.textContent='See on planet';
+       locate.setAttribute('aria-label','See '+part.text+' on planet');locate.onclick=()=>focusBuilding(part.building);
+       li.append(locate);
+     }
      if(mode==='own'){
+       if(part.building&&!part.archived){const edit=document.createElement('button');edit.type='button';edit.className='text-action';edit.textContent='Edit building';edit.onclick=()=>editBuilding(part);li.append(edit);}
        const button=document.createElement('button');button.type='button';button.className='text-action';button.textContent=part.archived?'Restore':'Archive';
        button.setAttribute('aria-label',button.textContent+' '+part.text);
        button.onclick=()=>{
+         if(part.archived&&part.building&&occupant(owned.marks,part.building.plot,part.id)){notice('That plot already has a building. Move it before restoring this one.');return;}
          persist({...owned,marks:owned.marks.map(m=>m.id===part.id?{...m,archived:!m.archived}:m)});
-         active=owned;faces.splice(0,faces.length,...optionsForWorld(active));displayed=-1;zonePage=0;show(i);draw();
+         active=owned;syncRouteStudio();faces.splice(0,faces.length,...optionsForWorld(active));displayed=-1;zonePage=0;show(i);draw();
          by('district-nav').querySelector('[data-zone="'+i+'"]').focus();
        };li.append(button);
        if(part.archived){
@@ -309,19 +366,28 @@ import {checkCharacter} from './registry.mjs';
  function selectDistrict(i){
    pause();turn=(i+.1)*unit;show(i,true);draw();
  }
- function render(m,w=null){
+ function render(m,w=null,publicRecord=null){
+  walkSession=null;
+  if(reviewOnPlanet&&m!=='own'){
+    reviewOnPlanet=false;by('creative-walk-preview').hidden=true;clearCreative();
+  }
+  by('discovery-return').hidden=true;
+  published=m==='seed'?FIRST_WORLD:m==='community'?publicRecord:null;
+  by('public-link-open').hidden=!published;
+  if(!published)setPublicAddress(null);
   mode=m;active=w;displayed=-1;turn=0;phase=0;tilt=.376;
   faces.splice(0,faces.length,...(active?optionsForWorld(active):seedFaces));
   by('world-name').textContent=active?active.name:'A world out of particles.';
   by('world-mode').textContent=m==='seed'?'THE FIRST WORLD · BY XINDI':m==='community'?'COMMUNITY WORLD · REVIEWED PROFILE':m==='own'?(disk?'LOCAL STUDIO · SAVED ON THIS DEVICE':'LOCAL STUDIO · NOT SAVED'):'VISITOR COPY · OFFLINE';
   by('studio-open').textContent=owned?(mode==='own'?'Edit my world':'Open my world'):'Create a world';
-  by('seed-return').hidden=m==='seed';by('share-character').hidden=m!=='own';by('export-visit').hidden=m!=='own';by('review-open').hidden=m!=='own';by('leave-mark').hidden=m!=='visitor';by('local-obs').hidden=!active;
-  surface=[];zonePage=0;by('add-object').hidden=m!=='own';
-  by('avatar-hit').setAttribute('aria-label','Open '+(active?.avatar.name??'Xindi Wang')+'’s profile');
+  by('journey-places').hidden=m!=='seed';by('journey-places').open=false;by('seed-return').hidden=m==='seed';by('share-character').hidden=m!=='own';by('export-visit').hidden=m!=='own';by('creative-open').hidden=m!=='own';by('review-open').hidden=m!=='own';by('leave-mark').hidden=m!=='visitor';by('local-obs').hidden=!active;
+  surface=[];zonePage=0;by('add-object').hidden=m!=='own';by('build-open').hidden=m!=='own';
+  const profileLabel='Open '+(active?.avatar.name??'Xindi Wang')+'’s profile';
+  for(const id of ['header-profile','avatar-hit'])by(id).setAttribute('aria-label',profileLabel);
   const palette={sand:['#fff0ca','#f1cf9d','#a780b9'],moss:['#efebd4','#9de1ac','#497c65'],lilac:['#fff0e8','#c9bdff','#7957ad']};
   const c=palette[active?.avatar.outfit??'sand'],g=by('walker-face');
   g.querySelector('circle').setAttribute('fill',skinColours[appearance(active?.avatar.appearance).skin]);paintTraits(walkerTraits,active?.avatar.appearance);g.querySelector(':scope > path').setAttribute('fill',c[1]);g.querySelector('rect').setAttribute('fill',c[2]);g.querySelector('#stride-front').setAttribute('stroke',c[1]);
-  show(0);draw();restart();
+  syncRouteStudio();show(0);draw();restart();
  }
  const skinColours={porcelain:'#fff0ca',warm:'#dba174',brown:'#a26b4a',deep:'#69422e'};
  const outfitColours={sand:'#f1cf9d',moss:'#9de1ac',lilac:'#c9bdff'};
@@ -378,9 +444,190 @@ import {checkCharacter} from './registry.mjs';
      close(by('object-editor'));render('own',owned);selectDistrict(kind==='milestone'?0:1);notice(disk?'Object saved in your local draft.':'Object added for this session.');
    }catch(err){by('object-error').textContent=err.message;}
  };
+ function syncRouteStudio(){
+   const studio=by('route-studio'),select=by('route-target');
+   studio.hidden=mode!=='own';
+   if(studio.hidden){studio.open=false;return;}
+   const marks=owned?.marks.filter(m=>m.building&&!m.archived)??[];
+   const saved=routeSpec(owned?.route,marks);
+   select.replaceChildren();
+   for(const m of marks){const option=document.createElement('option');option.value=m.id;option.textContent=m.text;select.append(option);}
+   if(saved){select.value=saved.target;by('route-speed').value=saved.speed;}
+   else by('route-speed').value='steady';
+   for(const id of ['route-target','route-speed','route-play','route-save'])by(id).disabled=!marks.length;
+   by('route-cancel').hidden=!walkSession;
+   by('route-status').textContent=!marks.length?'Place a building first.':saved?'Saved route: '+select.selectedOptions[0].textContent+'.':'Choose a building to preview your route.';
+ }
+ function routeInput(){return routeSpec({target:by('route-target').value,speed:by('route-speed').value},owned?.marks??[]);}
+ function finishWalk(){
+   if(!walkSession)return;
+   walkSession.done=true;
+   const arrived=(motion.matches?'Arrival shown without animation: ':'Explorer stopped beside ')+walkSession.label+'.';
+   if(walkSession.previewMarks)by('creative-walk-status').textContent=arrived+' Preview only; nothing has been saved.';
+   else by('route-status').textContent=arrived;
+ }
+ function endWalk(drawReturn=true){
+   if(!walkSession)return;
+   const previous=walkSession.before;walkSession=null;
+   by('route-cancel').hidden=true;
+   by('route-status').textContent='Preview ended.';
+   if(drawReturn){({turn,tilt,phase,spinning,resumeAt}=returnToSurface(previous,performance.now()));draw();restart();}
+ }
+ for(const id of ['route-target','route-speed'])by(id).onchange=()=>{endWalk();by('route-status').textContent='Changes are not saved yet.';};
+ by('route-play').onclick=()=>{
+   if(mode!=='own'||!owned)return;
+   const spec=routeInput();
+   if(!spec)return;
+   const mark=owned.marks.find(m=>m.id===spec.target);
+   beginWalk(spec,mark);
+ };
+ function beginWalk(spec,mark,previewMarks=null){
+   const before=walkSession?.before??rememberSurface({turn,tilt,phase,spinning,resumeAt});
+   pause();if(frame){clearTimeout(frame);frame=0;}
+   tilt=.376;turn=customSite(mark.building).longitude-Math.PI/2;phase=0;
+   walkSession={...spec,before,label:mark.text,done:false,elapsed:motion.matches?Infinity:0,previewMarks};
+   by('route-cancel').hidden=Boolean(previewMarks);
+   by(previewMarks?'creative-walk-status':'route-status').textContent='Walking towards '+mark.text+'…'+(previewMarks?' Preview only.':'');
+   if(motion.matches)finishWalk();
+   draw();restart();viewport.scrollIntoView({block:'center',behavior:'instant'});
+ }
+ by('route-cancel').onclick=()=>endWalk();
+ by('route-studio').addEventListener('toggle',()=>{if(!by('route-studio').open&&!reviewOnPlanet)endWalk();});
+ by('route-save').onclick=()=>{
+   if(mode!=='own'||!owned)return;
+   const spec=routeInput();if(!spec)return;
+   persist({...owned,route:spec});active=owned;
+   by('route-status').textContent=disk?'Route saved on this device.':'Route kept for this session. Storage is unavailable.';
+ };
+ const buildDialog=by('building-dialog'),buildingForm=by('building-form');
+ let editingBuilding=null;
+ const plotMap=by('building-map');
+ let plotGesture=null,plotHover=null;
+ const selectedPlot=()=>buildingForm.querySelector('[name="plot"]:checked');
+ function focusBuilding(spec){
+   endWalk(false);pause();if(frame){clearTimeout(frame);frame=0;}
+   turn=customSite(spec).longitude-Math.PI/2;tilt=.376;phase=0;
+   show(1,true);draw();by('world-name').focus();
+ }
+ function plotAt(e){
+   const b=plotMap.getBoundingClientRect();
+   return snapPlot((e.clientX-b.left)/b.width,(e.clientY-b.top)/b.height,owned?.marks??[],editingBuilding?.id);
+ }
+ function drawPlotMap(target=null){
+   const c=plotMap.getContext('2d'),w=plotMap.width,mid=w/2;
+   if(!c)return;
+   const selected=selectedPlot(),fixed=selected?Number(selected.value):null;
+   const active=target??{plot:fixed,occupied:false};
+   c.clearRect(0,0,w,w);
+   const orb=c.createRadialGradient(mid-32,mid-43,10,mid,mid,mid);
+   orb.addColorStop(0,'#26282b');orb.addColorStop(1,'#0d0e11');
+   c.beginPath();c.arc(mid,mid,mid-5,0,2*Math.PI);c.fillStyle=orb;c.fill();c.strokeStyle='#686052';c.lineWidth=1;c.stroke();
+   c.strokeStyle='#aaa59840';
+   for(const ring of [.16,.28,.4]){c.beginPath();c.arc(mid,mid,w*ring,0,2*Math.PI);c.stroke();}
+   const studio=buildingInput();
+   for(const [i,p] of PLOT_MAP_POINTS.entries()){
+     const x=p.x*w,y=p.y*w,blocked=Boolean(occupant(owned?.marks??[],i,editingBuilding?.id));
+     const hovered=active.plot===i;const radius=hovered?17:13;
+     c.beginPath();c.arc(x,y,radius,0,2*Math.PI);c.fillStyle=blocked?'#563431':hovered?'#f0e4cf':fixed===i?'#7a6c56':'#2c2b2b';c.fill();
+     c.strokeStyle=blocked?'#ffc2b3':hovered||fixed===i?'#f0e2c8':'#a79d8a';c.lineWidth=hovered?1.7:1;c.stroke();
+     c.fillStyle=hovered&&!blocked?'#211b15':'#f7ede0';c.font='600 12px system-ui';c.textAlign='center';c.textBaseline='middle';
+     c.fillText(blocked?'×':String(i+1),x,y+1);
+     if(hovered&&!blocked&&studio){
+       const h=5+4*studio.floors;
+       c.globalAlpha=.8;c.fillStyle='#a88c67';c.fillRect(x-8,y-16-h,16,h);
+       c.fillStyle='#f2e5ce';c.fillRect(x-9,y-18-h,18,2);c.globalAlpha=1;
+     }
+   }
+ }
+ function announcePlot(result){
+   const selected=selectedPlot();
+   const text=result?.occupied?'Plot '+(result.plot+1)+' is occupied. Your selection is unchanged.':
+     result?.plot!=null?'Preview: plot '+(result.plot+1)+'. Release to select.':
+     result?'Drag near a plot to preview it.':
+     selected?'Plot '+(Number(selected.value)+1)+' selected. Save to place your building.':'No plot selected.';
+   if(by('building-placement').textContent!==text)by('building-placement').textContent=text;
+ }
+ plotMap.addEventListener('pointerdown',e=>{
+   if(!e.isPrimary||e.button!==0||plotGesture!==null)return;
+   plotGesture=e.pointerId;plotMap.setPointerCapture(e.pointerId);plotHover=plotAt(e);
+   drawPlotMap(plotHover);announcePlot(plotHover);
+ });
+ plotMap.addEventListener('pointermove',e=>{
+   if(e.pointerId!==plotGesture)return;
+   const target=plotAt(e);
+   if(target.plot===plotHover?.plot&&target.occupied===plotHover?.occupied)return;
+   plotHover=target;drawPlotMap(target);announcePlot(target);
+ });
+ plotMap.addEventListener('pointerup',e=>{
+   if(e.pointerId!==plotGesture)return;
+   const target=plotAt(e);plotGesture=null;plotHover=null;
+   if(target.plot!==null&&!target.occupied){
+     const radio=buildingForm.querySelector('[name="plot"][value="'+target.plot+'"]');
+     if(radio&&!radio.disabled)radio.checked=true;
+   }
+   previewBuilding();drawPlotMap();announcePlot(target.occupied?target:null);
+ });
+ function cancelPlot(e){
+   if(e.pointerId!==plotGesture)return;
+   plotGesture=null;plotHover=null;drawPlotMap();announcePlot(null);
+ }
+ plotMap.addEventListener('pointercancel',cancelPlot);
+ plotMap.addEventListener('lostpointercapture',cancelPlot);
+ buildDialog.addEventListener('close',()=>{plotGesture=null;plotHover=null;});
+
+ function buildingInput(){
+   const plot=selectedPlot();
+   if(!plot)return null;
+   return buildingSpec({plot:Number(plot.value),style:by('building-style').value,colour:by('building-colour').value,floors:Number(by('building-floors').value),heading:Number(by('building-heading').value)});
+ }
+ function previewBuilding(){
+   const cv=by('building-preview'),c=cv.getContext('2d'),size=cv.width;
+   if(!c)return;
+   c.clearRect(0,0,cv.width,cv.height);
+   const b=buildingInput();
+   if(!b)return;
+   const ridge=x=>89+(x-size/2)**2*.0035;
+   c.beginPath();c.moveTo(16,cv.height);
+   for(let i=16;i<=size-16;i+=2)c.lineTo(i,ridge(i));
+   c.lineTo(size-16,cv.height);c.closePath();c.fillStyle='#29292b';c.fill();c.lineWidth=.85;c.strokeStyle='#827d74';c.stroke();
+   const foundation=terrainFoundation({ground:{x:size/2}},size,ridge,1.5-Math.abs(b.heading)*.16);
+   drawCampusOnTerrain(c,foundation,'custom',{building:b,mirror:b.heading<0});
+ }
+ function editBuilding(part=null){
+   if(mode!=='own'||!owned)return;
+   editingBuilding=part;buildingForm.reset();
+   by('building-name').value=part?.text??'';
+   const b=part?.building;
+   for(const [key,value] of Object.entries(b??{}))if(key!=='plot')by('building-'+key).value=String(value);
+   const list=by('building-plots');list.replaceChildren();
+   let chosen=false;
+   for(const i of PLOTS.keys()){
+     const label=document.createElement('label'),radio=document.createElement('input');
+     const other=occupant(owned.marks,i,part?.id);radio.type='radio';radio.name='plot';radio.value=String(i);
+     radio.disabled=Boolean(other);
+     if(!other&&(b?b.plot===i:!chosen)){radio.checked=true;chosen=true;}
+     label.append(radio,document.createTextNode('Plot '+(i+1)+(other?' · Occupied':'')));list.append(label);
+   }
+   by('building-error').textContent=chosen?'':'All plots are occupied. Archive a building to free a plot.';
+   buildingForm.querySelector('button[type="submit"]').disabled=!chosen;
+   open(buildDialog);previewBuilding();drawPlotMap();announcePlot(null);
+ }
+ by('build-open').onclick=()=>editBuilding();
+ buildingForm.onchange=()=>{previewBuilding();drawPlotMap();announcePlot(null);};
+ buildingForm.onsubmit=e=>{
+   e.preventDefault();if(mode!=='own'||!owned)return;
+   try{
+     const b=buildingInput(),text=D.str(by('building-name').value,64);
+     if(!b||!text||occupant(owned.marks,b.plot,editingBuilding?.id))throw Error('Choose a name and an available plot.');
+     if(!editingBuilding&&owned.marks.length>=CAPACITY)throw Error('Your world is full. Remove an archived object first.');
+     const mark={id:editingBuilding?.id??D.id(),worldId:owned.id,text,author:owned.avatar.name,kind:'creation',shape:'beacon',archived:false,details:'',building:b};
+     persist({...owned,marks:editingBuilding?owned.marks.map(m=>m.id===mark.id?mark:m):[...owned.marks,mark]});
+     close(buildDialog);render('own',owned);focusBuilding(b);
+     notice(disk?'Building placed on plot '+(b.plot+1)+'. Saved on this device.':'Building placed for this session. Storage is unavailable.');
+   }catch(err){by('building-error').textContent=err.message;}
+ };
  const open=d=>{if(!d.open)d.showModal();},close=d=>{if(d.open)d.close();};
  for(const b of document.querySelectorAll('[data-close]'))b.onclick=()=>close(by(b.dataset.close));
- by('about-link').onclick=()=>{by('about').open=true;};
  by('studio-open').onclick=()=>{
   if(owned&&mode!=='own'){notice('');render('own',owned);return;}
   by('studio-title').textContent=owned?'Your world':'Create a world';
@@ -405,25 +652,169 @@ import {checkCharacter} from './registry.mjs';
   const list=by('profile-social');list.replaceChildren();
   for(const item of a.links){
    const link=document.createElement('a');link.href=item.url;link.target='_blank';link.rel='noopener noreferrer';
-   const icon=Array.from(document.querySelectorAll('.social-icons a')).find(x=>x.getAttribute('aria-label')===item.type)?.querySelector('img');
+   const icon=socialIcons.get(item.type);
    if(icon){const clone=icon.cloneNode();clone.width=20;clone.height=20;link.append(clone);}
    link.append(document.createTextNode(item.type));list.append(link);
   }
   if(!a.links.length)list.textContent='No social links shared.';by('profile-about').hidden=Boolean(active);open(profile);
  }
- by('avatar-hit').onclick=showProfile;by('profile-open').onclick=showProfile;
- by('profile-about').onclick=()=>{close(profile);by('about').open=true;};
- by('seed-return').onclick=()=>{notice('');render('seed');};
+ by('avatar-hit').onclick=showProfile;by('header-profile').onclick=showProfile;
+ by('profile-about').onclick=()=>{close(profile);by('about').open=true;by('about').focus({preventScroll:true});};
+ function setPublicAddress(item){
+   const next=new URL(location.href);
+   if(item)next.searchParams.set('world',item===FIRST_WORLD?'xindi':item.id);
+   else next.searchParams.delete('world');
+   if(next.href!==location.href)history.replaceState(history.state,'',next.href);
+ }
+ by('seed-return').onclick=()=>{setPublicAddress(null);notice('');render('seed');};
+ const linkDialog=by('public-link-dialog');
+ by('public-link-open').onclick=()=>{
+   const url=publicWorldLink(location.href,published,community);
+   if(!url)return;
+   by('public-link-value').value=url;by('public-link-status').textContent='';open(linkDialog);
+ };
+ by('public-link-copy').onclick=async()=>{
+   const input=by('public-link-value'),value=input.value;
+   try{
+    await navigator.clipboard.writeText(value);
+    if(linkDialog.open&&input.value===value)by('public-link-status').textContent='Public link copied.';
+   }catch{
+    if(linkDialog.open&&input.value===value){input.focus();input.select();by('public-link-status').textContent='Copy the selected address to share it.';}
+   }
+ };
+ linkDialog.addEventListener('close',()=>{by('public-link-value').value='';});
+
  function writeFile(body,name){
   const u=URL.createObjectURL(new Blob([JSON.stringify({version:1,...body},null,2)],{type:'application/json'}));
   const a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);
  }
+ const creativeDialog=by('creative-dialog');
+ let receipt=null,creativeOutput=null,verified=null,lastUndo=null,creativeRead=0,reviewOnPlanet=false,keepVerifiedOnClose=false;
+ const receiptSlot=w=>'particle-worlds-creative-'+w.id;
+ function clearCreative(){
+   verified=null;by('creative-review').hidden=true;by('creative-walk-play').hidden=true;by('creative-diff').replaceChildren();by('creative-error').textContent='';
+ }
+ function creativeError(err){by('creative-error').textContent=err instanceof SyntaxError?'Use a valid JSON proposal.':err.message;}
+ function receiptFor(w){
+   if(receipt?.worldId===w.id)return receipt;
+   try{return JSON.parse(sessionStorage.getItem(receiptSlot(w)));}catch{return null;}
+ }
+ function refreshUndo(){
+   by('creative-undo').hidden=!lastUndo;
+ }
+ by('creative-open').onclick=()=>{
+   if(mode!=='own'||!owned)return;
+   if(reviewOnPlanet){returnToProposal();return;}
+   creativeRead++;clearCreative();creativeOutput=null;by('creative-output').hidden=true;
+   by('creative-workspace').value='';by('creative-proposal').value='';by('creative-file').value='';
+   by('creative-status').textContent='';refreshUndo();open(creativeDialog);
+ };
+ creativeDialog.addEventListener('close',()=>{
+   creativeRead++;
+   if(keepVerifiedOnClose){keepVerifiedOnClose=false;return;}
+   if(!creativeDialog.open)clearCreative();
+ });
+ function returnToProposal(){
+   if(!reviewOnPlanet)return;
+   endWalk();reviewOnPlanet=false;by('creative-walk-preview').hidden=true;
+   open(creativeDialog);by('creative-walk-play').focus();
+ }
+ by('creative-walk-back').onclick=returnToProposal;
+ by('creative-walk-discard').onclick=()=>{
+   endWalk();reviewOnPlanet=false;by('creative-walk-preview').hidden=true;clearCreative();
+   notice('Proposal preview discarded. Nothing was saved.');by('creative-open').focus();
+ };
+ by('creative-walk-play').onclick=()=>{
+   if(!verified||mode!=='own'||!owned)return;
+   try{
+     const p=planMoves(owned,verified.proof,verified.raw);
+     if(!p.walk)return;
+     const target=p.next.marks.find(m=>m.id===p.walk.spec.target);
+     keepVerifiedOnClose=true;reviewOnPlanet=true;
+     by('creative-walk-preview').hidden=false;close(creativeDialog);
+     beginWalk(p.walk.spec,target,p.next.marks);
+     by('creative-walk-back').focus({preventScroll:true});
+   }catch(err){clearCreative();creativeError(err);}
+ };
+ by('creative-export').onclick=()=>{
+   if(mode!=='own'||!owned)return;
+   try{
+     clearCreative();
+     const prepared=makeWorkspace(owned,D.id());
+     receipt=prepared.receipt;creativeOutput=prepared.data;
+     try{sessionStorage.setItem(receiptSlot(owned),JSON.stringify(receipt));}catch{}
+     by('creative-workspace').value=JSON.stringify(creativeOutput,null,2);
+     by('creative-output').hidden=false;by('creative-status').textContent='Workspace ready. Ask your tool to return only the proposal object.';
+   }catch(err){creativeError(err);}
+ };
+ by('creative-download').onclick=()=>{if(creativeOutput&&mode==='own')writeFile(creativeOutput,'particle-worlds-creative-workspace.json');};
+ by('creative-proposal').oninput=()=>{creativeRead++;clearCreative();by('creative-file').value='';by('creative-status').textContent='';};
+ by('creative-file').onchange=async()=>{
+   const turn=++creativeRead,file=by('creative-file').files[0];
+   clearCreative();by('creative-status').textContent='';by('creative-proposal').value='';
+   if(!file)return;
+   try{
+     if(file.size>PROPOSAL_LIMIT)throw Error('The proposal is larger than 12 KB.');
+     const contents=await file.text();
+     if(turn!==creativeRead||!creativeDialog.open||by('creative-file').files[0]!==file)return;
+     by('creative-proposal').value=contents;
+   }catch(err){if(turn===creativeRead&&creativeDialog.open)creativeError(err);}
+ };
+ function readProposal(){
+   const raw=by('creative-proposal').value;
+   if(new TextEncoder().encode(raw).length>PROPOSAL_LIMIT)throw Error('The proposal is larger than 12 KB.');
+   return JSON.parse(raw);
+ }
+ by('creative-check').onclick=()=>{
+   if(mode!=='own'||!owned)return;
+   clearCreative();by('creative-status').textContent='';
+   try{
+     const raw=readProposal(),proof=receiptFor(owned),plan=planMoves(owned,proof,raw);
+     for(const d of plan.diff){
+       const li=document.createElement('li');
+       li.textContent=d.name+': Plot '+(d.from+1)+' → Plot '+(d.to+1);
+       by('creative-diff').append(li);
+     }
+     if(plan.walk){
+       const label=r=>r?r.name+' · Plot '+(r.plot+1)+' · '+r.speed:'No saved route';
+       const li=document.createElement('li');li.textContent='Walking route: '+label(plan.walk.from)+' → '+label(plan.walk.to);
+       by('creative-diff').append(li);by('creative-walk-play').hidden=false;
+     }
+     verified={raw,proof,source:by('creative-proposal').value};
+     by('creative-review').hidden=false;by('creative-status').textContent='Proposal checked. Your world has not changed.';
+   }catch(err){creativeError(err);}
+ };
+ by('creative-apply').onclick=()=>{
+   if(!verified||mode!=='own'||!owned||by('creative-proposal').value!==verified.source)return;
+   try{
+     const plan=planMoves(owned,verified.proof,verified.raw);
+     persist(plan.next);lastUndo=plan.undo;
+     receipt=null;try{sessionStorage.removeItem(receiptSlot(owned));}catch{}
+     clearCreative();refreshUndo();close(creativeDialog);render('own',owned);
+     const selected=plan.walk?.spec.target??plan.diff[0]?.id;
+     if(selected)focusBuilding(owned.marks.find(m=>m.id===selected).building);
+     notice(disk?'Proposal applied locally. You can undo it in Collaborate by file.':'Proposal applied for this session. Local storage is unavailable.');
+   }catch(err){clearCreative();creativeError(err);}
+ };
+ by('creative-undo').onclick=()=>{
+   if(!lastUndo||mode!=='own'||!owned)return;
+   try{
+     persist(undoMoves(owned,lastUndo));lastUndo=null;clearCreative();refreshUndo();
+     render('own',owned);by('creative-status').textContent=disk?'Previous proposal changes restored.':'Previous changes restored for this session.';
+   }catch(err){creativeError(err);}
+ };
  function visitOptions(){
    return {bio:by('visit-bio').checked,links:by('visit-links').checked,items:[...by('visit-items').querySelectorAll('input:checked')].map(input=>input.value)};
  }
  function previewVisit(){
    if(!owned)return;const w=visitSnapshot(owned,visitOptions());
-   by('visit-preview').textContent=JSON.stringify(w,null,2);
+   by('visit-preview').textContent=JSON.stringify({version:1,kind:'visit',world:w},null,2);
+   const summary=by('visit-preview-summary');summary.replaceChildren();
+   const lines=[w.avatar.name+' on '+w.name+' · appearance, palette and motion',w.avatar.bio?'Bio: '+w.avatar.bio:'Bio: not included',w.avatar.links.length?'Social links: '+w.avatar.links.map(l=>l.type).join(', '):'Social links: not included'];
+   if(w.marks.length)lines.push(...w.marks.map(m=>'Object: '+m.text));
+   else lines.push('Objects: none selected');
+   for(const line of lines){const li=document.createElement('li');li.textContent=line;summary.append(li);}
+
  }
  by('export-visit').onclick=()=>{
    if(!owned||mode!=='own')return;
@@ -444,7 +835,7 @@ import {checkCharacter} from './registry.mjs';
  };
  function askFile(type){
   by('file-form').dataset.type=type;by('file-input').value='';by('file-error').textContent='';
-  by('file-title').textContent=type==='visit'?'Visit a world':'Review a landmark';open(fileDialog);
+  by('file-title').textContent=type==='visit'?'Import a visit file':'Review a landmark';open(fileDialog);
  }
  by('visit-open').onclick=()=>askFile('visit');by('review-open').onclick=()=>askFile('landmark');
  by('file-form').onsubmit=async e=>{
@@ -487,21 +878,103 @@ import {checkCharacter} from './registry.mjs';
    notice('Character downloaded. Add the file to community/characters and open a pull request.');
   }catch(err){by('submission-error').textContent=err.message;}
  };
- for(const c of community){
-  const entry=document.createElement('article'), name=document.createElement('h3'), note=document.createElement('p'), visit=document.createElement('button'), label=document.createElement('p');
-  entry.className='community-card';label.className='folio';label.textContent=c.world.name;
-  name.textContent=c.name;note.className='soft';note.textContent=c.bio||'No bio shared.';
-  visit.type='button';visit.className='secondary';visit.textContent='Visit '+c.name;
-  visit.onclick=()=>{render('community',{id:'published-'+c.id,name:c.world.name,theme:c.world.palette,rule:c.world.rule,avatar:{name:c.name,bio:c.bio,outfit:c.outfit,appearance:c.appearance,links:c.links},marks:[]});notice('Visiting a reviewed community profile.');by('world-name').focus();};
-  entry.append(label,name,note,visit);by('community-list').append(entry);
+ let directoryIndex=0,lastVisit=null;
+ function visitPublished(c){
+    lastVisit=c.id;
+    if(c===FIRST_WORLD){render('seed');notice('Visiting the first world.');}
+    else{
+     render('community',{id:'published-'+c.id,name:c.world.name,theme:c.world.palette,rule:c.world.rule,avatar:{name:c.name,bio:c.bio,outfit:c.outfit,appearance:c.appearance,links:c.links},marks:[]},c);
+     notice('Visiting a reviewed community profile.');
+    }
+    setPublicAddress(c);by('discovery-return').hidden=false;by('world-name').focus();
  }
- by('community-empty').hidden=community.length>0;
+ function drawDirectory(){
+  const {items,current,pages,total}=directoryPage(community,{query:by('world-search').value,flow:by('world-flow').value,page:directoryIndex});
+  directoryIndex=current;
+  by('discovery-status').textContent=total+' '+(total===1?'world':'worlds')+(pages>1?' · Page '+(current+1)+' of '+pages:'');
+  by('discovery-pages').hidden=pages<=1;
+  by('discovery-prev').disabled=current===0;
+  by('discovery-next').disabled=current+1>=pages;
+  by('community-empty').hidden=total!==0;
+  const list=by('community-list');list.replaceChildren();
+  for(const c of items){
+   const entry=document.createElement('article'),name=document.createElement('h3'),note=document.createElement('p'),visit=document.createElement('button'),label=document.createElement('p');
+   entry.className='community-card';label.className='folio';label.textContent=c.name+' · '+WORLD_FLOWS[c.world.rule];
+   name.textContent=c.world.name;note.className='soft';note.textContent=c.bio||'No bio shared.';
+   visit.type='button';visit.className='secondary';visit.textContent='Visit '+c.name;visit.dataset.world=c.id;
+   visit.onclick=()=>visitPublished(c);
+   const planet=document.createElement('span');planet.className='directory-orb';planet.setAttribute('aria-hidden','true');
+   planet.dataset.flow=c.world.rule;planet.style.setProperty('--world-tone','rgb('+D.themes[c.world.palette].join(',')+')');
+   entry.append(planet,label,name,note,visit);list.append(entry);
+  }
+ }
+ function refilter(){directoryIndex=0;drawDirectory();}
+ by('world-search').oninput=refilter;by('world-flow').onchange=refilter;
+ for(const [id,delta] of [['discovery-prev',-1],['discovery-next',1]])by(id).onclick=()=>{
+   directoryIndex+=delta;drawDirectory();
+   by('community-list').querySelector('button')?.focus();
+ };
+ by('discovery-return').onclick=()=>{
+   const button=Array.from(by('community-list').querySelectorAll('button')).find(btn=>btn.dataset.world===lastVisit);
+   (button||by('world-search')).focus();
+ };
+ drawDirectory();
  if(owned)by('studio-open').textContent='Open my world';
 
+ const campusRoom=by('landmark-room'),places=by('journey-places'),landmarkPins=new Map();
+ for(const [id,place] of Object.entries(LANDMARKS)){
+   const pin=document.createElement('button'),label=document.createElement('span');
+   pin.type='button';pin.className='campus-pin';pin.hidden=true;pin.dataset.landmark=id;pin.setAttribute('aria-label','Enter '+place.title);label.textContent=place.label;pin.append(label);viewport.append(pin);landmarkPins.set(id,pin);
+ }
+ let surfaceMemory=null,campusOpener=null,viewer=null,landmarkId=null;
+ function setCampus(view){
+   for(const b of campusRoom.querySelectorAll('[data-campus-view]'))b.setAttribute('aria-pressed',String(b.dataset.campusView===view));
+   by('campus-canvas').setAttribute('aria-label',LANDMARKS[landmarkId].title+' · '+(view==='study'?LANDMARKS[landmarkId].inside:'Exterior')+' illustration');
+   viewer.show(view,landmarkId);
+ }
+ for(const b of campusRoom.querySelectorAll('[data-campus-view]'))b.onclick=()=>setCampus(b.dataset.campusView);
+ function enterCampus(e){
+   if(mode!=='seed'||campusRoom.open)return;
+   landmarkId=e.currentTarget.dataset.landmark;
+   const item=LANDMARKS[landmarkId];
+   if(!item)return;
+   campusOpener=e.currentTarget;surfaceMemory=rememberSurface({turn,tilt,phase,spinning,resumeAt});
+   by('campus-meta').textContent=item.meta;by('campus-title').textContent=item.title;
+   by('campus-role').textContent=item.role;by('campus-description').textContent=item.description;
+   by('campus-mark').src='./assets/'+item.mark;by('campus-mark').alt=item.markAlt;
+   by('campus-inside').hidden=!item.inside;
+   by('campus-inside').textContent=item.inside||'Interior';
+   const sources=by('campus-sources');sources.replaceChildren();
+   for(const [label,url] of item.links){
+     if(sources.childNodes.length)sources.append(' · ');
+     const link=document.createElement('a');link.textContent=label;link.href=url;sources.append(link);
+   }
+   campusRoom.showModal();
+   if(!viewer)viewer=bayesViewer(by('campus-canvas'));
+   setCampus(item.inside?'study':'exterior');by('campus-close').focus();
+ }
+ for(const pin of landmarkPins.values())pin.onclick=enterCampus;
+ by('journey-enter').onclick=enterCampus;
+ for(const b of places.querySelectorAll('[data-landmark]'))b.onclick=enterCampus;
+ by('campus-close').onclick=()=>campusRoom.close();
+ campusRoom.addEventListener('close',()=>{
+   if(!surfaceMemory)return;
+   ({turn,tilt,phase,spinning,resumeAt}=returnToSurface(surfaceMemory,performance.now()));
+   grab=null;last=0;surfaceMemory=null;
+   show(norm(Math.floor(turn/unit)));draw();restart();
+   const target=campusOpener?.hidden?places.querySelector('summary'):campusOpener;target?.focus({preventScroll:true});
+   campusOpener=null;
+ });
  let avatarHover=false;
  by('avatar-hit').addEventListener('pointerenter',()=>{avatarHover=true;});
  by('avatar-hit').addEventListener('pointerleave',()=>{avatarHover=false;});
  by('avatar-hit').hidden=false;
  canvas.hidden=false;by('planet').classList.add('ready');
  show(0);resize();new ResizeObserver(resize).observe(canvas);restart();
+ const fromLink=publicWorldAt(location.href,community);
+ if(fromLink)visitPublished(fromLink);
+ else if(fromLink===null){
+   setPublicAddress(null);
+   by('discovery-notice').hidden=false;by('world-search').focus();
+ }
 })();
