@@ -54,3 +54,13 @@ test('walking preview follows the proposed plot and undo restores the old target
  assert.equal(p.walk.from.plot,1);
  assert.deepEqual(D.world(undoMoves(D.world(p.next),p.undo)).route,current.route);
 });
+
+test('a creative route can propose a bounded arrival gesture, including wave-only changes',()=>{
+ const current=D.world({...w,route:{target:w.marks[0].id,speed:'quick'}});
+ const receipt=makeWorkspace(current,token).receipt;
+ const p=planMoves(current,receipt,{...raw([]),route:{handle:'building-1',speed:'quick',arrival:'wave'}});
+ assert.equal(p.walk.to.arrival,'wave');
+ assert.equal(D.world(p.next).route.arrival,'wave');
+ assert.equal(D.world(undoMoves(D.world(p.next),p.undo)).route.arrival,undefined);
+ assert.throws(()=>planMoves(current,receipt,{...raw([]),route:{handle:'building-1',speed:'quick',arrival:'unknown'}}));
+});

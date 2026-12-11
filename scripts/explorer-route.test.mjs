@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {routeSpec,routeFrame,routeLane,routeX,ROUTE_SPEEDS} from '../src/explorer-route.js';
+import {routeSpec,routeFrame,routeLane,routeX,ROUTE_SPEEDS,arrivalFrame} from '../src/explorer-route.js';
 import {visitSnapshot,publicCharacter} from '../src/world-zones.js';
 import D from '../src/world-data.js';
 const id='local-route-world',building={id:'local-tower-001',worldId:id,text:'Tower',kind:'creation',shape:'beacon',building:{plot:0,style:'tower',colour:'ice',floors:3,heading:0}};
@@ -25,4 +25,17 @@ test('walking eases monotonically, stops beside the footprint and never overshoo
     assert.equal(routeFrame(t,speed).done,true);
    }
  }
+});
+
+test('the wave runs only after arrival and settles without moving the route endpoint',()=>{
+ const t=ROUTE_SPEEDS.quick;
+ assert.deepEqual(routeSpec({...route,arrival:'wave'},[building]),{...route,arrival:'wave'});
+ assert.equal(routeSpec({...route,arrival:'script'},[building]),null);
+ assert.equal(arrivalFrame(t-.2,'quick','wave').arm,0);
+ assert.equal(arrivalFrame(t,'quick','stop').complete,true);
+ assert.equal(arrivalFrame(t+.4,'quick','wave').done,true);
+ assert.equal(arrivalFrame(t+.4,'quick','wave').complete,false);
+ assert.ok(arrivalFrame(t+.4,'quick','wave').arm>80);
+ assert.deepEqual(arrivalFrame(Infinity,'quick','wave').complete,true);
+ assert.equal(arrivalFrame(t+2,'quick','wave').arm,0);
 });

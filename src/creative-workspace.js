@@ -18,8 +18,8 @@ export function makeWorkspace(world,token){
   receipt:{token,worldId:world.id,signature:signature(world)},
   data:{version:1,kind:'particle-worlds-creative-workspace',buildings,
    plots:PLOTS.map((p,plot)=>({plot,longitude:p.longitude,latitude:p.latitude})),
-   routeSpeeds:Object.keys(ROUTE_SPEEDS),
-   instructions:'Return only the proposal object. For moves use known handles and zero-based plot numbers, with no overlapping final positions. Optionally add a route object with handle and speed; speed must be slow, steady or quick. For a route-only proposal leave moves empty. The file never runs code or applies changes.',
+   routeSpeeds:Object.keys(ROUTE_SPEEDS),routeArrivals:['stop','wave'],
+   instructions:'Return only the proposal object. For moves use known handles and zero-based plot numbers, with no overlapping final positions. Optionally add a route object with handle and speed; speed must be slow, steady or quick. You may include arrival set to stop or wave. For a route-only proposal leave moves empty. The file never runs code or applies changes.',
    proposal:{version:1,kind:type,token,moves:[]}}
  };
 }
@@ -52,15 +52,16 @@ export function planMoves(world,receipt,raw){
  const beforeRoute=routeSpec(world.route,world.marks);
  let walk=null;
  if(hasRoute){
-   if(!exact(raw.route,['handle','speed'])||!lookup.has(raw.route.handle))throw Error('Use a known building for the route.');
+   const withArrival=raw.route&&Object.hasOwn(raw.route,'arrival');
+   if(!exact(raw.route,withArrival?['handle','speed','arrival']:['handle','speed'])||!lookup.has(raw.route.handle))throw Error('Use a known building for the route.');
    const id=lookup.get(raw.route.handle).id,target=marks.find(m=>m.id===id);
-   const after=routeSpec({target:id,speed:raw.route.speed},marks);
+   const after=routeSpec({target:id,speed:raw.route.speed,arrival:raw.route.arrival},marks);
    if(!after)throw Error('Use an available building and a supported walking pace.');
    const beforeMark=beforeRoute?world.marks.find(m=>m.id===beforeRoute.target):null;
    next.route=after;
    if(JSON.stringify(beforeRoute)!==JSON.stringify(after)||changed.has(id))
-    walk={from:beforeMark?{name:beforeMark.text,speed:beforeRoute.speed,plot:beforeMark.building.plot}:null,
-     to:{name:target.text,speed:after.speed,plot:target.building.plot},spec:after};
+    walk={from:beforeMark?{name:beforeMark.text,speed:beforeRoute.speed,plot:beforeMark.building.plot,...(beforeRoute.arrival?{arrival:beforeRoute.arrival}:{})}:null,
+     to:{name:target.text,speed:after.speed,plot:target.building.plot,...(after.arrival?{arrival:after.arrival}:{})},spec:after};
  }
  if(!diff.length&&!walk)throw Error('This proposal does not change a building or route.');
  return {diff,walk,next,undo:{worldId:world.id,signature:signature(next),previous,route:beforeRoute}};

@@ -4,7 +4,7 @@ import {bayesViewer} from './bayes-viewer.js';
 import {ZONES,CAPACITY,surfaceItems,pageItems,appearance,visitSnapshot,publicCharacter} from './world-zones.js';
 import {FIRST_WORLD,WORLD_FLOWS,directoryPage,publicWorldAt,publicWorldLink} from './world-directory.js';
 import {PROPOSAL_LIMIT,makeWorkspace,planMoves,undoMoves} from './creative-workspace.js';
-import {routeSpec,routeFrame,routeLane,routeX} from './explorer-route.js';
+import {routeSpec,routeLane,routeX,arrivalFrame} from './explorer-route.js';
 import WorldData from './world-data.js';
 import {STARTER_BUILDINGS,PLOTS,buildingSpec,occupant,customSite,projectedSite,PLOT_MAP_POINTS,snapPlot} from './planet-construction.js';
 import community from './community.mjs';
@@ -178,7 +178,7 @@ import {checkCharacter} from './registry.mjs';
      if(!primary)by('journey-enter').hidden=true;
      else by('journey-enter').hidden=false;
    }
-   const walking=lane&&walkSession?routeFrame(walkSession.elapsed,walkSession.speed):null;
+   const walking=lane&&walkSession?arrivalFrame(walkSession.elapsed,walkSession.speed,walkSession.arrival):null;
    const walkTime=walking?walking.seconds:phase, gait=1.72,hold=.63;
    const gaitSpeed=walking?({slow:1,steady:1.23,quick:1.48}[walkSession.speed]):1;
    const xAt=q=>walking?routeX(lane,q,walkSession.speed):onRidge(q);
@@ -216,7 +216,7 @@ import {checkCharacter} from './registry.mjs';
        "M"+hip+" -14 Q"+(kx+2).toFixed(2)+" "+(ky-1.1).toFixed(2)+" "+kx.toFixed(2)+" "+ky.toFixed(2)+
        " L"+fx.toFixed(2)+" "+fy.toFixed(2)+" l2.6 -.3");
    }
-   by("swing-arm").setAttribute("transform","rotate("+(-stride*15).toFixed(1)+" 4 -23)");
+   by("swing-arm").setAttribute("transform","rotate("+(-(walking?.arm??0)-stride*15).toFixed(1)+" 4 -23)");
  }
  function resize(){
    size=canvas.clientWidth;
@@ -235,7 +235,7 @@ import {checkCharacter} from './registry.mjs';
    }
    if(walkSession&&!walkSession.done&&!document.hidden&&!document.querySelector('dialog[open]')){
      walkSession.elapsed+=dt;
-     if(routeFrame(walkSession.elapsed,walkSession.speed).done)finishWalk();
+     if(arrivalFrame(walkSession.elapsed,walkSession.speed,walkSession.arrival).complete)finishWalk();
    }
    if(mode!=='seed'&&!walkSession)show(norm(Math.floor(turn/unit)));
    if(!document.hidden)draw();
@@ -454,15 +454,16 @@ import {checkCharacter} from './registry.mjs';
    for(const m of marks){const option=document.createElement('option');option.value=m.id;option.textContent=m.text;select.append(option);}
    if(saved){select.value=saved.target;by('route-speed').value=saved.speed;}
    else by('route-speed').value='steady';
-   for(const id of ['route-target','route-speed','route-play','route-save'])by(id).disabled=!marks.length;
+   by('route-arrival').value=saved?.arrival??'stop';
+   for(const id of ['route-target','route-speed','route-arrival','route-play','route-save'])by(id).disabled=!marks.length;
    by('route-cancel').hidden=!walkSession;
    by('route-status').textContent=!marks.length?'Place a building first.':saved?'Saved route: '+select.selectedOptions[0].textContent+'.':'Choose a building to preview your route.';
  }
- function routeInput(){return routeSpec({target:by('route-target').value,speed:by('route-speed').value},owned?.marks??[]);}
+ function routeInput(){return routeSpec({target:by('route-target').value,speed:by('route-speed').value,arrival:by('route-arrival').value},owned?.marks??[]);}
  function finishWalk(){
    if(!walkSession)return;
    walkSession.done=true;
-   const arrived=(motion.matches?'Arrival shown without animation: ':'Explorer stopped beside ')+walkSession.label+'.';
+   const arrived=(motion.matches?'Arrival shown without animation: ':walkSession.arrival==='wave'?'Explorer waved beside ':'Explorer stopped beside ')+walkSession.label+'.';
    if(walkSession.previewMarks)by('creative-walk-status').textContent=arrived+' Preview only; nothing has been saved.';
    else by('route-status').textContent=arrived;
  }
@@ -473,7 +474,7 @@ import {checkCharacter} from './registry.mjs';
    by('route-status').textContent='Preview ended.';
    if(drawReturn){({turn,tilt,phase,spinning,resumeAt}=returnToSurface(previous,performance.now()));draw();restart();}
  }
- for(const id of ['route-target','route-speed'])by(id).onchange=()=>{endWalk();by('route-status').textContent='Changes are not saved yet.';};
+ for(const id of ['route-target','route-speed','route-arrival'])by(id).onchange=()=>{endWalk();by('route-status').textContent='Changes are not saved yet.';};
  by('route-play').onclick=()=>{
    if(mode!=='own'||!owned)return;
    const spec=routeInput();
@@ -776,7 +777,7 @@ import {checkCharacter} from './registry.mjs';
        by('creative-diff').append(li);
      }
      if(plan.walk){
-       const label=r=>r?r.name+' · Plot '+(r.plot+1)+' · '+r.speed:'No saved route';
+       const label=r=>r?r.name+' · Plot '+(r.plot+1)+' · '+r.speed+' · '+(r.arrival==='wave'?'wave':'stop'):'No saved route';
        const li=document.createElement('li');li.textContent='Walking route: '+label(plan.walk.from)+' → '+label(plan.walk.to);
        by('creative-diff').append(li);by('creative-walk-play').hidden=false;
      }
