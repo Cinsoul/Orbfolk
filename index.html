@@ -43,6 +43,7 @@
     <button class="secondary" type="button" id="visit-open">Visit a world</button>
     <button class="text-action" type="button" id="profile-open">Explorer profile</button><details id="journey-places" class="journey-places"><summary>Places</summary><div><button type="button" class="text-action" data-landmark="bayes">Bayes</button><button type="button" class="text-action" data-landmark="essec">ESSEC</button><button type="button" class="text-action" data-landmark="arthera">Arthera</button></div></details>
     <button class="text-action" type="button" id="seed-return" hidden>Back to Xindi’s world</button>
+    <button class="text-action" type="button" id="discovery-return" hidden>Back to other worlds</button>
     <button class="secondary" type="button" id="export-visit" hidden>Share a visit</button>
     <button class="secondary" type="button" id="review-open" hidden>Review a landmark</button><button class="text-action" type="button" id="share-character" hidden>Contribute explorer</button>
     <button class="primary" type="button" id="leave-mark" hidden>Leave a landmark</button>
@@ -59,9 +60,15 @@
   </section>
 <section id="community" class="community" aria-labelledby="community-title">
   <div class="community-head"><div><p class="folio">The community</p><h2 id="community-title">Other worlds.</h2></div>
-  <a id="contribute-guide" class="read-link" href="https://github.com/Cinsoul/Xindi-Blog/blob/main/CONTRIBUTING.md">How to contribute ↗</a></div>
+  <a id="contribute-guide" class="read-link" href="https://github.com/Cinsoul/particle-worlds/blob/main/CONTRIBUTING.md">How to contribute ↗</a></div>
+  <div class="discovery-controls">
+    <label for="world-search">Find a world<input type="search" id="world-search" maxlength="120" placeholder="World or explorer name" aria-controls="community-list"></label>
+    <label for="world-flow">Particle motion<select id="world-flow" aria-controls="community-list"><option value="">All motion styles</option><option value="orbit">Orbit</option><option value="attract">Gather</option><option value="drift">Drift</option></select></label>
+  </div>
+  <p class="soft" id="discovery-status" role="status"></p>
   <div id="community-list" class="community-list"></div>
-  <p id="community-empty" class="soft">Xindi’s is the first world. The next could be yours.</p>
+  <div class="discovery-pages" id="discovery-pages" hidden><button class="secondary" id="discovery-prev" type="button">Previous worlds</button><button class="secondary" id="discovery-next" type="button">More worlds</button></div>
+  <p id="community-empty" class="soft" hidden>No worlds match. Try a different name or motion style.</p>
   <p class="prototype">New profiles appear here after maintainer review. Private drafts are not published.</p>
 </section>
 <details id="about" class="about"><summary><span>About Xindi</span><span>Creator of the first world</span></summary>

@@ -134,3 +134,11 @@ dialog .checkline input{width:17px;height:17px;min-height:17px;flex:none;accent-
 .directory-orb{float:right;display:block;width:44px;height:44px;margin:0 0 8px 10px;border-radius:50%;border:1px solid var(--world-tone);background:repeating-linear-gradient(-28deg,transparent 0 6px,var(--world-tone) 7px,transparent 8px),radial-gradient(circle at 34% 25%,#474747,#0e0e0e 72%);opacity:.8}
 .directory-orb[data-flow="attract"]{background:repeating-radial-gradient(circle at 47% 45%,transparent 0 5px,var(--world-tone) 6px,transparent 7px)}
 .directory-orb[data-flow="drift"]{border-style:dashed;background:radial-gradient(ellipse at 36% 30%,var(--world-tone),transparent 60%)}
+
+.discovery-controls{display:flex;flex-wrap:wrap;gap:12px;margin:15px 0 5px}
+.discovery-controls label{display:grid;flex:1 1 12rem;gap:6px;font-size:13px}
+.discovery-controls input,.discovery-controls select{width:100%;min-height:44px;padding:8px 10px;color:inherit;background:#100f0d;border:1px solid #58524a;border-radius:7px;font:inherit}
+.discovery-pages{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.community-list{grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr))}
+.community-card .directory-orb{width:48px;height:48px}
+#discovery-status{min-height:1.4em;margin:6px 0 10px}
