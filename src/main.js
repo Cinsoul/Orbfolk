@@ -24,7 +24,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  const faces=[
   {tag:'2022 · London',title:'Bayes Business School',copy:'I started studying Business with Finance.',rgb:[255,255,255]},
   {tag:'2024 · France',title:'ESSEC · Global BBA',copy:'I studied on the Global BBA programme during my exchange year.',rgb:[255,255,255]},
-  {tag:'Orbfolk · Project journal',title:'A profile you can walk through',copy:'A white planet and a little walker were the start of Particle Lab.',rgb:[255,255,255]},
+  {tag:'Orbfolk · Project journal',title:'A profile you can walk through',copy:'Orbfolk began with a white planet and a little walker.',rgb:[255,255,255]},
   {tag:'December 2025 · A new direction',title:'I named the project Arthera.',copy:'I left university to focus on building it.',rgb:[255,255,255]}
  ];
  const seedFaces=faces.slice();

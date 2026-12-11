@@ -2,7 +2,7 @@ import {founderWorldName} from './founder-world.js';
 export const DIRECTORY_PAGE=6;
 export const WORLD_FLOWS={orbit:'Orbit',attract:'Gather',drift:'Drift'};
 export const FIRST_WORLD={
- id:':founder',name:'Xindi Wang',bio:'Walk from Bayes and ESSEC to the Arthera Workshop and Particle Lab.',
+ id:':founder',name:'Xindi Wang',bio:'Walk from Bayes and ESSEC to the Arthera Workshop and Orbfolk.',
  world:{name:founderWorldName,palette:'snow',rule:'orbit'}
 };
 export const directoryWorldId=item=>item===FIRST_WORLD?'xindi':item.id;

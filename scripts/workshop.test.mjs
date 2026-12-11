@@ -23,9 +23,10 @@ test('collaboration drafts contain only the canonical landmark and user-entered 
  assert.equal(workshopBrief(base,'unknown','Hi'),null);
 });
 
-test('Particle Lab has its own stop without renaming the founder URL or the Arthera Workshop',()=>{
+test('Orbfolk has its own stop without renaming the founder URL or the Arthera Workshop',()=>{
  const lab=publicLandmarkLink(base,'particle-lab');
- assert.equal(lab,base+'?world=xindi&place=particle-lab');
+ assert.equal(lab,base+'?world=xindi&place=orbfolk');
+ assert.equal(publicLandmarkAt(base+'?world=xindi&place=particle-lab'),'particle-lab');
  assert.equal(publicLandmarkAt(lab),'particle-lab');
  assert.equal(publicLandmarkAt(publicLandmarkLink(base,'arthera')),'arthera');
  assert.equal(publicLandmarkAt(base+'?world=xindi'),null);
