@@ -14,6 +14,7 @@ import {worldNameConflict,worldNameKey} from './world-names.js';
 import {DEFAULT_EXPLORER_SCALE,explorerProfileEnabled,HOST_WALK,hostArmArt,hostHeading,hostLegArt,publicWalker,surfaceStride} from './walker-motion.js';
 import {createParticleAvatar,particleYaw} from './particle-avatar.js';
 import {mountResidentNotes} from './resident-notes.js';
+import {pickSurface,ridgeContact,ridgeForward,planSurfaceWalk,distanceOnWalk,sampleSurfaceWalk,projectSurfacePose} from './surface-walk.js';
 import {makeSurface,planetFrame,surfaceDot,paintStyle} from './particle-surface.js';
 import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyle,sameStyle,styleBrief} from './planet-style.js';
 (() => {
@@ -36,6 +37,8 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  const motion=matchMedia('(prefers-reduced-motion: reduce)');
  let spinning=!motion.matches, walkSession=null, started=false;
  let particleAvatar=null, particleAvatarRequested=false;
+ let founderWalk=null, founderGround=null, founderBackdrop=null, lastGroundTap=null;
+ const walkingFounder=()=>Boolean(founderWalk&&founderWalk.elapsed<founderWalk.plan.duration);
  let surfaceSamples=[], surfaceSeed=0;
  const particleBins=Array.from({length:36},()=>[]);
  function show(index,explicit=false){
@@ -68,7 +71,11 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    const hit=by('avatar-hit');
    const tint=colorValue().map(v=>Math.round(v+(255-v)*.25)).join(',');
    ctx.clearRect(0,0,size,size);
-   if(active?.style){
+   const freezeBackdrop=hostMode&&founderWalk&&!active?.style&&!spinning&&!grab;
+   const backdropReady=freezeBackdrop&&founderBackdrop?.turn===turn&&founderBackdrop?.tilt===tilt&&founderBackdrop.canvas.width===canvas.width;
+   if(backdropReady){
+     ctx.drawImage(founderBackdrop.canvas,0,0,size,size);
+   }else if(active?.style){
      if(surfaceSeed!==active.style.seed){surfaceSeed=active.style.seed;surfaceSamples=makeSurface(surfaceSamples.length,surfaceSeed);}
      paintStyle(ctx,surfaceSamples,globe,active.style,{phase:turn,rule:active.rule,target:onRidge(phase),bins:particleBins});
    }else{
@@ -86,6 +93,12 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
      for(let i=0;i<bin.length;i+=3){const d=bin[i+2];ctx.moveTo(bin[i]+d,bin[i+1]);ctx.arc(bin[i],bin[i+1],d,0,TAU);}
      ctx.fillStyle='rgba('+tint+','+(shade/11)+')';ctx.fill();
    }
+   }
+   if(freezeBackdrop&&!backdropReady){
+     const backdrop=founderBackdrop?.canvas??document.createElement('canvas');
+     backdrop.width=canvas.width;backdrop.height=canvas.height;
+     backdrop.getContext('2d').drawImage(canvas,0,0);
+     founderBackdrop={canvas:backdrop,turn,tilt};
    }
    const items = active ? surface : [];
    if(items.length){
@@ -195,20 +208,48 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
      ctx.beginPath();ctx.arc(lane.end,ridgeY(lane.end),Math.max(2,size*.005),0,TAU);ctx.fillStyle='#f0d5a6';ctx.fill();
    }
 
-   let painted3D=false;
-   if(hostMode&&particleAvatar){
+   let painted3D=false, tracked=null;
+   const realPath=hostMode&&particleAvatar&&founderWalk;
+   if(realPath){
+     const {plan,elapsed}=founderWalk;
+     const sample=sampleSurfaceWalk(plan,elapsed), pose=projectSurfacePose(globe,sample);
+     founderGround=sample;
+     tracked=pose;
+     const goal=proj(...plan.goal);
+     if(walkingFounder()&&goal[2]>0){
+       ctx.beginPath();ctx.arc(goal[0],goal[1],Math.max(3.5,size*.0062),0,TAU);
+       ctx.strokeStyle='#f1dbad';ctx.lineWidth=1;ctx.stroke();
+     }
+     if(pose.depth>=-.015){
+       const travel=q=>distanceOnWalk(plan,q);
+       const gait=surfaceStride(elapsed,travel,size,{rate:1.92,hold:.64,lift:.0038,staticPose:!sample.moving});
+       const angularScale=r*metric/20.7;
+       const gaitStep=step=>[(step.x-sample.distance)*angularScale,step.lift*metric/20.7];
+       painted3D=particleAvatar.paint(ctx,{x:pose.x,y:pose.y,heading:0,basis:pose.basis,
+        stepA:gaitStep(gait.front),stepB:gaitStep(gait.back),swing:sample.moving?gait.arm*.013:0,staticPose:!sample.moving,metric});
+     }
+   }else if(hostMode&&particleAvatar){
      const direction=walking?(walking.done?0:lane.facing):Math.cos(phase*walkingPace-.46);
      const staticPose=motion.matches||Boolean(walking?.done);
      const yaw=particleYaw(direction,staticPose), screen=Math.sin(yaw);
      // Keep feet under the body near a turnaround; never divide by a vanishing stride direction.
      const footAt=step=>[(step.x-walkerX)*metric/20.7*screen/Math.max(.38,screen*screen),step.lift*metric/20.7];
+     const point=ridgeContact(globe,walkerX);founderGround={point,forward:ridgeForward(globe,point,yaw)};
      painted3D=particleAvatar.paint(ctx,{x:walkerX,y:bodyY,heading:direction,
        stepA:footAt(hostGait.front),stepB:footAt(hostGait.back),swing:hostGait.arm*.016*Math.abs(screen),staticPose,metric});
    }
-   host.toggleAttribute('hidden',role!=='host'||painted3D);
-   host.dataset.renderer=role==='host'?(painted3D?'voxel-3d':'svg-fallback'):'inactive';
-
-   hit.style.top=(200*(bodyY-size*(role==='host'?.045:.040))/size).toFixed(2)+'%';
+   const occluded=Boolean(tracked&&tracked.depth<-.015);
+   host.toggleAttribute('hidden',role!=='host'||painted3D||occluded);
+   host.dataset.renderer=role==='host'?(occluded?'behind-surface':painted3D?'voxel-3d':'svg-fallback'):'inactive';
+   host.dataset.walk=realPath?(walkingFounder()?'walking':'arrived'):'ridge';
+   if(tracked)host.dataset.surfaceDepth=tracked.depth.toFixed(4);
+   else delete host.dataset.surfaceDepth;
+   hit.hidden=!explorerProfileEnabled(started,mode)||occluded;
+   if(tracked&&painted3D){
+     const torso=size*.044;
+     hit.style.left=(100*(tracked.x+tracked.up[0]*torso)/size).toFixed(2)+'%';
+     hit.style.top=(200*(tracked.y-tracked.up[2]*torso)/size).toFixed(2)+'%';
+   }else hit.style.top=(200*(bodyY-size*(role==='host'?.045:.040))/size).toFixed(2)+'%';
    hit.style.setProperty('--hit-height',role==='host'?(size*.102).toFixed(1)+'px':'46px');
    hit.style.setProperty('--hit-width',role==='host'?(size*.068).toFixed(1)+'px':'46px');
    const stride=walking?.done?0:Math.sin(walkTime*gait*gaitSpeed*Math.PI*2);
@@ -238,7 +279,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  }
  function tick(){
    const now=performance.now();
-   const dt=last?Math.min(.1,Math.max(0,(now-last)/1000)):0;last=now;
+   const elapsed=last?Math.max(0,(now-last)/1000):0, dt=Math.min(.1,elapsed);last=now;
    if(spinning&&!grab&&!document.hidden&&!document.querySelector('dialog[open]')&&!avatarHover&&!Array.from(landmarkPins.values()).some(pin=>!pin.hidden&&pin.matches(':hover'))&&!by('journey-places').open&&![by('avatar-hit'),by('journey-enter'),...landmarkPins.values()].includes(document.activeElement)&&now>=resumeAt){
      const ramp=resumeAt?Math.min(1,(now-resumeAt)/480):1;
      const eased=ramp*ramp*(3-2*ramp);
@@ -248,11 +289,15 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
      walkSession.elapsed+=dt;
      if(arrivalFrame(walkSession.elapsed,walkSession.speed,walkSession.arrival).complete)finishWalk();
    }
+   if(walkingFounder()&&!grab&&!document.hidden&&!document.querySelector('dialog[open]')){
+     founderWalk.elapsed=Math.min(founderWalk.plan.duration,founderWalk.elapsed+Math.min(.24,elapsed));
+     if(!walkingFounder())by('spoken').textContent='Explorer has arrived.';
+   }
    if(mode!=='seed'&&!walkSession)show(norm(Math.floor(turn/unit)));
    if(!document.hidden)draw();
-   if(spinning||grab||(walkSession&&!walkSession.done))frame=setTimeout(tick,33);else frame=0;
+   if(spinning||grab||walkingFounder()||(walkSession&&!walkSession.done))frame=setTimeout(tick,33);else frame=0;
  }
- function restart(){if(!frame&&(spinning||grab||(walkSession&&!walkSession.done))){last=0;frame=setTimeout(tick,33);}}
+ function restart(){if(!frame&&(spinning||grab||walkingFounder()||(walkSession&&!walkSession.done))){last=0;frame=setTimeout(tick,33);}}
  function pause(){spinning=false;}
  const gesture=by('gesture-line');
  let seen=false;
@@ -277,10 +322,28 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    phase+=direction*.33;
    show(norm(Math.floor(turn/unit)),true);draw();
  }
+ function selectSurface(x,y){
+   if(mode!=='seed'||!started||!particleAvatar||!founderGround||!size)return false;
+   const globe=planetFrame(size,turn,tilt);
+   const target=pickSurface(globe,x,y);
+   if(!target)return false;
+   const plan=planSurfaceWalk(founderGround.point,target,founderGround.forward);
+   if(!plan)return true; // Tapping the current position should not spin the scene.
+   pause();founderWalk={plan,elapsed:motion.matches?plan.duration:0};
+   by('spoken').textContent=motion.matches?'Explorer has arrived.':'Explorer is walking to the selected spot.';
+   draw();restart();return true;
+ }
  document.addEventListener("visibilitychange",()=>{last=0;});
- motion.addEventListener('change',()=>{if(motion.matches){pause();if(walkSession){walkSession.elapsed=Infinity;finishWalk();}draw();}});
+ motion.addEventListener('change',()=>{if(motion.matches){pause();if(walkSession){walkSession.elapsed=Infinity;finishWalk();}if(founderWalk)founderWalk.elapsed=founderWalk.plan.duration;draw();}});
  canvas.addEventListener('keydown',e=>{
    if(!started)return;
+   const moveKey={w:[0,-1],s:[0,1],a:[-1,0],d:[1,0]}[e.key.toLowerCase()];
+   if(mode==='seed'&&moveKey&&founderGround&&particleAvatar&&!e.metaKey&&!e.ctrlKey&&!e.altKey){
+     const globe=planetFrame(size,turn,tilt),spot=projectSurfacePose(globe,founderGround);
+     const dx=moveKey[0]*size*.055,dy=moveKey[1]*size*.045;
+     if(selectSurface(spot.x+dx,spot.y+dy))e.preventDefault();
+     return;
+   }
    if(walkSession&&(e.code==='Space'||['Enter','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)))endWalk(false);
    if((e.code==='Space'||e.key==='Enter')&&!e.repeat){e.preventDefault();hideGesture();toggleMotion();return;}
    if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();step(e.key==='ArrowLeft'?-1:1);}
@@ -303,7 +366,13 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    if(!grab||e.pointerId!==grab.id)return;
    const moved=grab.moved;grab=null;
    if(moved){resumeAt=performance.now()+1200;show(norm(Math.floor(turn/unit)),true);draw();}
-   else if(e.type==="pointerup"){toggleMotion();}
+   else if(e.type==="pointerup"){
+     const rect=canvas.getBoundingClientRect();
+     if(selectSurface(e.clientX-rect.left,e.clientY-rect.top)){
+       lastGroundTap={x:e.clientX,y:e.clientY,time:performance.now()};
+       e.preventDefault();
+     }else toggleMotion();
+   }
    restart();
  }
  canvas.addEventListener('pointerup',release);
@@ -375,7 +444,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    pause();turn=(i+.1)*unit;show(i,true);draw();
  }
  function render(m,w=null,publicRecord=null){
-  walkSession=null;
+  walkSession=null;founderWalk=null;founderGround=null;founderBackdrop=null;lastGroundTap=null;
   if(reviewOnPlanet&&m!=='own'){
     reviewOnPlanet=false;by('creative-walk-preview').hidden=true;clearCreative();
   }
@@ -753,7 +822,9 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  function syncExplorerAccess(){
    by('avatar-hit').hidden=!explorerProfileEnabled(started,mode);
    if(by('avatar-hit').hidden)avatarHover=false;
-   by('hint').textContent='Drag the planet to explore. '+'Tap the explorer to open their profile. '+'Tap the planet or press Space to pause or resume. Arrow keys also work.';
+   by('hint').textContent=mode==='seed'
+     ?'Drag to rotate the planet. Tap a point on the surface to walk there, or use W, A, S, D. Tap the explorer to open their profile. Space pauses or resumes rotation.'
+     :'Drag the planet to explore. Tap the explorer to open their profile. Tap the planet or press Space to pause or resume. Arrow keys also work.';
  }
  const mine=by('my-profile'),editor=by('profile-editor'),editForm=by('profile-edit-form');
  const restore=by('profile-backup-dialog'),restoreForm=by('profile-backup-form');
@@ -805,7 +876,13 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
   by('profile-visit').onclick=()=>{close(profile);by('world-name').focus({preventScroll:true});};
   open(profile);by('profile-name').focus({preventScroll:true});
  }
- by('avatar-hit').onclick=showProfile;
+ by('avatar-hit').onclick=e=>{
+  // A reduced-motion walk can put the button under the finger before the
+  // browser dispatches the tap's synthetic click. Never open the card for that tap.
+  if(e.detail&&lastGroundTap&&performance.now()-lastGroundTap.time<380&&
+     Math.hypot(e.clientX-lastGroundTap.x,e.clientY-lastGroundTap.y)<12)return;
+  showProfile();
+ };
  function drawMine(message=''){
    paintIdentity(mine,owned,owned?.avatar);
    by('my-profile-title').textContent=owned?.avatar.name??'Make this world yours';

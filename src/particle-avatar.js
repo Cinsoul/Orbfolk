@@ -62,6 +62,8 @@ function prepare(canvas,sections){
   attribute vec3 position, normal, color;
   uniform vec4 primary, secondary;
   uniform vec2 yaw;
+  uniform mat3 basis;
+  uniform float onSurface;
   uniform float leg;
   varying vec3 lit;
   vec3 aroundX(vec3 q,float a){
@@ -75,13 +77,17 @@ function prepare(canvas,sections){
   }
   void main(){
    float blend=leg*(1.-smoothstep(.39,.54,position.z));
-   vec3 p=rotateZ(mix(pose(position,primary),pose(position,secondary),blend));
-   vec3 n=normalize(rotateZ(mix(aroundX(normal,primary.x),aroundX(normal,secondary.x),blend)));
+   vec3 local=mix(pose(position,primary),pose(position,secondary),blend);
+   vec3 localNormal=mix(aroundX(normal,primary.x),aroundX(normal,secondary.x),blend);
+   vec3 p=mix(rotateZ(local),basis*local,onSurface);
+   vec3 n=normalize(mix(rotateZ(localNormal),basis*localNormal,onSurface));
    float top=max(0.,dot(n,vec3(-.36,-.51,.78)));
    float rim=max(0.,dot(n,vec3(.32,.86,.4)));
    vec3 lin=color*(.53+top*.60+rim*.31);
    lit=pow(clamp(lin,vec3(0.),vec3(1.)),vec3(.47));
-   gl_Position=vec4(p.x*.625,(p.z*.995+p.y*.10-${CENTER.toFixed(2)})*.625,(p.y*.995-p.z*.10)*.36,1.);
+   float vertical=mix(p.z*.995+p.y*.10,p.z,onSurface);
+   float depth=mix(p.y*.995-p.z*.10,p.y,onSurface);
+   gl_Position=vec4(p.x*.625,(vertical-${CENTER.toFixed(2)})*.625,depth*.36,1.);
   }`);
  const frag=compile(gl,gl.FRAGMENT_SHADER,`
   precision mediump float;
@@ -93,7 +99,7 @@ function prepare(canvas,sections){
  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program)||'Particle shader link failed');
  gl.useProgram(program);
  const pos=gl.getAttribLocation(program,'position'),normal=gl.getAttribLocation(program,'normal'),color=gl.getAttribLocation(program,'color');
- const u=Object.fromEntries(['primary','secondary','yaw','leg'].map(n=>[n,gl.getUniformLocation(program,n)]));
+ const u=Object.fromEntries(['primary','secondary','yaw','leg','basis','onSurface'].map(n=>[n,gl.getUniformLocation(program,n)]));
  [pos,normal,color].forEach(a=>gl.enableVertexAttribArray(a));
  gl.enable(gl.DEPTH_TEST);
  gl.enable(gl.CULL_FACE);gl.frontFace(gl.CCW);
@@ -106,17 +112,19 @@ function prepare(canvas,sections){
  });
  const neutral=[0,0,0,0];
  let last=null;
- return (ctx,{x,y,heading,stepA,stepB,swing=0,staticPose=false,metric=1})=>{
+ const identity=[1,0,0,0,1,0,0,0,1];
+ return (ctx,{x,y,heading,stepA,stepB,swing=0,staticPose=false,metric=1,basis=null})=>{
   if(gl.isContextLost())return false;
   const angle=particleYaw(heading,staticPose);
   const a=staticPose?particleLeg(0,0):particleLeg(...stepA), b=staticPose?particleLeg(0,0):particleLeg(...stepB);
   const arm=staticPose?0:swing;
   const pose=[neutral,[arm,1.18,0,0],[-arm,1.18,0,0],a.thigh,b.thigh,a.shoe,b.shoe];
-  const state=[angle,arm,stepA[0],stepA[1],stepB[0],stepB[1],staticPose];
+  const state=[angle,arm,stepA[0],stepA[1],stepB[0],stepB[1],staticPose,Boolean(basis),...(basis??identity)];
   if(!last||state.some((v,i)=>v!==last[i])){
    last=state;
    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
    gl.uniform2f(u.yaw,Math.cos(angle),Math.sin(angle));
+   gl.uniform1f(u.onSurface,Number(Boolean(basis)));gl.uniformMatrix3fv(u.basis,false,basis??identity);
    for(let p=0;p<parts.length;p++){
     const {points,indices,count}=parts[p],leg=p===3||p===4;
     gl.bindBuffer(gl.ARRAY_BUFFER,points);
