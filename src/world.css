@@ -312,3 +312,15 @@ body[data-entry="intro"] .planet{margin:0;width:100%;max-width:none}
  .intro-action h1{font-size:clamp(48px,7.5vw,98px)}
 }
 #host-artwork{image-rendering:pixelated}
+
+/* The header and its text never share the stage's clipped drawing region. */
+body[data-entry="intro"] .scene{isolation:isolate}
+body[data-entry="intro"] .intro-action{flex:none;margin-bottom:clamp(40px,6.4svh,72px)}
+body[data-entry="intro"] .orbital{flex:none}
+body[data-entry="active"] .world-heading{margin-bottom:clamp(18px,3.2svh,38px)}
+@media(max-width:690px){
+ body[data-entry="intro"] .intro-action{margin-bottom:clamp(50px,9svh,92px)}
+}
+@media(max-height:690px) and (min-width:691px){
+ body[data-entry="intro"] .intro-action{margin-bottom:32px}
+}

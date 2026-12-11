@@ -1,3 +1,5 @@
+// Leave 54 units above the ridge on the 500-unit character viewBox.
+export const WELCOME_RIDGE_HEADROOM=54;
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
 const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
 
@@ -9,7 +11,7 @@ export function makeSurface(count,seed=0) {
 }
 
 export function planetFrame(size, turn, tilt, intro=false) {
- const c=size/2, r=size*(intro?.416:.398), a=turn, b=tilt;
+ const c=size/2, r=size*(intro?(.5-WELCOME_RIDGE_HEADROOM/500):.398), a=turn, b=tilt;
  const cs=Math.cos(a), ss=Math.sin(a), ct=Math.cos(b), st=Math.sin(b);
  return {
    c, r,

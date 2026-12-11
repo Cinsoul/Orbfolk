@@ -20,3 +20,14 @@ test('walking alternates planted and lifted feet, with opposed arm motion',()=>{
  const still=surfaceStride(.45,x,500,{staticPose:true});
  assert.deepEqual([still.arm,still.front.lift,still.back.lift],[0,0,0]);
 });
+
+test('the welcome ridge leaves space for the full character above the surface at each width',async()=>{
+ const {planetFrame,WELCOME_RIDGE_HEADROOM}=await import('../src/particle-surface.js');
+ for(const width of [320,375,760,1000]){
+  const g=planetFrame(width,1.4,.376,true);
+  // Hat apex is 42 SVG units above the feet; no orientation can reduce the center clearance.
+  assert.ok(g.ridgeY(g.c)*500/width-(42+.4)>=11);
+  assert.ok(Math.abs(g.ridgeY(g.c)*500/width-WELCOME_RIDGE_HEADROOM)<1e-9);
+  for(const fraction of [-.42,-.21,.21,.42])assert.ok(g.ridgeY(g.c+fraction*g.r)>=g.ridgeY(g.c));
+ }
+});
