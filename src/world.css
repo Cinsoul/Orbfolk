@@ -122,3 +122,15 @@ dialog .checkline input{width:17px;height:17px;min-height:17px;flex:none;accent-
 #campus-canvas{width:100%;height:340px;display:block;touch-action:pan-y;cursor:grab}.campus-scene>p{margin:0;padding:0 9px 7px}
 .campus-copy{min-width:0}.campus-logo{display:block;width:104px;height:58px;padding:6px;object-fit:contain;background:#f3eee6;margin-bottom:14px}.campus-copy p{font-size:13px;color:#c8c0b5;line-height:1.55}.campus-sources a{text-underline-offset:4px}
 @media(max-width:640px){.campus-content{grid-template-columns:1fr;gap:13px}.campus-dialog{padding:11px 13px}#campus-canvas{height:255px}}
+
+/* Chapter guide stays still as the planet moves. One destination, not a ticker. */
+.orbit-banner{width:min(410px,100%);min-height:118px;transform:none;border:1px solid #2c2a27;border-radius:12px;background:#0c0c0c;padding:9px 13px 7px}
+.orbit-banner .orbit-title{font-size:clamp(18px,2.4vw,24px);margin:3px 0}
+.orbit-banner .orbit-copy{margin-block:3px;font-size:13px}
+.journey-enter{min-height:32px;font-size:12px;padding-block:3px}
+.journey-places{position:relative}
+.journey-places summary{cursor:pointer;padding:12px 8px;font-size:13px}
+.journey-places>div{position:absolute;z-index:5;left:50%;transform:translateX(-50%);display:grid;min-width:120px;padding:5px;background:#171614;border:1px solid #44403b;border-radius:8px}
+.directory-orb{float:right;display:block;width:44px;height:44px;margin:0 0 8px 10px;border-radius:50%;border:1px solid var(--world-tone);background:repeating-linear-gradient(-28deg,transparent 0 6px,var(--world-tone) 7px,transparent 8px),radial-gradient(circle at 34% 25%,#474747,#0e0e0e 72%);opacity:.8}
+.directory-orb[data-flow="attract"]{background:repeating-radial-gradient(circle at 47% 45%,transparent 0 5px,var(--world-tone) 6px,transparent 7px)}
+.directory-orb[data-flow="drift"]{border-style:dashed;background:radial-gradient(ellipse at 36% 30%,var(--world-tone),transparent 60%)}

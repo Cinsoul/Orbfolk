@@ -35,7 +35,7 @@ export function terrainFoundation(anchor,size,ridge){
   contact,overlap:Math.max(.7,size*.0018)};
 }
 
-export function drawCampusOnTerrain(ctx,foundation){
+export function drawCampusOnTerrain(ctx,foundation,id="bayes"){
  const {width,originX,deckY,deck,contact,overlap}=foundation;
  const unit=width/88;
  const pos=(u,dy)=>{
@@ -54,6 +54,23 @@ export function drawCampusOnTerrain(ctx,foundation){
  poly([...deck,...contact.slice().reverse().map(([x,y])=>[x,y+overlap])],'#544639');
  ctx.beginPath();contact.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.lineWidth=Math.max(.8,unit);ctx.strokeStyle='#a89477';ctx.stroke();
  poly(wall([[-43,0],[26,0],[44,-9],[-25,-9]]),'#7e6851');
+ if(id==='essec'){
+   poly(wall([[-37,0],[31,0],[31,-29],[-37,-29]]),'#c7c4ba','#948f82');
+   poly(wall([[31,0],[42,-6],[42,-35],[31,-29]]),'#7b817d');
+   poly(wall([[-37,-29],[31,-29],[42,-35],[-26,-35]]),'#e5e0d4');
+   poly(wall([[-35,-23],[29,-23],[29,-16],[-35,-16]]),'#44535b');
+   poly(wall([[-35,-12],[29,-12],[29,0],[-35,0]]),'#344c53');
+   for(let u=-33;u<30;u+=9)poly(wall([[u,-23],[u+1.2,-23],[u+1.2,0],[u,0]]),'#938e80');
+   poly(wall([[-39,-16],[32,-16],[32,-12],[-39,-12]]),'#f0e9da');
+ }else if(id==='arthera'){
+   poly(wall([[-32,0],[29,0],[29,-24],[-32,-24]]),'#363c42','#171e24');
+   poly(wall([[29,0],[42,-8],[42,-32],[29,-24]]),'#21262b');
+   poly(wall([[-32,-24],[29,-24],[42,-32],[-19,-32]]),'#747779');
+   poly(wall([[-27,-19],[24,-19],[24,-3],[-27,-3]]),'#8f6943');
+   poly(wall([[-23,-15],[20,-15],[20,-5],[-23,-5]]),'#e4b579');
+   for(const u of [-25,-10,5,21])poly(wall([[u,-19],[u+2,-19],[u+2,0],[u,0]]),'#272a2c');
+   poly(wall([[-2,-5],[13,-5],[13,-8],[-2,-8]]),'#785839');
+ }else{
  // Drysdale's long brick and concrete front; the ground-storey glazing is a separate strip.
  poly(wall([[-34,0],[23,0],[23,-32],[-34,-32]]),'#8e6049','#5d4335');
  poly(wall([[23,0],[39,-8],[39,-40],[23,-32]]),'#624939','#4d3d32');
@@ -63,6 +80,7 @@ export function drawCampusOnTerrain(ctx,foundation){
  for(let i=0;i<5;i++){
    const x=-28+i*9;
    poly(wall([[x,-15],[x+1.5,-15],[x+1.5,-4],[x,-4]]),'#d3b790');
+ }
  }
  ctx.restore();
  return {left:originX,top:deckY-width*.25};

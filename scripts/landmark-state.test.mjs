@@ -1,3 +1,4 @@
+import {CHAPTER_LANDMARKS,LANDMARKS,routeStop} from '../src/landmark-route.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {campusAnchor, rememberSurface, returnToSurface, terrainFoundation, drawCampusOnTerrain} from '../src/landmark-state.js';
@@ -37,7 +38,7 @@ test('the level deck stays above the entire footprint on either side of the plan
 });
 
 test('painted walls stay square and only the retaining skirt touches the curved ridge',()=>{
- for(const width of [320,500,760]){
+ for(const id of Object.keys(LANDMARKS)) for(const width of [320,500,760]){
   const ridge=x=>width*.25-.6*x+.003*(x-width*.278)**2;
   const f=terrainFoundation(campusAnchor(0,width,ridge),width,ridge);
   const fills=[];
@@ -46,7 +47,7 @@ test('painted walls stay square and only the retaining skirt touches the curved 
    beginPath(){path=[];},moveTo(...p){path.push(p);},lineTo(...p){path.push(p);},
    closePath(){},fill(){fills.push(path);},stroke(){},save(){},restore(){},
   };
-  drawCampusOnTerrain(ctx,f);
+  drawCampusOnTerrain(ctx,f,id);
   const [skirt,,front,side,roof]=fills;
   assert.deepEqual(skirt.slice(2).reverse(),f.contact.map(([x,y])=>[x,y+f.overlap]));
   assert.equal(front[0][1],f.deckY);
@@ -57,4 +58,24 @@ test('painted walls stay square and only the retaining skirt touches the curved 
   assert.equal(side[1][0],side[2][0]); // plumb rear edge
   assert.equal(roof[2][1],roof[3][1]); // preserve depth without tilted facade
  }
+});
+
+test('one founder chapter controls both the guide and the physical stop',()=>{
+ const unit=Math.PI/2;
+ assert.deepEqual(CHAPTER_LANDMARKS,['bayes','essec',null,'arthera']);
+ for(let index=-4;index<8;index++){
+   const id=CHAPTER_LANDMARKS[(index+4)%4];
+   const stop=routeStop('seed',(index+.18)*unit,unit);
+   assert.equal(stop?.id??null,id);
+   if(id)assert.ok(Math.abs(stop.offset)<=.5);
+ }
+});
+
+test('founder buildings never appear in owned, imported or reviewed worlds',()=>{
+ for(const mode of ['own','visitor','community'])for(let stage=0;stage<4;stage++)
+  assert.equal(routeStop(mode,stage+.5,1),null);
+ assert.equal(routeStop('seed',NaN,1),null);
+ assert.equal(routeStop('seed',0,0),null);
+ assert.equal(LANDMARKS.essec.inside,null);
+ assert.equal(LANDMARKS.arthera.inside,'Workshop');
 });

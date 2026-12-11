@@ -1,4 +1,5 @@
 import {campusAnchor,rememberSurface,returnToSurface,terrainFoundation,drawCampusOnTerrain} from './landmark-state.js';
+import {LANDMARKS,CHAPTER_LANDMARKS,routeStop} from './landmark-route.js';
 import {bayesViewer} from './bayes-viewer.js';
 import {ZONES,CAPACITY,surfaceItems,pageItems,appearance,visitSnapshot,publicCharacter} from './world-zones.js';
 import WorldData from './world-data.js';
@@ -6,7 +7,6 @@ import community from './community.mjs';
 import {checkCharacter} from './registry.mjs';
 (() => {
  const canvas=document.getElementById('sphere'), canvasCtx=canvas.getContext('2d');
- const orbital=canvas.closest('.orbital');
  const viewport=canvas.closest('.planet');
  viewport.addEventListener('scroll',()=>{ if(viewport.scrollTop)viewport.scrollTop=0; });
  if(!canvasCtx)return;
@@ -34,6 +34,10 @@ import {checkCharacter} from './registry.mjs';
      displayed=index;
      if(active){ zonePage=0; drawDistrict(index); }
      by('tag').textContent=f.tag;by('headline').textContent=f.title;by('copy').textContent=f.copy;
+     const id=mode==='seed'?CHAPTER_LANDMARKS[index]:null;
+     by('journey-enter').hidden=!id;
+     if(id){by('journey-enter').dataset.landmark=id;by('journey-enter').textContent='Enter '+LANDMARKS[id].label;}
+     else delete by('journey-enter').dataset.landmark;
      by('face').classList.remove('change'); void by('face').offsetWidth;
      if(!motion.matches)by('face').classList.add('change');
    }
@@ -49,9 +53,6 @@ import {checkCharacter} from './registry.mjs';
    const angle=q=>.45*Math.sin(q*.52-.46);
    const onRidge=q=>c+r*.94*Math.sin(angle(q));
    const arc=angle(phase), walkerX=onRidge(phase);
-   // Subtle, bounded tracking from the same projected walker position used below.
-   const drift=motion.matches?0:Math.max(-12,Math.min(12,(walkerX-c)*.11));
-   orbital.style.setProperty('--drift',drift.toFixed(2)+'px');
    const facing=Math.cos(phase*.52-.46)<0?-1:1;
    const hit=by('avatar-hit');
    hit.style.left=(100*walkerX/size).toFixed(2)+'%';
@@ -160,11 +161,17 @@ import {checkCharacter} from './registry.mjs';
        else{ctx.arc(x,y,q*.70,0,TAU);ctx.stroke();ctx.beginPath();ctx.arc(x,y,Math.max(1.3,q*.26),0,TAU);ctx.fill();}
      }
    }
-   const campus=mode==='seed'?campusAnchor(turn,size,ridgeY):null;
+   const stop=routeStop(mode,turn,unit);
+   const campus=stop?campusAnchor(stop.offset,size,ridgeY):null;
    const foundation=campus?terrainFoundation(campus,size,ridgeY):null;
    campusPin.hidden=!foundation;
    if(foundation){
-     const hit=drawCampusOnTerrain(ctx,foundation);
+     if(campusPin.dataset.landmark!==stop.id){
+       campusPin.dataset.landmark=stop.id;
+       campusPin.querySelector('span').textContent=LANDMARKS[stop.id].label;
+       campusPin.setAttribute('aria-label','Enter '+LANDMARKS[stop.id].title);
+     }
+     const hit=drawCampusOnTerrain(ctx,foundation,stop.id);
      campusPin.style.left=(100*hit.left/size).toFixed(2)+'%';
      campusPin.style.top=(200*hit.top/size).toFixed(2)+'%';
    }
@@ -196,7 +203,7 @@ import {checkCharacter} from './registry.mjs';
  function tick(){
    const now=performance.now();
    const dt=last?Math.min(.1,Math.max(0,(now-last)/1000)):0;last=now;
-   if(spinning&&!grab&&!document.hidden&&!document.querySelector('dialog[open]')&&!avatarHover&&!campusHover&&![by('avatar-hit'),campusPin].includes(document.activeElement)&&now>=resumeAt){
+   if(spinning&&!grab&&!document.hidden&&!document.querySelector('dialog[open]')&&!avatarHover&&!campusHover&&!by('journey-places').open&&![by('avatar-hit'),campusPin,by('journey-enter')].includes(document.activeElement)&&now>=resumeAt){
      const ramp=resumeAt?Math.min(1,(now-resumeAt)/480):1;
      const eased=ramp*ramp*(3-2*ramp);
      turn+=dt*unit/7.5*eased;phase+=dt*.68*eased;
@@ -325,7 +332,7 @@ import {checkCharacter} from './registry.mjs';
   by('world-name').textContent=active?active.name:'A world out of particles.';
   by('world-mode').textContent=m==='seed'?'THE FIRST WORLD · BY XINDI':m==='community'?'COMMUNITY WORLD · REVIEWED PROFILE':m==='own'?(disk?'LOCAL STUDIO · SAVED ON THIS DEVICE':'LOCAL STUDIO · NOT SAVED'):'VISITOR COPY · OFFLINE';
   by('studio-open').textContent=owned?(mode==='own'?'Edit my world':'Open my world'):'Create a world';
-  by('bayes-list').hidden=m!=='seed';by('seed-return').hidden=m==='seed';by('share-character').hidden=m!=='own';by('export-visit').hidden=m!=='own';by('review-open').hidden=m!=='own';by('leave-mark').hidden=m!=='visitor';by('local-obs').hidden=!active;
+  by('journey-places').hidden=m!=='seed';by('journey-places').open=false;by('seed-return').hidden=m==='seed';by('share-character').hidden=m!=='own';by('export-visit').hidden=m!=='own';by('review-open').hidden=m!=='own';by('leave-mark').hidden=m!=='visitor';by('local-obs').hidden=!active;
   surface=[];zonePage=0;by('add-object').hidden=m!=='own';
   by('avatar-hit').setAttribute('aria-label','Open '+(active?.avatar.name??'Xindi Wang')+'’s profile');
   const palette={sand:['#fff0ca','#f1cf9d','#a780b9'],moss:['#efebd4','#9de1ac','#497c65'],lilac:['#fff0e8','#c9bdff','#7957ad']};
@@ -503,36 +510,52 @@ import {checkCharacter} from './registry.mjs';
   name.textContent=c.name;note.className='soft';note.textContent=c.bio||'No bio shared.';
   visit.type='button';visit.className='secondary';visit.textContent='Visit '+c.name;
   visit.onclick=()=>{render('community',{id:'published-'+c.id,name:c.world.name,theme:c.world.palette,rule:c.world.rule,avatar:{name:c.name,bio:c.bio,outfit:c.outfit,appearance:c.appearance,links:c.links},marks:[]});notice('Visiting a reviewed community profile.');by('world-name').focus();};
-  entry.append(label,name,note,visit);by('community-list').append(entry);
+  const planet=document.createElement('span');planet.className='directory-orb';planet.setAttribute('aria-hidden','true');
+  planet.dataset.flow=c.world.rule;planet.style.setProperty('--world-tone','rgb('+D.themes[c.world.palette].join(',')+')');
+  entry.append(planet,label,name,note,visit);by('community-list').append(entry);
  }
  by('community-empty').hidden=community.length>0;
  if(owned)by('studio-open').textContent='Open my world';
 
- const campusPin=by('bayes-hit'),campusRoom=by('bayes-room'),campusList=by('bayes-list');
- let campusHover=false,surfaceMemory=null,campusOpener=null,viewer=null;
+ const campusPin=by('landmark-hit'),campusRoom=by('landmark-room'),places=by('journey-places');
+ let campusHover=false,surfaceMemory=null,campusOpener=null,viewer=null,landmarkId=null;
  campusPin.addEventListener('pointerenter',()=>{campusHover=true;});
  campusPin.addEventListener('pointerleave',()=>{campusHover=false;});
  function setCampus(view){
    for(const b of campusRoom.querySelectorAll('[data-campus-view]'))b.setAttribute('aria-pressed',String(b.dataset.campusView===view));
-   by('campus-canvas').setAttribute('aria-label','Drysdale Building '+(view==='study'?'study space':'exterior')+' illustration');
-   viewer.show(view);
+   by('campus-canvas').setAttribute('aria-label',LANDMARKS[landmarkId].title+' · '+(view==='study'?LANDMARKS[landmarkId].inside:'Exterior')+' illustration');
+   viewer.show(view,landmarkId);
  }
  for(const b of campusRoom.querySelectorAll('[data-campus-view]'))b.onclick=()=>setCampus(b.dataset.campusView);
  function enterCampus(e){
    if(mode!=='seed'||campusRoom.open)return;
+   landmarkId=e.currentTarget.dataset.landmark;
+   const item=LANDMARKS[landmarkId];
+   if(!item)return;
    campusOpener=e.currentTarget;surfaceMemory=rememberSurface({turn,tilt,phase,spinning,resumeAt});
+   by('campus-meta').textContent=item.meta;by('campus-title').textContent=item.title;
+   by('campus-role').textContent=item.role;by('campus-description').textContent=item.description;
+   by('campus-mark').src='./assets/'+item.mark;by('campus-mark').alt=item.markAlt;
+   by('campus-inside').hidden=!item.inside;
+   by('campus-inside').textContent=item.inside||'Interior';
+   const sources=by('campus-sources');sources.replaceChildren();
+   for(const [label,url] of item.links){
+     if(sources.childNodes.length)sources.append(' · ');
+     const link=document.createElement('a');link.textContent=label;link.href=url;sources.append(link);
+   }
    campusRoom.showModal();
    if(!viewer)viewer=bayesViewer(by('campus-canvas'));
-   setCampus('study');by('campus-close').focus();
+   setCampus(item.inside?'study':'exterior');by('campus-close').focus();
  }
- campusPin.onclick=enterCampus;campusList.onclick=enterCampus;
+ campusPin.onclick=enterCampus;by('journey-enter').onclick=enterCampus;
+ for(const b of places.querySelectorAll('[data-landmark]'))b.onclick=enterCampus;
  by('campus-close').onclick=()=>campusRoom.close();
  campusRoom.addEventListener('close',()=>{
    if(!surfaceMemory)return;
    ({turn,tilt,phase,spinning,resumeAt}=returnToSurface(surfaceMemory,performance.now()));
    grab=null;last=0;surfaceMemory=null;
    show(norm(Math.floor(turn/unit)));draw();restart();
-   const target=campusOpener?.hidden?campusList:campusOpener;target?.focus({preventScroll:true});
+   const target=campusOpener?.hidden?places.querySelector('summary'):campusOpener;target?.focus({preventScroll:true});
    campusOpener=null;
  });
  let avatarHover=false;
