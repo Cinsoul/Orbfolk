@@ -119,3 +119,58 @@ export function hostPose(time,xAt,ridgeY,size,heading,{still=false,effort=1,pace
  const swing=weight?clamp((rear.travel-near.travel)*2.5,-16,16)*weight:0;
  return {legs,swing,bob:hipY-53.7,shift,lean};
 }
+
+export const HOST_TURN_HALF_ANGLE=.19;
+const lerp=(a,b,t)=>a+(b-a)*t;
+
+export function turnHeadMix(yaw){
+ const side=smooth((Math.abs(yaw)-.12)/.67);
+ return {front:1-side,side,flip:yaw<0};
+}
+
+// Coordinate the turnaround in the *incoming* frame, not in the walking
+// sprite's instantly mirrored frame. The planted ankle has a world coordinate.
+export function hostTurn(time,angle,angularSpeed,xAt,ridgeY,size){
+ const center=Math.PI/2+Math.round((angle-Math.PI/2)/Math.PI)*Math.PI;
+ const delta=angle-center;
+ if(Math.abs(delta)>=HOST_TURN_HALF_ANGLE)return null;
+ const t=(delta/HOST_TURN_HALF_ANGLE+1)*.5;
+ const facing=Math.sin(center)>0?1:-1;
+ const weight=smooth(t/.19)*smooth((1-t)/.18);
+ const bodyX=xAt(time),bodyY=ridgeY(bodyX),metric=500/size/.6;
+ const turnX=xAt(time-delta/angularSpeed);
+ const liftT=clamp((t-.27)/.44,0,1);
+ const lift=smooth(liftT*2)*smooth((1-liftT)*2)*2.25;
+ const step=smooth(liftT);
+ const settle=smooth((t-.71)/.12);
+ const shoulderYaw=1-2*smooth((t-.23)/.48);
+ const hipYaw=1-2*smooth((t-.34)/.43);
+ const headYaw=1-2*smooth((t-.19)/.46);
+ const naturalHeading=hostHeading(angle);
+ const natural=hostPose(time,xAt,ridgeY,size,naturalHeading);
+ const same=naturalHeading.facing===facing;
+ const mirror=x=>same?x:56-x;
+ const turningShift=lerp(1.3,-1.7,settle);
+ const shift=lerp(natural.shift*(same?1:-1),turningShift,weight);
+ const lean=lerp(natural.lean*(same?1:-1),lerp(1.2,-1.8,smooth((t-.30)/.45)),weight);
+ const legs=['back','front'].map((id,i)=>{
+   const old=natural.legs[same?i:1-i];
+   const spot=(i?4.8:lerp(-3.4,-7.2,step));
+   const wx=turnX+spot*facing/metric;
+   const ankle={
+     x:lerp(mirror(old.ankle.x),28+(wx-bodyX)*metric*facing,weight),
+     y:lerp(old.ankle.y,75+(ridgeY(wx)-bodyY)*metric-(i?0:lift),weight)
+   };
+   const hipX=lerp(mirror(old.hip.x),28+shift+(i?1:-1)*(4.8-1.3*Math.abs(hipYaw)),weight);
+   return {id,hip:{x:hipX,y:0},ankle,pitch:lerp(old.pitch,i?0:1.2*smooth((t-.66)/.05)*(1-settle),weight)};
+ });
+ const desiredY=lerp(53.7+natural.bob,54.05+.48*Math.sin(Math.PI*step),weight);
+ const reach=22.45;
+ const hipY=Math.max(desiredY,...legs.map(l=>l.ankle.y-Math.sqrt(Math.max(0,reach*reach-(l.ankle.x-l.hip.x)**2))));
+ for(const l of legs)l.hip.y=hipY;
+ return {t,facing,legs,shift,bob:hipY-53.7,lean,
+   headYaw:lerp(naturalHeading.view==='front'?0:same?1:-1,headYaw,weight),
+   feetYaw:lerp(naturalHeading.side*(same?1:-1),hipYaw,weight),
+   shoulderYaw:lerp(same?1:-1,shoulderYaw,weight),
+   swing:lerp(natural.swing,lerp(4,-4,smooth((t-.31)/.43)),weight)};
+}

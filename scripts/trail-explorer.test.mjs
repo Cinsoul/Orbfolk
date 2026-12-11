@@ -144,3 +144,27 @@ test('pelvis follows the supporting step without pulling the ankles off their co
   assert.deepEqual([still.shift,still.lean,still.swing],[0,0,0]);
  }
 });
+
+test('both turn directions keep an outside foot planted until the other steps and takes weight',async()=>{
+ const {hostTurn,hostLeg,HOST_TURN_HALF_ANGLE,turnHeadMix}=await import('../src/walker-motion.js');
+ const pace=.31,ridge=x=>65+(x-250)**2/1700,xAt=t=>250+92*Math.sin(t*pace);
+ for(const center of [Math.PI/2,3*Math.PI/2]){
+  const at=t=>center+(2*t-1)*HOST_TURN_HALF_ANGLE;
+  const pose=t=>hostTurn(at(t)/pace,at(t),pace,xAt,ridge,500);
+  assert.equal(pose(-.01),null);assert.equal(pose(1.01),null);
+  const a=pose(.26),b=pose(.5),c=pose(.73);
+  assert.equal(a.facing,Math.sign(Math.sin(center)));
+  const world=(p,l)=>xAt(at(p.t)/pace)+(l.ankle.x-28)*.6*p.facing;
+  assert.ok(Math.abs(world(a,a.legs[1])-world(b,b.legs[1]))<1e-8);
+  assert.ok(Math.abs(world(b,b.legs[1])-world(c,c.legs[1]))<1e-8);
+  assert.ok(b.legs[0].ankle.y<a.legs[0].ankle.y-1.5);
+  assert.ok((world(a,a.legs[0])-world(c,c.legs[0]))*a.facing>2);
+  assert.ok(pose(.47).headYaw<0 && pose(.47).feetYaw>0);
+  assert.ok(pose(.82).shift<pose(.27).shift);
+  for(let i=1;i<80;i++)for(const l of pose(i/80).legs){
+   const v=hostLeg(l.hip,l.ankle).ankle;assert.ok(Math.hypot(v.x-l.ankle.x,v.y-l.ankle.y)<1e-8);
+  }
+ }
+ assert.deepEqual(turnHeadMix(0),{front:1,side:0,flip:false});
+ assert.deepEqual(turnHeadMix(-1),{front:0,side:1,flip:true});
+});
