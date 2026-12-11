@@ -3,23 +3,23 @@
 <meta http-equiv="Content-Security-Policy" content="connect-src 'none'; object-src 'none'; base-uri 'none'"><meta name="referrer" content="no-referrer"><meta name="description" content="Make a particle world, create an explorer, and share a visit with a friend.">
 <link rel="stylesheet" href="./assets/world.css">
 
-</head><body><a class="skip" href="#content">Skip to content</a><div class="shell">
-<header class="top" id="top"><a class="world-brand" href="#top" aria-label="Particle Worlds home"><svg width="29" height="29" viewBox="0 0 32 32" fill="none" aria-hidden="true"><circle cx="16" cy="16" r="10" stroke="currentColor"/><ellipse cx="16" cy="16" rx="15" ry="5.8" transform="rotate(-25 16 16)" stroke="currentColor"/><circle cx="27.5" cy="10.1" r="2" fill="#f7deaf"/></svg><span>Particle Worlds</span></a><a class="head-community" href="#community">Community</a><button id="header-profile" class="header-profile" type="button" aria-haspopup="dialog" aria-label="Open Xindi Wang’s profile">Profile</button></header>
+</head><body data-entry="intro"><a class="skip" href="#content">Skip to content</a><div class="shell">
+<header class="top" id="top"><a class="world-brand" href="#top" aria-label="Particle Worlds home"><svg width="29" height="29" viewBox="0 0 32 32" fill="none" aria-hidden="true"><circle cx="16" cy="16" r="10" stroke="currentColor"/><ellipse cx="16" cy="16" rx="15" ry="5.8" transform="rotate(-25 16 16)" stroke="currentColor"/><circle cx="27.5" cy="10.1" r="2" fill="#f7deaf"/></svg><span>Particle Worlds</span></a><button id="header-profile" hidden class="header-profile" type="button" aria-haspopup="dialog" aria-label="Open Xindi Wang’s profile">Profile</button></header>
 <main id="content">
 <section class="scene" aria-label="Interactive particle world">
-  <div class="world-heading"><p id="world-mode" class="folio">THE FIRST WORLD · BY XINDI</p><h1 id="world-name" tabindex="-1">A world out of particles.</h1></div>
+  <div class="world-heading" id="world-heading" hidden><p id="world-mode" class="folio">THE FIRST WORLD · BY XINDI</p><h1 id="world-name" tabindex="-1">A world out of particles.</h1></div>
   <div class="orbital">
-    <div class="orbit-banner" id="orbit-banner" aria-label="Current journey chapter">
+    <div class="sr" id="orbit-banner" hidden aria-label="Current journey chapter">
       <div id="face">
         <p class="folio orbit-tag"><span class="orbit-marker" aria-hidden="true"></span><span id="tag">2022 · London</span></p>
         <p id="headline" class="orbit-title">Bayes Business School</p>
         <p id="copy" class="orbit-copy">I started studying Business with Finance.</p>
-        <button class="text-action journey-enter" type="button" id="journey-enter">Enter Bayes</button>
+        <button class="text-action journey-enter" type="button" id="journey-enter" tabindex="-1" aria-hidden="true">Enter Bayes</button>
       </div>
     </div>
 <div class="planet" id="planet">
 <svg class="still" viewBox="0 0 500 500" aria-hidden="true"><defs><radialGradient id="f"><stop stop-color="#151515"/><stop offset=".84" stop-color="#414141"/><stop offset=".91" stop-color="#272727"/><stop offset="1" stop-color="#000"/></radialGradient></defs><circle cx="250" cy="250" r="194" fill="url(#f)"/><g fill="none" stroke="#ffffff" opacity=".5"><ellipse cx="250" cy="250" rx="177" ry="61" transform="rotate(-26 250 250)"/><ellipse cx="250" cy="252" rx="182" ry="82" transform="rotate(-24 250 252)"/><ellipse cx="248" cy="252" rx="179" ry="105" transform="rotate(-33 248 252)"/><ellipse cx="250" cy="250" rx="177" ry="136" transform="rotate(-29 250 250)"/></g></svg>
-<canvas id="sphere" tabindex="0" aria-label="Interactive particle planet with a small walker." aria-describedby="hint" hidden></canvas>
+<canvas id="sphere" tabindex="-1" aria-label="Interactive particle planet with a small walker." aria-describedby="hint" hidden></canvas>
 <svg class="walker-art" viewBox="0 0 500 250" aria-hidden="true">
 <defs><filter id="walker-glow" x="-35%" y="-35%" width="170%" height="170%"><feGaussianBlur stdDeviation="1.8"/></filter></defs>
 <g id="walker-position" transform="translate(218 70) rotate(-9)">
@@ -37,25 +37,31 @@
 <span class="gesture-line" id="gesture-line" aria-hidden="true" hidden>Drag the planet</span>
 </div>
 </div>
-<div class="world-actions" aria-label="World actions">
-    <button class="primary" type="button" id="studio-open">Create a world</button>
-    <a class="secondary explore-action" href="#community">Explore public worlds</a>
-    <button class="text-action" type="button" id="visit-open">Import a visit file</button>
-    <button class="text-action" type="button" id="public-link-open">Share public link</button>
-    <details id="journey-places" class="journey-places"><summary>Places</summary><div><button type="button" class="text-action" data-landmark="bayes">Bayes</button><button type="button" class="text-action" data-landmark="essec">ESSEC</button><button type="button" class="text-action" data-landmark="arthera">Arthera</button></div></details>
-    <button class="text-action" type="button" id="seed-return" hidden>Back to Xindi’s world</button>
-    <button class="text-action" type="button" id="discovery-return" hidden>Back to other worlds</button>
-    <button class="secondary" type="button" id="export-visit" hidden>Share a visit file</button>
-    <button class="text-action" type="button" id="creative-open" hidden>Collaborate by file</button>
-    <button class="secondary" type="button" id="review-open" hidden>Review a landmark</button><button class="text-action" type="button" id="share-character" hidden>Contribute explorer</button>
-    <button class="primary" type="button" id="leave-mark" hidden>Leave a landmark</button>
+<div class="intro-action"><button class="primary" type="button" id="start-explore">Start exploring</button></div>
+<div id="started-content" hidden>
+  <div class="world-actions" aria-label="World actions">
+    <button class="primary" id="studio-open" type="button">My world</button>
+    <button class="secondary" id="community-open" type="button" aria-haspopup="dialog">Community</button>
+    <button class="text-action" id="discovery-return" type="button" hidden>Back to other worlds</button>
+    <details id="world-more" class="world-more"><summary>More</summary><div class="more-panel">
+      <button class="text-action" type="button" id="visit-open">Import a visit file</button>
+      <button class="text-action" type="button" id="public-link-open">Share public link</button>
+      <details id="journey-places" class="journey-places"><summary>Places</summary><div><button type="button" class="text-action" data-landmark="bayes">Bayes</button><button type="button" class="text-action" data-landmark="essec">ESSEC</button><button type="button" class="text-action" data-landmark="arthera">Arthera</button></div></details>
+      <button class="text-action" type="button" id="seed-return" hidden>Back to Xindi’s world</button>
+      <button class="text-action" type="button" id="export-visit" hidden>Share a visit file</button>
+      <button class="text-action" type="button" id="creative-open" hidden>Collaborate by file</button>
+      <button class="text-action" type="button" id="review-open" hidden>Review a landmark</button>
+      <button class="text-action" type="button" id="share-character" hidden>Contribute explorer</button>
+      <button class="text-action" type="button" id="leave-mark" hidden>Leave a landmark</button>
+    </div></details>
   </div>
-  <p class="world-status" role="status" id="world-status">Drag the planet to explore. Tap the explorer to see their profile.</p>
+  <p class="world-status" role="status" id="world-status"></p>
   <section class="route-studio" id="creative-walk-preview" hidden aria-label="Unsaved route proposal">
     <p id="creative-walk-status" role="status">Preview only. Nothing has been saved.</p>
     <button id="creative-walk-back" type="button" class="secondary">Back to proposal</button>
     <button id="creative-walk-discard" type="button" class="text-action">Discard proposal preview</button>
   </section>
+  <details id="world-tools" class="world-tools" hidden><summary id="world-tools-label">World studio</summary>
   <details id="route-studio" class="route-studio" hidden><summary>Design a walking route</summary>
    <p class="soft">Choose an existing building. Preview an approaching walk along your planet’s ridge, then save the route on this device.</p>
    <div class="route-controls">
@@ -75,23 +81,26 @@
     <ul id="landmark-list"></ul>
     <div class="pagination"><button id="prev-objects" type="button" class="text-action">Previous</button><span id="object-page"></span><button id="next-objects" type="button" class="text-action">Next</button></div>
   </section>
-  <p class="prototype">Create on this device. Browse public worlds or import a file a friend sent you.</p>
-  </section>
-<section id="community" class="community" aria-labelledby="community-title">
-  <div class="community-head"><div><p class="folio">The community</p><h2 id="community-title">Other worlds.</h2></div>
-  <a id="contribute-guide" class="read-link" href="https://github.com/Cinsoul/particle-worlds/blob/main/CONTRIBUTING.md">How to contribute ↗</a></div>
+  </details>
+</div>
+</section>
+<dialog id="community" class="community-dialog" aria-labelledby="community-title">
+  <div class="dialog-head"><p class="folio">THE COMMUNITY</p><button id="community-close" class="text-action" data-close="community" type="button">Close</button></div>
+  <h2 id="community-title" tabindex="-1">Other worlds</h2>
+  <div id="community-first" hidden><p class="soft">No other public worlds yet. Yours could be the first to join.</p><button class="primary" id="community-create" type="button">My world</button></div>
   <p id="discovery-notice" class="soft" role="status" hidden>This public world is not available. You can explore the worlds listed here.</p>
-  <div class="discovery-controls">
+  <div class="discovery-controls" id="discovery-controls" hidden>
     <label for="world-search">Find a world<input type="search" id="world-search" maxlength="120" placeholder="World or explorer name" aria-controls="community-list"></label>
-    <label for="world-flow">Particle motion<select id="world-flow" aria-controls="community-list"><option value="">All motion styles</option><option value="orbit">Orbit</option><option value="attract">Gather</option><option value="drift">Drift</option></select></label>
+    <label for="world-flow" id="world-flow-label" hidden>Particle motion<select id="world-flow" aria-controls="community-list"><option value="">All motion styles</option><option value="orbit">Orbit</option><option value="attract">Gather</option><option value="drift">Drift</option></select></label>
   </div>
   <p class="soft" id="discovery-status" role="status"></p>
   <div id="community-list" class="community-list"></div>
   <div class="discovery-pages" id="discovery-pages" hidden><button class="secondary" id="discovery-prev" type="button">Previous worlds</button><button class="secondary" id="discovery-next" type="button">More worlds</button></div>
   <p id="community-empty" class="soft" hidden>No worlds match. Try a different name or motion style.</p>
-  <p class="prototype">New profiles appear here after maintainer review. Private drafts are not published.</p>
-</section>
-<details id="about" class="about" tabindex="-1"><summary><span>About Xindi</span><span>Creator of the first world</span></summary>
+  <p class="soft">Only reviewed public profiles appear here. Private worlds stay on your device.</p>
+  <a id="contribute-guide" class="read-link" href="https://github.com/Cinsoul/particle-worlds/blob/main/CONTRIBUTING.md">How to contribute ↗</a>
+</dialog>
+<dialog id="about" class="story-dialog" aria-labelledby="journey-title"><div class="dialog-head"><p class="folio">XINDI WANG</p><button class="text-action" type="button" data-close="about">Close</button></div>
 <section id="journey" class="work" aria-labelledby="journey-title">
   <div class="section-head"><p class="folio">The journey</p><h2 id="journey-title">How I got here.</h2></div>
   <ol class="route">
@@ -120,9 +129,9 @@
   <p>I’m building Arthera and sharing some of that work through Aria Code. The little walker is how I picture the journey: I don’t have the whole map yet, just enough to take the next step.</p>
   <a class="read-link" href="https://github.com/artheras/aria-code">Aria Code on GitHub<span aria-hidden="true">↗</span></a></div>
 </section>
-</details>
+</dialog>
 </main>
-<footer class="foot"><span>Particle Worlds · by Xindi Wang</span><a href="#top">Back to top ↑</a></footer><dialog id="studio" aria-labelledby="studio-title"><form id="studio-form">
+<footer id="quiet-footer" class="foot quiet-footer" hidden><span>Particle Worlds · by Xindi Wang</span></footer><dialog id="studio" aria-labelledby="studio-title"><form id="studio-form">
  <div class="dialog-head"><p class="folio">WORLD STUDIO</p><button type="button" data-close="studio" class="text-action">Close</button></div>
  <h2 id="studio-title">Create a world</h2><p class="soft">Make one private world and the explorer who lives there.</p>
  <label>World name<input id="world-input" required maxlength="46" placeholder="e.g. The quiet orbit"></label>
@@ -240,6 +249,6 @@
  <dialog id="review-dialog" aria-labelledby="review-title"><div class="dialog-head"><p class="folio">HOST REVIEW</p><button data-close="review-dialog" type="button" class="text-action">Close</button></div>
  <h2 id="review-title">Add this landmark?</h2><p id="review-copy" class="review-copy"></p><p id="review-details" class="soft"></p><p class="soft" id="review-author"></p><button id="accept-mark" type="button" class="primary">Accept landmark</button></dialog>
 
-<span id="hint" class="sr">Drag left or right to discover notes. Tap the explorer for their profile. Tap the planet, or press Space on the canvas, to pause or resume. The arrow keys also work.</span><div id="spoken" class="sr" aria-live="polite"></div>
+<span id="hint" hidden class="sr">Drag left or right to discover notes. Tap the explorer for their profile. Tap the planet, or press Space on the canvas, to pause or resume. The arrow keys also work.</span><div id="spoken" class="sr" aria-live="polite"></div>
 </div>
 <script type="module" src="./assets/main.js"></script></body></html>

@@ -5,9 +5,9 @@ export const FIRST_WORLD={
  world:{name:'The First World',palette:'snow',rule:'orbit'}
 };
 const keys=s=>String(s).trim().normalize('NFKC').toLowerCase().split(/\s+/).filter(Boolean);
-export function directoryPage(reviewed,{query='',flow='',page=0}={}){
+export function directoryPage(reviewed,{query='',flow='',page=0,includeFounder=true}={}){
  const terms=keys(String(query).slice(0,120));
- const filtered=[FIRST_WORLD,...reviewed].filter(item=>{
+ const filtered=(includeFounder?[FIRST_WORLD,...reviewed]:reviewed).filter(item=>{
   if(Object.hasOwn(WORLD_FLOWS,flow)&&item.world.rule!==flow)return false;
   // Search only explicitly public names, not bios, contact details or private files.
   const name=keys(item.name+' '+item.world.name).join(' ');
@@ -32,4 +32,8 @@ export function publicWorldLink(href,world,reviewed){
  url.search='';url.hash='';
  url.searchParams.set('world',world===FIRST_WORLD?'xindi':world.id);
  return url.toString();
+}
+
+export function discoveryVisibility(count){
+ return {empty:count===0, search:count>=3, flow:count>=6};
 }
