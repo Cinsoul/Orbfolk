@@ -105,3 +105,22 @@ test('a host support foot holds its world coordinate until liftoff in either dir
   assert.equal(b.legs[1].ankle.y,75);
  }
 });
+
+test('host shoes roll around the contact edge and the body loads after heel strike',async()=>{
+ const {hostSole,hostFootRoll,hostPose,hostOrientation,HOST_WALK}=await import('../src/walker-motion.js');
+ assert.deepEqual(hostSole(77,hostFootRoll(0)),{heel:77,tip:75});
+ assert.deepEqual(hostSole(77,hostFootRoll(.28)),{heel:77,tip:77});
+ assert.deepEqual(hostSole(77,hostFootRoll(HOST_WALK.hold)),{heel:75,tip:77});
+ assert.ok(Math.abs(hostFootRoll(.999)-hostFootRoll(0))<.001);
+ const pose=phase=>hostPose(phase/HOST_WALK.rate,t=>250+t*24,()=>65,500,hostOrientation(1));
+ assert.ok(pose(.06).bob>pose(.31).bob);
+ assert.equal(pose(.06).legs[0].hip.y,pose(.06).legs[1].hip.y);
+});
+
+test('front and three-quarter artwork use the same one-pixel lip tone',async()=>{
+ for(const view of ['front','three-quarter']){
+  const svg=await readFile(new URL('../src/assets/founder/xindi-'+view+'.svg',import.meta.url),'utf8');
+  assert.match(svg,/<path fill="#9d695d" d="M\d+ \d+h[45]v1H\d+z"\/>/);
+  assert.doesNotMatch(svg,/#944e51/);
+ }
+});
