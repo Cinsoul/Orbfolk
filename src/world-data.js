@@ -1,3 +1,4 @@
+import {planetStyle} from './planet-style.js';
 import {routeSpec} from './explorer-route.js';
 import {buildingSpec} from './planet-construction.js';
 import { appearance, CAPACITY, shapes } from './world-zones.js';
@@ -16,8 +17,10 @@ const WorldData=(()=>{
  function world(w){if(!w||!valid(w.id)||!str(w.name,46))throw Error('This world file is not valid.');const marks=Array.isArray(w.marks)?w.marks.slice(0,CAPACITY+1).map(piece):[];if(marks.length>CAPACITY)throw Error('This draft can hold up to '+CAPACITY+' items.');if(marks.some(m=>m.worldId!==w.id)||new Set(marks.map(m=>m.id)).size!==marks.length)throw Error('This world contains inconsistent landmarks.');const plots=marks.filter(m=>m.building&&!m.archived).map(m=>m.building.plot);
  if(new Set(plots).size!==plots.length)throw Error('Two buildings occupy the same plot.');
  const route=routeSpec(w.route,marks);
- return {...(route?{route}:{}),id:w.id,name:str(w.name,46),theme:Object.hasOwn(themes,w.theme)?w.theme:'snow',rule:rules.includes(w.rule)?w.rule:'orbit',avatar:avatar(w.avatar),marks};}
- function file(x){if(!x||x.version!==1)throw Error('This is not a supported Particle Worlds file.');if(x.kind==='visit')return {kind:x.kind,world:world(x.world)};if(x.kind==='landmark'){const p=piece(x.piece);if(p.building)throw Error('Building designs must be placed by the world owner.');return {kind:x.kind,piece:p};}throw Error('Choose a world visit or landmark file.');}
+ const style=w.style==null?null:planetStyle(w.style);
+ const previous=Object.hasOwn(w,'previousStyle')?{previousStyle:w.previousStyle==null?null:planetStyle(w.previousStyle)}:{};
+ return {...previous,...(style?{style}:{}),...(route?{route}:{}),id:w.id,name:str(w.name,46),theme:Object.hasOwn(themes,w.theme)?w.theme:'snow',rule:rules.includes(w.rule)?w.rule:'orbit',avatar:avatar(w.avatar),marks};}
+ function file(x){if(!x||x.version!==1)throw Error('This is not a supported Particle Worlds file.');if(x.kind==='visit'){const snapshot=world(x.world);delete snapshot.previousStyle;return {kind:x.kind,world:snapshot};}if(x.kind==='landmark'){const p=piece(x.piece);if(p.building)throw Error('Building designs must be placed by the world owner.');return {kind:x.kind,piece:p};}throw Error('Choose a world visit or landmark file.');}
  function accept(w,p){w=world(w);p=piece(p);if(p.building)throw Error('Building designs must be placed by the world owner.');if(w.id!==p.worldId)throw Error('That landmark belongs to a different world.');if(w.marks.some(m=>m.id===p.id))throw Error('This landmark is already in your world.');if(w.marks.length>=CAPACITY)throw Error('This draft can hold up to '+CAPACITY+' items.');return {...w,marks:[...w.marks,{...p,kind:'shared',archived:false}]};}
  return {themes,rules,outfits,links,str,id,social,world,file,accept};
 })();

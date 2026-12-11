@@ -67,3 +67,11 @@ A route can stop on arrival or wave with the explorer's feet planted. Set it in 
 New visitors start with a minimalist entrance. Start exploring unlocks planet controls, Profile and Community. Public world links skip that gate. Community opens in a separate panel and omits the founder's already visible planet; search appears at three reviewed profiles and the motion filter at six. Personal history opens from the explorer profile, while import, public sharing and AI collaboration are grouped under More.
 
 World Studio presents a quick-create view with two name fields and planet colour chips. A live preview updates without saving; motion, outfit and appearance, reference photo, and optional public-profile fields stay collapsed until requested. Editing the world preserves saved buildings and walking routes.
+
+### Design a planet surface without a server
+
+In World Studio, choose Quiet white, Tide, Ember, or Stardust. The live preview uses the same particle renderer as the planet. The selected style changes only appearance; it does not reposition the explorer, buildings, or objects. Fine-tune the primary color, brightness, grain size, density, and rotation before saving. A saved edit keeps one previous appearance available in the studio. Existing worlds without a style keep their original appearance.
+
+Under **Design with AI**, copy the appearance-only brief to an AI you choose, then paste its JSON and select **Preview JSON**. The built-in aurora example works offline. A preview does not save or publish anything. No external AI call occurs in O Worlds. Do not paste private content into an outside AI unless you intend to share it.
+
+Version 1 accepts 1–3 six-digit HEX colors, a seed in 1–65535, a built-in particle shape, and bounded size, density, spread, speed, banding, and brightness. Extra fields, links, and executable content are rejected. A visit or intentionally submitted community character can carry the selected appearance, not its edit history or AI prompt. Motion is disabled under reduced-motion preferences.

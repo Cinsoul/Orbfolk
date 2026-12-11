@@ -276,3 +276,39 @@ body[data-entry="intro"] .planet{margin:0;width:100%;max-width:none}
  body[data-entry="intro"] .orbital{max-width:760px}
  .intro-action{margin-bottom:32px}
 }
+
+/* Visual presets share the surface renderer with the full-size world. */
+.studio-preview-scene{background:#0b0b0b;min-height:0}
+.studio-preview-orbit{height:auto;aspect-ratio:320 / 156;object-fit:contain}
+.studio-preview #avatar-preview{top:0;transform:translate(-50%,-3px);width:37px;height:43px}
+.planet-choices{border:0;padding:0;margin:0 0 7px;min-width:0}
+.planet-choices legend{font-weight:650;margin-bottom:8px;padding:0}
+.planet-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.planet-option{min-width:0;border:1px solid #464440;background:#101010;color:#f7f6f2;border-radius:8px;padding:4px 7px 8px;text-align:left;cursor:pointer}
+.planet-option[aria-pressed=true]{border-color:#e5e3dd;background:#202020}
+.planet-option:focus-visible{outline:2px solid #f7f6f2;outline-offset:2px}
+.planet-option canvas{display:block;width:100%;height:auto;aspect-ratio:176 / 78}
+.planet-option strong,.planet-option span{display:block;overflow-wrap:anywhere}
+.planet-option strong{font-size:12px}
+.planet-option span{font-size:10px;color:#bfbdb7;margin-top:2px}
+#style-selection,.style-note{margin:6px 0 4px}
+.style-note:empty{display:none}
+.style-toolbar{display:flex;gap:4px;flex-wrap:wrap}
+.style-toolbar .text-action{padding-inline:5px}
+#style-brief-label[hidden]{display:none}
+#style-brief-label{margin-top:10px}
+#style-tuning input{min-height:28px;padding:0;accent-color:#d9e3dd}
+#style-tuning output{color:#bebbb2}
+@media(max-width:590px){
+ .studio-preview-orbit{height:auto;min-height:82px}
+ .studio-preview #avatar-preview{transform:translate(-50%,-6px);width:29px;height:34px}
+}
+
+/* The featured artwork belongs to Xindi, never to a visitor or local draft. */
+.walker-art [hidden]{display:none!important}
+#founder-position,.founder-portrait{image-rendering:pixelated}
+#founder-portrait{display:block;margin:7px auto 0}
+#founder-portrait[hidden]{display:none}
+#founder-wave-action{margin-top:12px}
+.name-check{margin:-5px 0 12px;color:#bcb6ae;font-size:11px}
+.name-check[data-conflict="true"]{color:#f1bd94}

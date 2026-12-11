@@ -1,3 +1,4 @@
+import {planetStyle} from './planet-style.js';
 import { appearance, appearanceOptions } from './world-zones.js';
 export const palettes = ['snow', 'ember', 'tide'];
 export const behaviours = ['orbit', 'attract', 'drift'];
@@ -9,7 +10,7 @@ const hosts = {
   GitHub: ['github.com'],
   LinkedIn: ['linkedin.com', 'www.linkedin.com'],
 };
-const reserved = new Set(['xindi', 'xindi-wang', 'particle-worlds', 'admin', 'moderator']);
+const reserved = new Set(['xindi', 'xindi-wang', 'particle-worlds', 'o-worlds', 'admin', 'moderator']);
 function fail(msg) { throw new Error(msg); }
 function record(x, keys, label) {
   if (!x || typeof x !== 'object' || Array.isArray(x) || Object.keys(x).some(key => !keys.includes(key))) {
@@ -39,7 +40,7 @@ export function checkCharacter(item, filename) {
   if (filename && filename !== id + '.json') fail('The filename must be ' + id + '.json.');
   plain(name, 44, 'Display name'); plain(bio, 150, 'Bio', true);
   if (!outfits.includes(outfit)) fail('Pick a supported outfit.');
-  record(world, ['name', 'palette', 'rule'], 'World');
+  record(world, ['name', 'palette', 'rule', 'style'], 'World');
   plain(world.name, 46, 'World name');
   if (!palettes.includes(world.palette) || !behaviours.includes(world.rule)) fail('Pick a supported palette and particle rule.');
   if (!Array.isArray(links) || links.length > 5) fail('Use up to five optional social links.');
@@ -55,5 +56,5 @@ export function checkCharacter(item, filename) {
         !hosts[pair.type].includes(u.hostname) || u.pathname === '/' ||
         /[%\\]/.test(u.pathname)) fail('Use a public HTTPS profile URL, without tracking parameters.');
   }
-  return {version,id,name,bio,outfit,...(look?{appearance:look}:{}),world:{name:world.name,palette:world.palette,rule:world.rule},links:links.map(({type,url})=>({type,url}))};
+  return {version,id,name,bio,outfit,...(look?{appearance:look}:{}),world:{name:world.name,palette:world.palette,rule:world.rule,...(Object.hasOwn(world,'style')?{style:planetStyle(world.style)}:{})},links:links.map(({type,url})=>({type,url}))};
 }
