@@ -329,10 +329,22 @@ body[data-entry="active"] .world-heading{margin-bottom:clamp(18px,3.2svh,38px)}
 body[data-entry="active"][data-world-view="seed"] .orbital,
 body[data-entry="active"][data-world-view="own"] .orbital{width:min(955px,100%,max(490px,calc(200svh - 490px)))}
 .my-profile{width:min(510px,calc(100% - 28px))}
-.profile-actions,.profile-discover,.community-scopes,.community-card-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.profile-discover{align-items:end;border-top:1px solid #383633;margin-top:20px;padding-top:16px}
-.profile-discover label{flex:1 1 150px;margin:0}
+.profile-actions,.community-scopes,.community-card-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .community-scopes{margin:0 0 12px}
 .community-scopes [aria-pressed=true]{background:#f4f0e7;color:#171715;border-color:#f4f0e7}
 .community-card-actions{justify-content:flex-start}
 #community-follow-empty{padding:9px 0 12px}
+
+/* Search lives beside Profile, but browsing and profile editing remain separate. */
+.header-actions{display:flex;align-items:center;gap:8px}
+.header-actions[hidden]{display:none}
+.header-search{display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:50%;background:none;color:#f4f0e7;cursor:pointer}
+.header-search:hover,.header-search:focus-visible{background:#ffffff14}
+.world-finder{width:min(530px,calc(100% - 24px));border-radius:14px;background:#151515;border-color:#3c3a36}
+.world-finder label{margin-bottom:6px}
+.world-finder input{min-height:46px;font-size:16px}
+.finder-results{list-style:none;margin:0;padding:0}
+.finder-results button{font:inherit;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 16px;min-height:48px;text-align:left;width:100%;padding:10px 8px;border:0;border-top:1px solid #ffffff20;background:none;color:#f7f5ef;cursor:pointer;overflow-wrap:anywhere}
+.finder-results button:is(:hover,:focus-visible){background:#ffffff12}
+.finder-results strong{min-width:0}
+.finder-results span{font-size:12px;color:#c4beb3}

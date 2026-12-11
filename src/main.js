@@ -2,7 +2,7 @@ import {rememberSurface,returnToSurface,terrainFoundation,drawCampusOnTerrain} f
 import {LANDMARKS,CHAPTER_LANDMARKS} from './landmark-route.js';
 import {bayesViewer} from './bayes-viewer.js';
 import {ZONES,CAPACITY,surfaceItems,pageItems,appearance,visitSnapshot,publicCharacter} from './world-zones.js';
-import {FIRST_WORLD,WORLD_FLOWS,directoryPage,publicWorldAt,publicWorldLink,discoveryVisibility,directoryWorldId,readWorldFollowing} from './world-directory.js';
+import {FIRST_WORLD,WORLD_FLOWS,directoryPage,findPublicWorlds,publicWorldAt,publicWorldLink,discoveryVisibility,directoryWorldId,readWorldFollowing} from './world-directory.js';
 import {PROPOSAL_LIMIT,makeWorkspace,planMoves,undoMoves} from './creative-workspace.js';
 import {routeSpec,routeLane,routeX,arrivalFrame} from './explorer-route.js';
 import WorldData from './world-data.js';
@@ -756,15 +756,11 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    if(owned&&mode!=='own'){notice('');render('own',owned);}
    by('my-profile-summary').textContent=owned?owned.avatar.name+' · '+owned.name:'You haven’t created a local world on this device.';
    by('profile-world').textContent=owned?'Open my world':'Create my world';
-   by('profile-edit').hidden=!owned;by('profile-search').value='';
+   by('profile-edit').hidden=!owned;
    open(mine);by('my-profile-title').focus({preventScroll:true});
  };
  by('profile-world').onclick=()=>{close(mine);openMine();};
  by('profile-edit').onclick=()=>{close(mine);openWorldStudio(true);};
- by('profile-discover').onsubmit=e=>{
-   e.preventDefault();const query=by('profile-search').value.trim();
-   if(query){close(mine);openCommunity(false,query);}
- };
  by('profile-about').onclick=e=>{e.preventDefault();close(profile);open(by('about'));};
  function setPublicAddress(item){
    const next=new URL(location.href);
@@ -985,14 +981,14 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    notice('Character downloaded. Add the file to community/characters and open a pull request.');
   }catch(err){by('submission-error').textContent=err.message;}
  };
- let directoryIndex=0,lastVisit=null,scope='following';
+ let directoryIndex=0,lastVisit=null,lastVisitSource=null,scope='following';
  const followingKey='orbfolk-following-v1';
  let following=new Set();try{following=readWorldFollowing(localStorage.getItem(followingKey),community);}catch{}
  const communityDialog=by('community');
  function startExperience(withHint=false){
     if(started)return;
     started=true;document.body.dataset.entry='active';document.body.dataset.worldView=mode;
-    by('start-explore').hidden=true;by('world-heading').hidden=false;by('header-profile').hidden=false;
+    by('start-explore').hidden=true;by('world-heading').hidden=false;by('header-actions').hidden=false;
     by('started-content').hidden=false;by('quiet-footer').hidden=false;by('orbit-banner').hidden=false;by('hint').hidden=false;syncExplorerAccess();canvas.tabIndex=0;
     if(withHint&&!seen&&!motion.matches){gesture.hidden=false;setTimeout(hideGesture,3500);}
     draw();
@@ -1004,24 +1000,25 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  },true);
  by('start-explore').onclick=()=>{startExperience(true);by('world-name').focus({preventScroll:true});};
  by('start-explore').disabled=false;
- function openCommunity(restoreVisit=false,query=''){
+ function openCommunity(restoreVisit=false){
     startExperience();
-    if(!restoreVisit){scope=query?'all':'following';directoryIndex=0;by('world-search').value=query;by('world-flow').value='';}
+    if(!restoreVisit){scope='following';directoryIndex=0;by('world-search').value='';by('world-flow').value='';}
     drawDirectory();open(communityDialog);
     const button=restoreVisit&&Array.from(by('community-list').querySelectorAll('button')).find(btn=>btn.dataset.world===lastVisit);
-    (button||by(query?'world-search':'community-title')).focus({preventScroll:true});
+    (button||by('community-title')).focus({preventScroll:true});
  }
  by('community-open').onclick=()=>openCommunity();
  by('community-create').onclick=()=>{close(communityDialog);by('studio-open').click();};
- function visitPublished(c,fromDirectory=false){
-    startExperience();if(communityDialog.open)close(communityDialog);
-    lastVisit=fromDirectory?directoryWorldId(c):null;
+ function visitPublished(c,source=null){
+    startExperience();
+    close(communityDialog);close(finder);
+    lastVisit=source?directoryWorldId(c):null;lastVisitSource=source;
     if(c===FIRST_WORLD){render('seed');notice('Visiting the first world.');}
     else{
      render('community',{id:'published-'+c.id,name:c.world.name,theme:c.world.palette,rule:c.world.rule,style:c.world.style,avatar:{name:c.name,bio:c.bio,outfit:c.outfit,appearance:c.appearance,links:c.links},marks:[]},c);
      notice('Visiting a reviewed community profile.');
     }
-    setPublicAddress(c);by('discovery-return').hidden=!lastVisit;by('world-name').focus();
+    setPublicAddress(c);by('discovery-return').hidden=!lastVisit;by('discovery-return').textContent=source==='search'?'Back to search':'Back to other worlds';by('world-name').focus();
  }
  function drawDirectory(){
   const query=by('world-search').value, visibility=discoveryVisibility(community.length+1);
@@ -1044,7 +1041,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    entry.className='community-card';label.className='folio';label.textContent=c.name+' · @'+id;
    name.textContent=c.world.name;note.className='soft';note.textContent=c.bio||'No bio shared.';
    visit.type='button';visit.className='secondary';visit.textContent='Visit '+c.name;visit.dataset.world=id;
-   visit.onclick=()=>visitPublished(c,true);
+   visit.onclick=()=>visitPublished(c,'community');
    follow.type='button';follow.className='text-action';follow.textContent=saved?'Unfollow':'Follow';follow.dataset.follow=id;
    follow.setAttribute('aria-label',(saved?'Unfollow ':'Follow ')+c.world.name);
    follow.onclick=()=>{
@@ -1072,7 +1069,38 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    directoryIndex+=delta;drawDirectory();
    by('community-list').querySelector('button')?.focus();
  };
- by('discovery-return').onclick=()=>openCommunity(true);
+ const finder=by('world-finder'),finderQuery=by('finder-query'),finderList=by('finder-results');
+ let finderPage=0;
+ function drawFinder(){
+   const query=finderQuery.value.trim(),status=by('finder-status');
+   finderList.replaceChildren();by('finder-pages').hidden=true;
+   if(!query){status.textContent='Search the public directory. Private drafts never appear here.';return;}
+   const {items,current,pages,total}=findPublicWorlds(community,query,{page:finderPage});
+   finderPage=current;
+   status.textContent=total?total+(total===1?' world found':' worlds found')+(pages>1?' · Page '+(current+1)+' of '+pages:''):'No public worlds found. Try a different name or ID.';
+   by('finder-pages').hidden=pages<=1;
+   by('finder-prev').disabled=current===0;by('finder-next').disabled=current+1>=pages;
+   for(const item of items){
+     const row=document.createElement('li'),button=document.createElement('button'),title=document.createElement('strong'),id=document.createElement('span');
+     title.textContent=item.world.name;id.textContent='@'+directoryWorldId(item);
+     button.type='button';button.dataset.world=directoryWorldId(item);
+     button.onclick=()=>visitPublished(item,'search');
+     button.append(title,id);row.append(button);finderList.append(row);
+   }
+ }
+ function openFinder(restore=false){
+   if(!restore){finderQuery.value='';finderPage=0;}
+   drawFinder();open(finder);
+   const result=restore&&[...finderList.querySelectorAll('button')].find(button=>button.dataset.world===lastVisit);
+   (result||finderQuery).focus({preventScroll:true});
+ }
+ by('header-search').onclick=()=>openFinder();
+ finderQuery.oninput=()=>{finderPage=0;drawFinder();};
+ by('finder-form').onsubmit=e=>{e.preventDefault();if(finderList.children.length===1&&by('finder-pages').hidden)finderList.querySelector('button').click();else finderList.querySelector('button')?.focus();};
+ for(const [id,delta] of [['finder-prev',-1],['finder-next',1]])by(id).onclick=()=>{
+   finderPage+=delta;drawFinder();finderList.querySelector('button')?.focus();
+ };
+ by('discovery-return').onclick=()=>lastVisitSource==='search'?openFinder(true):openCommunity(true);
  drawDirectory();
 
 

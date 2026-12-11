@@ -5,7 +5,7 @@
 <link rel="stylesheet" href="./assets/world.css">
 
 </head><body data-entry="intro"><a class="skip" href="#content">Skip to content</a><div class="shell">
-<header class="top" id="top"><a class="world-brand" href="#top" aria-label="O Worlds home"><img src="./assets/o-worlds.svg" alt="" width="38" height="38"></a><button id="header-profile" hidden class="header-profile" type="button" aria-haspopup="dialog" aria-label="Open my profile">Profile</button></header>
+<header class="top" id="top"><a class="world-brand" href="#top" aria-label="O Worlds home"><img src="./assets/o-worlds.svg" alt="" width="38" height="38"></a><div class="header-actions" id="header-actions" hidden><button id="header-search" class="header-search" type="button" aria-label="Search worlds" aria-haspopup="dialog" aria-controls="world-finder"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg></button><button id="header-profile" class="header-profile" type="button" aria-haspopup="dialog" aria-label="Open my profile">Profile</button></div></header>
 <main id="content">
 <section class="scene" aria-label="Interactive particle world">
   <div class="world-heading" id="world-heading" hidden><p id="world-mode" class="folio">THE FIRST WORLD · BY XINDI</p><h1 id="world-name" tabindex="-1">The First World</h1></div>
@@ -138,11 +138,18 @@
  <h2 id="my-profile-title" tabindex="-1">My profile</h2>
  <p id="my-profile-summary" class="soft"></p>
  <div class="profile-actions"><button id="profile-world" type="button" class="primary">Open my world</button><button id="profile-edit" type="button" class="secondary">Edit my information</button></div>
- <form id="profile-discover" class="profile-discover">
-  <label>Find a public world<input id="profile-search" type="search" placeholder="World name or ID, e.g. xindi" maxlength="120" required></label>
-  <button type="submit" class="secondary">Search worlds</button>
- </form>
  <p class="soft">This profile stays in this browser. Changes do not edit a published profile.</p>
+</dialog>
+<dialog id="world-finder" class="world-finder" aria-labelledby="world-finder-title">
+ <div class="dialog-head"><p class="folio">WORLD DIRECTORY</p><button type="button" class="text-action" data-close="world-finder">Close</button></div>
+ <h2 id="world-finder-title">Find a world</h2>
+ <form id="finder-form" role="search">
+  <label for="finder-query">World name or ID</label>
+  <input type="search" id="finder-query" placeholder="e.g. The First World or @xindi" maxlength="120" aria-controls="finder-results" autocomplete="off" enterkeyhint="search">
+ </form>
+ <p id="finder-status" class="soft" role="status"></p>
+ <ul id="finder-results" class="finder-results"></ul>
+ <div id="finder-pages" class="discovery-pages" hidden><button type="button" class="secondary" id="finder-prev">Previous</button><button type="button" class="secondary" id="finder-next">Next</button></div>
 </dialog>
 <dialog id="community" class="community-dialog" aria-labelledby="community-title">
   <div class="dialog-head"><p class="folio">THE COMMUNITY</p><button id="community-close" class="text-action" data-close="community" type="button">Close</button></div>
