@@ -253,9 +253,7 @@ dialog.create-world{width:min(760px,calc(100% - 24px));padding:0;background:#141
 
 /* O Worlds: one quiet invitation, then a lit particle horizon. */
 .world-brand img{display:block;flex:none}
-#intro-walker{display:none}
 body[data-entry="intro"]{background:#080808}
-body[data-entry="intro"] #intro-walker{display:block}
 body[data-entry="intro"] #walker-position{display:none}
 body[data-entry="intro"] .scene{min-height:calc(100svh - 76px);justify-content:flex-end;padding:clamp(40px,12svh,124px) 0 0}
 body[data-entry="intro"] .orbital{width:min(100%,1020px)}
@@ -264,8 +262,6 @@ body[data-entry="intro"] .planet{margin:0;width:100%;max-width:none}
 .intro-action h1{font:420 clamp(36px,5.3vw,78px)/1.04 system-ui,sans-serif;letter-spacing:-.055em;text-wrap:balance;margin:0 0 24px}
 .intro-action .primary{background:#f6f5f2;color:#141414;border-color:#f6f5f2;border-radius:999px;padding:12px 23px}
 .intro-action .primary:hover{background:white}
-#intro-walker[data-step="front"] .intro-foot-a{transform:translateY(-2px)}
-#intro-walker[data-step="front"] .intro-foot-b{transform:translateY(2px)}
 @media(max-width:690px){
  body[data-entry="intro"] .scene{min-height:calc(100svh - 76px);justify-content:center;gap:0;padding:clamp(24px,7svh,64px) 0 0}
  body[data-entry="intro"] .orbital{width:min(calc(100vw - 8px),550px)}
@@ -304,11 +300,7 @@ body[data-entry="intro"] .planet{margin:0;width:100%;max-width:none}
  .studio-preview #avatar-preview{transform:translate(-50%,-6px);width:29px;height:34px}
 }
 
-/* The featured artwork belongs to Xindi, never to a visitor or local draft. */
+/* Keep the anonymous walker separate from the public host profile. */
 .walker-art [hidden]{display:none!important}
-#founder-position,.founder-portrait{image-rendering:pixelated}
-#founder-portrait{display:block;margin:7px auto 0}
-#founder-portrait[hidden]{display:none}
-#founder-wave-action{margin-top:12px}
 .name-check{margin:-5px 0 12px;color:#bcb6ae;font-size:11px}
 .name-check[data-conflict="true"]{color:#f1bd94}

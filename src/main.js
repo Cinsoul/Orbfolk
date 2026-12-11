@@ -29,7 +29,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  let turn=0, tilt=.376, phase=0, displayed=-1, size=0, last=0, grab=null, frame=0, resumeAt=0;
  const clampTilt=value=>Math.max(-1.12,Math.min(1.12,value));
  const motion=matchMedia('(prefers-reduced-motion: reduce)');
- let spinning=!motion.matches, walkSession=null, started=false, waveTimer=0, founderWaving=false;
+ let spinning=!motion.matches, walkSession=null, started=false;
  let surfaceSamples=[], surfaceSeed=0;
  const particleBins=Array.from({length:36},()=>[]);
  function show(index,explicit=false){
@@ -136,20 +136,18 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
      return {x:a+(b-a)*blend,lift:Math.sin(free*Math.PI)*size*.010};
    }
    const front=foot(0),back=foot(.5);
-   const founder=mode==='seed', founderPose=by('founder-position');
-   founderPose.toggleAttribute('hidden',!founder);
-   by('walker-position').toggleAttribute('hidden',founder);
-   by('intro-walker').toggleAttribute('hidden',founder);
-   if(founder){
-     const nearest=front.lift<=back.lift?front:back;
-     const y=founderWaving?bodyY:ridgeY(nearest.x);
-     const lift=(!motion.matches&&spinning&&!founderWaving)?Math.abs(Math.sin(walkTime*gait*Math.PI*2))*.022:0;
-     founderPose.setAttribute('transform','translate('+(walkerX*metric).toFixed(2)+' '+(y*metric).toFixed(2)+') scale('+(founderWaving?1:facing)+' '+(1+lift).toFixed(3)+')');
-   }else if(!started){
-     const pixel=by('intro-walker');
-     const planted=front.lift<=back.lift?front:back;
-     pixel.setAttribute('transform','translate('+(walkerX*metric).toFixed(2)+' '+(ridgeY(planted.x)*metric).toFixed(2)+') scale('+facing+' 1)');
-     pixel.dataset.step=front.lift>back.lift?'front':'back';
+   const generic=mode==='seed', art=by('trail-explorer');
+   art.toggleAttribute('hidden',!generic);
+   by('walker-position').toggleAttribute('hidden',generic);
+   if(generic){
+     art.setAttribute('transform','translate('+(walkerX*metric).toFixed(2)+' '+(bodyY*metric).toFixed(2)+')');
+     by('trail-figure').setAttribute('transform','scale('+facing+' 1)');
+     for(const [id,hip,step] of [['trail-back',-2,back],['trail-front',3,front]]){
+       const dx=(step.x-walkerX)*metric*facing,dy=(ridgeY(step.x)-bodyY-step.lift)*metric;
+       const kx=(dx+hip)/2+1.25, ky=(dy-11)/2;
+       by(id).setAttribute('d','M'+hip+' -11 Q'+(kx+1).toFixed(2)+' '+ky.toFixed(2)+' '+kx.toFixed(2)+' '+ky.toFixed(2)+' L'+dx.toFixed(2)+' '+(dy-1).toFixed(2)+' l2.4 .1');
+     }
+     by('trail-arm').setAttribute('transform','rotate('+(-Math.sin(walkTime*gait*TAU)*20).toFixed(1)+' 5 -22)');
    }
    if(walking){
      ctx.beginPath();for(let i=0;i<=25;i++){const x=lane.start+(lane.end-lane.start)*i/25,y=ridgeY(x);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}
@@ -186,7 +184,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  function tick(){
    const now=performance.now();
    const dt=last?Math.min(.1,Math.max(0,(now-last)/1000)):0;last=now;
-   if(spinning&&!founderWaving&&!grab&&!document.hidden&&!document.querySelector('dialog[open]')&&!avatarHover&&!Array.from(landmarkPins.values()).some(pin=>!pin.hidden&&pin.matches(':hover'))&&!by('journey-places').open&&![by('avatar-hit'),by('journey-enter'),...landmarkPins.values()].includes(document.activeElement)&&now>=resumeAt){
+   if(spinning&&!grab&&!document.hidden&&!document.querySelector('dialog[open]')&&!avatarHover&&!Array.from(landmarkPins.values()).some(pin=>!pin.hidden&&pin.matches(':hover'))&&!by('journey-places').open&&![by('avatar-hit'),by('journey-enter'),...landmarkPins.values()].includes(document.activeElement)&&now>=resumeAt){
      const ramp=resumeAt?Math.min(1,(now-resumeAt)/480):1;
      const eased=ramp*ramp*(3-2*ramp);
      turn+=dt*unit/7.5*eased*(active?.style?.speed??1);phase+=dt*.68*eased;
@@ -322,7 +320,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    pause();turn=(i+.1)*unit;show(i,true);draw();
  }
  function render(m,w=null,publicRecord=null){
-  walkSession=null;resetFounderWave();
+  walkSession=null;
   if(reviewOnPlanet&&m!=='own'){
     reviewOnPlanet=false;by('creative-walk-preview').hidden=true;clearCreative();
   }
@@ -330,7 +328,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
   published=m==='seed'?FIRST_WORLD:m==='community'?publicRecord:null;
   by('public-link-open').hidden=!published;
   if(!published)setPublicAddress(null);
-  mode=m;active=w;displayed=-1;turn=0;phase=0;tilt=.376;
+  mode=m;syncExplorerAccess();active=w;displayed=-1;turn=0;phase=0;tilt=.376;
   faces.splice(0,faces.length,...(active?optionsForWorld(active):seedFaces));
   by('world-name').textContent=active?active.name:FIRST_WORLD.world.name;
   by('world-mode').textContent=m==='seed'?'THE FIRST WORLD · BY XINDI':m==='community'?'COMMUNITY WORLD · REVIEWED PROFILE':m==='own'?(disk?'LOCAL STUDIO · SAVED ON THIS DEVICE':'LOCAL STUDIO · NOT SAVED'):'VISITOR COPY · OFFLINE';
@@ -695,20 +693,12 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
     avatar:{name:by('avatar-name').value,bio:by('avatar-bio').value,outfit:by('outfit-input').value,appearance:readLook(),links}});
   close(studio);render('own',owned);notice(disk?(nameMatch?'Draft saved locally. Choose a different name before publishing.':'Draft saved on this device.'):'Storage unavailable here. Export a copy before closing.');
  }catch(err){by('studio-error').textContent=err.message;}};
- function resetFounderWave(){
-   clearTimeout(waveTimer);founderWaving=false;
-   by('founder-wave').setAttribute('hidden','');by('founder-walk').removeAttribute('hidden');
+ function syncExplorerAccess(){
+   by('avatar-hit').hidden=!started||mode==='seed';
+   by('hint').textContent='Drag the planet to explore. '+(mode==='seed'?'The Profile button opens the host’s profile. ':'Tap your explorer for their profile. ')+'Tap the planet or press Space to pause or resume. Arrow keys also work.';
  }
- by('founder-wave-action').onclick=()=>{
-   if(mode!=='seed')return;
-   resetFounderWave();founderWaving=true;
-   by('founder-walk').setAttribute('hidden','');by('founder-wave').removeAttribute('hidden');
-   close(profile);by('world-name').focus({preventScroll:true});draw();
-   waveTimer=setTimeout(()=>{resetFounderWave();draw();restart();},1600);
- };
  function showProfile(){
   const a=active?.avatar??{name:'Xindi Wang',bio:'Founder of Arthera. I want to build a world out of particles.',links:seedSocial};
-  for(const id of ['founder-portrait','founder-wave-action'])by(id).hidden=mode!=='seed';
   by('profile-name').textContent=a.name;by('profile-bio').textContent=a.bio;
   const list=by('profile-social');list.replaceChildren();
   for(const item of a.links){
@@ -946,7 +936,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
     if(started)return;
     started=true;document.body.dataset.entry='active';
     by('start-explore').hidden=true;by('world-heading').hidden=false;by('header-profile').hidden=false;
-    by('started-content').hidden=false;by('quiet-footer').hidden=false;by('orbit-banner').hidden=false;by('hint').hidden=false;by('avatar-hit').hidden=false;canvas.tabIndex=0;
+    by('started-content').hidden=false;by('quiet-footer').hidden=false;by('orbit-banner').hidden=false;by('hint').hidden=false;syncExplorerAccess();canvas.tabIndex=0;
     if(withHint&&!seen&&!motion.matches){gesture.hidden=false;setTimeout(hideGesture,3500);}
     draw();
  }
