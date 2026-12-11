@@ -765,7 +765,8 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    }
    const slot=dialog.querySelector('.identity-avatar');slot.replaceChildren();
    if(founder){
-    const img=document.createElement('img');img.src=asset('./founder/xindi-front.svg');img.alt='';slot.append(img);
+    const img=document.createElement('img');img.className='particle-portrait';img.src=asset('./founder/particle-portrait.webp');
+    img.alt='';img.decoding='async';slot.append(img);
    }else{
     const mini=by('avatar-preview').cloneNode(true),look=appearance(avatar?.appearance);
     const [suit,skin,traits]=['preview-suit','preview-skin','preview-traits'].map(id=>mini.querySelector('#'+id));

@@ -38,3 +38,10 @@ test('the legs keep their segment lengths and the shoes stay level',()=>{
   assert.ok(p.shoe[3]>=-1e-9);
  }
 });
+
+test('the founder profile has a lightweight, standalone portrait from the same model',async()=>{
+ const portrait=await readFile(new URL('../src/assets/founder/particle-portrait.webp',import.meta.url));
+ assert.equal(portrait.toString('ascii',0,4),'RIFF');
+ assert.equal(portrait.toString('ascii',8,12),'WEBP');
+ assert.ok(portrait.length>1_000&&portrait.length<28_000);
+});
