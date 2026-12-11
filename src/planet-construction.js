@@ -2,7 +2,8 @@ export const TAU=2*Math.PI;
 export const STARTER_BUILDINGS={
  bayes:{longitude:2.08,latitude:.92,heading:-.73},
  essec:{longitude:2.65,latitude:.71,heading:.76},
- arthera:{longitude:6.67,latitude:.96,heading:.18}
+ arthera:{longitude:6.67,latitude:.96,heading:.18},
+ 'particle-lab':{longitude:4.84,latitude:.83,heading:.11}
 };
 export const PLOTS=Array.from({length:8},(_,slot)=>({
  longitude:Math.PI/2+slot*TAU/8,latitude:slot%2?.76:.96

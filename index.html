@@ -5,10 +5,10 @@
 <link rel="stylesheet" href="./assets/world.css">
 
 </head><body data-entry="intro"><a class="skip" href="#content">Skip to content</a><div class="shell">
-<header class="top" id="top"><a class="world-brand" href="#top" aria-label="O Worlds home"><img src="./assets/o-worlds.svg" alt="" width="38" height="38"></a><div class="header-actions" id="header-actions" hidden><button id="header-search" class="header-search" type="button" aria-label="Search worlds" aria-haspopup="dialog" aria-controls="world-finder"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg></button><button id="header-profile" class="header-profile" type="button" aria-haspopup="dialog" aria-label="Open my profile">Profile</button></div></header>
+<header class="top" id="top"><a class="world-brand" href="#top" aria-label="Orbfolk home"><img src="./assets/o-worlds.svg" alt="" width="38" height="38"></a><div class="header-actions" id="header-actions" hidden><button id="header-search" class="header-search" type="button" aria-label="Search worlds" aria-haspopup="dialog" aria-controls="world-finder"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg></button><button id="header-profile" class="header-profile" type="button" aria-haspopup="dialog" aria-label="Open my profile">Profile</button></div></header>
 <main id="content">
 <section class="scene" aria-label="Interactive particle world">
-  <div class="world-heading" id="world-heading" hidden><p id="world-mode" class="folio">THE FIRST WORLD · BY XINDI</p><h1 id="world-name" tabindex="-1">The First World</h1></div>
+  <div class="world-heading" id="world-heading" hidden><p id="world-mode" class="folio">PERSONAL WORLD</p><h1 id="world-name" tabindex="-1">Quiet Field</h1></div>
   <div class="intro-action">
     <h1 aria-label="Every person is a world."><span>Every person</span> <span>is a world<span class="hero-period">.</span></span></h1>
     <button class="primary" type="button" id="start-explore" disabled>Start exploring</button>
@@ -95,7 +95,7 @@
     <details id="world-more" class="world-more"><summary>More</summary><div class="more-panel">
       <button class="text-action" type="button" id="visit-open">Import a visit file</button>
       <button class="text-action" type="button" id="public-link-open">Share public link</button>
-      <details id="journey-places" class="journey-places"><summary>Places</summary><div><button type="button" class="text-action" data-landmark="bayes">Bayes</button><button type="button" class="text-action" data-landmark="essec">ESSEC</button><button type="button" class="text-action" data-landmark="arthera">Arthera</button></div></details>
+      <details id="journey-places" class="journey-places"><summary>Places</summary><div><button type="button" class="text-action" data-landmark="bayes">Bayes</button><button type="button" class="text-action" data-landmark="essec">ESSEC</button><button type="button" class="text-action" data-landmark="arthera">Arthera</button><button type="button" class="text-action" data-landmark="particle-lab">Particle Lab</button></div></details>
       <button class="text-action" type="button" id="seed-return" hidden>Back to Xindi’s world</button>
       <button class="text-action" type="button" id="export-visit" hidden>Share a visit file</button>
       <button class="text-action" type="button" id="creative-open" hidden>Collaborate by file</button>
@@ -174,7 +174,7 @@
  <h2 id="world-finder-title">Find a world</h2>
  <form id="finder-form" role="search">
   <label for="finder-query">World name or ID</label>
-  <input type="search" id="finder-query" placeholder="e.g. The First World or @xindi" maxlength="120" aria-controls="finder-results" autocomplete="off" enterkeyhint="search">
+  <input type="search" id="finder-query" placeholder="e.g. Quiet Field or @xindi" maxlength="120" aria-controls="finder-results" autocomplete="off" enterkeyhint="search">
  </form>
  <p id="finder-status" class="soft" role="status"></p>
  <ul id="finder-results" class="finder-results"></ul>
@@ -232,7 +232,7 @@
 </section>
 </dialog>
 </main>
-<footer id="quiet-footer" class="foot quiet-footer" hidden><span>O Worlds · by Xindi Wang</span></footer><dialog id="studio" class="create-world" aria-labelledby="studio-title"><form id="studio-form">
+<footer id="quiet-footer" class="foot quiet-footer" hidden><span>Orbfolk</span></footer><dialog id="studio" class="create-world" aria-labelledby="studio-title"><form id="studio-form">
  <div class="dialog-head create-world-head"><p class="folio">WORLD STUDIO</p><button type="button" data-close="studio" class="text-action">Close</button></div>
  <div class="create-world-intro"><h2 id="studio-title">Create a world</h2><p class="soft">Choose a surface, make it yours, and preview it before saving.</p></div>
  <div class="studio-layout">
@@ -291,6 +291,16 @@
   <h2 id="campus-title">Bayes Business School</h2><p class="soft" id="campus-role"></p>
   <p id="campus-description"></p>
   <p id="campus-sources" class="campus-sources"></p>
+  <section id="particle-lab-journal" class="workshop-visit" aria-labelledby="particle-lab-title" hidden>
+   <p class="creator-credit"><img src="./assets/o-worlds.svg" alt="" width="20" height="20">Orbfolk · Created by Xindi Wang</p>
+   <h3 id="particle-lab-title">Three stages of an experiment</h3>
+   <ol class="lab-stages">
+    <li><span class="folio">PROTOTYPE</span><strong>A place to introduce myself</strong><p>A white particle sphere, a little walker and a path through my story.</p></li>
+    <li><span class="folio">TODAY</span><strong>A world you can make your own</strong><p>Shape a planet, build a landmark and preview a profile before choosing what to share.</p></li>
+    <li><span class="folio">NEXT EXPERIMENT · NOT LIVE</span><strong>Work across worlds</strong><p>Let visitors propose a shared task, and see what a read-only AI guide could do with public information.</p></li>
+   </ol>
+   <button type="button" id="lab-share" class="secondary" aria-haspopup="dialog">Share Particle Lab</button>
+  </section>
   <section id="workshop-visit" class="workshop-visit" aria-labelledby="workshop-heading" hidden>
    <p class="folio">PROJECT WORKBENCH</p><h3 id="workshop-heading">See what’s being built</h3>
    <nav aria-label="Arthera project links" class="workshop-links">
@@ -323,6 +333,7 @@
  <div class="dialog-head"><p class="folio">EXPLORER PROFILE</p><button data-close="profile" type="button" class="text-action">Close</button></div>
  <div class="identity-cover" aria-hidden="true"><canvas width="640" height="288"></canvas><div class="identity-avatar"></div></div>
  <h2 id="profile-name" tabindex="-1"></h2><p id="profile-handle" class="identity-meta"></p><p id="profile-bio" class="identity-bio"></p>
+ <p id="profile-credit" class="creator-credit" hidden><img src="./assets/o-worlds.svg" alt="" width="20" height="20">Orbfolk · Created by Xindi Wang</p>
  <nav id="profile-social" class="profile-social" aria-label="Explorer social profiles"></nav>
  <div class="profile-actions"><button type="button" id="profile-visit" class="primary">Return to this world</button><button type="button" id="profile-follow" class="secondary">Follow</button></div>
  <button id="profile-landmark" type="button" class="identity-landmark"><span class="folio">RECOMMENDED LANDMARK</span><strong>Arthera workshop</strong></button>

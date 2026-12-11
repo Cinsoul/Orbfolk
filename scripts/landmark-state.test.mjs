@@ -62,7 +62,7 @@ test('painted walls stay square and only the retaining skirt touches the curved 
 
 test('one founder chapter controls both the guide and the physical stop',()=>{
  const unit=Math.PI/2;
- assert.deepEqual(CHAPTER_LANDMARKS,['bayes','essec',null,'arthera']);
+ assert.deepEqual(CHAPTER_LANDMARKS,['bayes','essec','particle-lab','arthera']);
  for(let index=-4;index<8;index++){
    const id=CHAPTER_LANDMARKS[(index+4)%4];
    const stop=routeStop('seed',(index+.18)*unit,unit);

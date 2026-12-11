@@ -394,3 +394,10 @@ body[data-entry="active"][data-world-view="own"] .orbital{width:min(955px,100%,m
 .workshop-visit .world-actions{display:flex;flex-wrap:wrap;margin-top:8px}
 #workshop-brief-dialog textarea{font-size:16px;resize:vertical}
 #workshop-copy:disabled{opacity:.5;cursor:not-allowed}
+
+.creator-credit{display:flex;align-items:center;gap:8px;color:#c4c5bf;font-size:12px;margin:0 0 12px}
+.creator-credit img{width:20px;height:20px;flex:none}
+.lab-stages{padding:0;margin:12px 0;list-style:none}
+.lab-stages li{border-top:1px solid #3a3c39;padding:9px 0;display:grid;gap:3px}
+.lab-stages li strong{font-size:14px}
+.lab-stages li p{margin:0;font-size:13px;line-height:1.45;color:#d2d0c6}

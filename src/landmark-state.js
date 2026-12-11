@@ -66,7 +66,14 @@ export function drawCampusOnTerrain(ctx,foundation,id="bayes",view={}){
     for(let i=0;i<4;i++){const x=left+4+i*(right-left-6)/4;
      poly(wall([[x,y],[x+5,y],[x+5,y-4],[x,y-4]]),style.glass);}
    }
-  }else if(id==='essec'){
+  }else if(id==='particle-lab'){
+   poly(wall([[-38,0],[30,0],[30,-17],[-38,-17]]),'#4c555a','#252b2d');
+   poly(wall([[30,0],[42,-8],[42,-25],[30,-17]]),'#30393e');
+   poly(wall([[-38,-17],[30,-17],[42,-25],[-26,-25]]),'#acbabd');
+   poly(wall([[-31,-14],[23,-14],[23,-4],[-31,-4]]),'#718b8f');
+   for(const u of [-29,-12,5,22])poly(wall([[u,-14],[u+1.5,-14],[u+1.5,-4],[u,-4]]),'#e0e5e2');
+   poly(wall([[-11,-23],[12,-23],[12,-29],[-11,-29]]),'#d5dddc','#6b7c7c');
+ }else if(id==='essec'){
    poly(wall([[-37,0],[31,0],[31,-29],[-37,-29]]),'#c7c4ba','#948f82');
    poly(wall([[31,0],[42,-6],[42,-35],[31,-29]]),'#7b817d');
    poly(wall([[-37,-29],[31,-29],[42,-35],[-26,-35]]),'#e5e0d4');

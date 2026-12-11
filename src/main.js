@@ -24,7 +24,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  const faces=[
   {tag:'2022 · London',title:'Bayes Business School',copy:'I started studying Business with Finance.',rgb:[255,255,255]},
   {tag:'2024 · France',title:'ESSEC · Global BBA',copy:'I studied on the Global BBA programme during my exchange year.',rgb:[255,255,255]},
-  {tag:'May 2025 · First steps in software',title:'Learning to code by building',copy:'I began making software of my own.',rgb:[255,255,255]},
+  {tag:'Orbfolk · Project journal',title:'A profile you can walk through',copy:'A white planet and a little walker were the start of Particle Lab.',rgb:[255,255,255]},
   {tag:'December 2025 · A new direction',title:'I named the project Arthera.',copy:'I left university to focus on building it.',rgb:[255,255,255]}
  ];
  const seedFaces=faces.slice();
@@ -366,7 +366,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
   mode=m;document.body.dataset.worldView=m;syncExplorerAccess();active=w;displayed=-1;turn=0;phase=0;tilt=.376;
   faces.splice(0,faces.length,...(active?optionsForWorld(active):seedFaces));
   by('world-name').textContent=active?active.name:FIRST_WORLD.world.name;
-  by('world-mode').textContent=m==='seed'?'THE FIRST WORLD · BY XINDI':m==='community'?'COMMUNITY WORLD · REVIEWED PROFILE':m==='own'?(disk?'LOCAL STUDIO · SAVED ON THIS DEVICE':'LOCAL STUDIO · NOT SAVED'):'VISITOR COPY · OFFLINE';
+  by('world-mode').textContent=m==='seed'?'PERSONAL WORLD':m==='community'?'COMMUNITY WORLD · REVIEWED PROFILE':m==='own'?(disk?'LOCAL STUDIO · SAVED ON THIS DEVICE':'LOCAL STUDIO · NOT SAVED'):'VISITOR COPY · OFFLINE';
   by('studio-open').textContent=mode==='own'?'Edit world':'My world';
   by('world-tools').hidden=!active;by('world-tools').open=mode==='own';
   by('world-tools-label').textContent=mode==='own'?'World studio':'What lives here';
@@ -770,7 +770,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
   paintIdentity(profile,active,a,mode==='seed');
   by('profile-name').textContent=a.name;by('profile-bio').textContent=a.bio;by('profile-bio').hidden=!a.bio;
   by('profile-handle').textContent=published?'@'+directoryWorldId(published)+' · '+published.world.name:active.name;
-  paintSocial(by('profile-social'),a.links);
+  paintSocial(by('profile-social'),a.links);by('profile-credit').hidden=mode!=='seed';
   const follow=by('profile-follow');follow.hidden=!published;
   const update=()=>{if(published){const saved=following.has(directoryWorldId(published));follow.textContent=saved?'Unfollow':'Follow';follow.setAttribute('aria-pressed',String(saved));}};
   update();by('profile-visitor-status').textContent='';
@@ -1145,7 +1145,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
     startExperience();
     close(communityDialog);close(finder);
     lastVisit=source?directoryWorldId(c):null;lastVisitSource=source;
-    if(c===FIRST_WORLD){render('seed');notice('Visiting the first world.');}
+    if(c===FIRST_WORLD){render('seed');notice('Visiting '+FIRST_WORLD.world.name+'.');}
     else{
      render('community',{id:'published-'+c.id,name:c.world.name,theme:c.world.palette,rule:c.world.rule,style:c.world.style,avatar:{name:c.name,bio:c.bio,outfit:c.outfit,appearance:c.appearance,links:c.links},marks:[]},c);
      notice('Visiting a reviewed community profile.');
@@ -1236,7 +1236,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  const campusRoom=by('landmark-room'),places=by('journey-places'),landmarkPins=new Map();
  for(const [id,place] of Object.entries(LANDMARKS)){
    const pin=document.createElement('button'),label=document.createElement('span');
-   pin.type='button';pin.className='campus-pin';pin.hidden=true;pin.dataset.landmark=id;pin.setAttribute('aria-label','Enter '+place.title);label.textContent=place.label+' · '+({bayes:'2022',essec:'2024',arthera:'2025'}[id]);pin.append(label);viewport.append(pin);landmarkPins.set(id,pin);
+   pin.type='button';pin.className='campus-pin';pin.hidden=true;pin.dataset.landmark=id;pin.setAttribute('aria-label','Enter '+place.title);label.textContent=place.label+({bayes:' · 2022',essec:' · 2024',arthera:' · 2025'}[id]??'');pin.append(label);viewport.append(pin);landmarkPins.set(id,pin);
  }
  let surfaceMemory=null,campusOpener=null,viewer=null,landmarkId=null;
  function setCampus(view){
@@ -1262,17 +1262,20 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    catch{if(workshopDialog.open&&by('workshop-draft').value===draft){by('workshop-draft').focus();by('workshop-draft').select();by('workshop-brief-status').textContent='Copy the selected draft. Nothing was sent.';}}
  };
  workshopDialog.addEventListener('close',()=>{workshopForm.reset();draftWorkshop();});
- by('workshop-share').onclick=()=>{
-   by('public-link-value').value=publicLandmarkLink(location.href,'arthera');
-   by('public-link-status').textContent='This address opens the public Arthera Workshop.';
+ function shareLandmark(id){
+   by('public-link-value').value=publicLandmarkLink(location.href,id);
+   by('public-link-status').textContent='This address opens '+LANDMARKS[id].title+'.';
    open(linkDialog);
- };
+ }
+ by('workshop-share').onclick=()=>shareLandmark('arthera');
+ by('lab-share').onclick=()=>shareLandmark('particle-lab');
  function enterCampus(e){showPublicLandmark(e.currentTarget.dataset.landmark,e.currentTarget);}
  function showPublicLandmark(id,opener){
    if(mode!=='seed'||campusRoom.open||!Object.hasOwn(LANDMARKS,id))return;
    landmarkId=id;
    const item=LANDMARKS[id];
    by('workshop-visit').hidden=id!=='arthera';
+   by('particle-lab-journal').hidden=id!=='particle-lab';
    campusOpener=opener;surfaceMemory=rememberSurface({turn,tilt,phase,spinning,resumeAt});
    by('campus-meta').textContent=item.meta;by('campus-title').textContent=item.title;
    by('campus-role').textContent=item.role;by('campus-description').textContent=item.description;

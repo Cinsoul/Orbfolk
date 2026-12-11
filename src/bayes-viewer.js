@@ -94,6 +94,23 @@ function workshop(){
    box(3.65,0,-2.08,.25,2.96,3.36,'#514133');box(-4.45,2.95,-2.4,8.35,.22,2.45,'#75634f');
  }
 }
+function particleLab(){
+ box(-4.45,.02,-2.15,8.90,.16,4.12,'#738486');
+ box(-4.45,.17,-2.15,8.90,1.85,.19,'#5d6d72');
+ box(-4.45,.17,-1.96,.20,1.85,3.3,'#627176');
+ box(4.25,.17,-1.96,.20,1.85,3.3,'#627176');
+ if(!inside){
+  box(-4.54,2.02,-2.25,9.08,.24,3.68,'#afbfbd');
+  box(-1.20,2.24,-1.31,2.40,.44,1.15,'#94a6a6');
+  for(const x of [-4.1,-2.3,-.84,.68,2.17,4.03])box(x,.2,1.37,.11,1.83,.11,'#aebfba');
+ }else{
+  box(-.87,.18,-.75,1.74,.62,1.46,'#768b8a');
+  box(-.99,.80,-.87,1.98,.11,1.70,'#a5b3ab');
+  for(const x of [-3.18,2.39]){
+   box(x,.17,-1.47,.78,.90,.49,'#3a4547');box(x,1.07,-1.50,.78,.09,.52,'#c5d1cb');
+  }
+ }
+}
 function project(p,w,h){
  const [x,y,z]=p,c=Math.cos(yaw),s=Math.sin(yaw), dep=z*c-x*s;
  const k=Math.min((w-46)/11.6,h/8.7);
@@ -110,12 +127,21 @@ function draw(){
  for(let i=0;i<7;i++){ctx.beginPath();ctx.ellipse(0,0,w*(.19+i*.037),h*(.060+i*.014),0,0,2*H);ctx.strokeStyle='rgba(219,181,124,'+(.15-i*.014)+')';ctx.setLineDash(i%2?[2,5]:[]);ctx.stroke();}
  ctx.restore();ctx.setLineDash([]);
  boxFaces.length=0;floor();
- if(id==='essec')essec();else if(id==='arthera')workshop();else (inside?bayesIn:bayes)();
+ if(id==='essec')essec();else if(id==='arthera')workshop();else if(id==='particle-lab')particleLab();else (inside?bayesIn:bayes)();
  const projected=boxFaces.map(f=>({...f,q:f.p.map(p=>project(p,w,h))}));
  const dep=f=>f.q.reduce((n,p)=>n+p[2],0)/4;
  projected.sort((a,b)=>(a.layer??0)-(b.layer??0)||dep(a)-dep(b));
  for(const f of projected){
    ctx.beginPath();f.q.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fillStyle=f.c;ctx.fill();ctx.lineWidth=.48;ctx.strokeStyle=f.edge;ctx.stroke();
+ }
+ if(id==='particle-lab'&&inside){
+   for(let i=0;i<380;i++){
+     const y=1-2*(i+.5)/380,a=i*2.39996323,r=.76*Math.sqrt(1-y*y);
+     const [px,py,pz]=project([r*Math.cos(a),1.88+.76*y,r*Math.sin(a)],w,h);
+     ctx.fillStyle=pz>1?'#f3f7ef':'#9db3ad';ctx.globalAlpha=pz>1?.84:.35;
+     ctx.fillRect(px,py,1.25,1.25);
+   }
+   ctx.globalAlpha=1;
  }
  // One human-scale silhouette makes the building mass legible.
  const [x,y]=project([1.92,0,3.05],w,h),ss=Math.min(w/570,h/400);
