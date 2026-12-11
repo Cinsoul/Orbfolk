@@ -11,7 +11,7 @@ import {STARTER_BUILDINGS,PLOTS,buildingSpec,occupant,customSite,projectedSite,P
 import community from './community.mjs';
 import {checkCharacter} from './registry.mjs';
 import {worldNameConflict,worldNameKey} from './world-names.js';
-import {DEFAULT_EXPLORER_SCALE,explorerProfileEnabled,HOST_WALK,hostArmArt,hostHeading,hostLegArt,publicWalker,surfaceStride} from './walker-motion.js';
+import {DEFAULT_EXPLORER_SCALE,explorerProfileEnabled,hostArmArt,hostBodyRig,hostHeading,hostLegArt,hostOrientation,hostPose,hostTurn,turnHeadMix,publicWalker,surfaceStride} from './walker-motion.js';
 import {makeSurface,planetFrame,surfaceDot,paintStyle} from './particle-surface.js';
 import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyle,sameStyle,styleBrief} from './planet-style.js';
 (() => {
@@ -129,8 +129,10 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    const gaitSpeed=walking?({slow:1,steady:1.23,quick:1.48}[walkSession.speed]):1;
    const xAt=q=>walking?routeX(lane,q,walkSession.speed):onRidge(q);
    const walkerX=xAt(walkTime);
-   const heading=hostMode?hostHeading(phase*walkingPace-.46):null;
-   const facing=walking?lane.facing:(heading?.facing??(Math.cos(phase*walkingPace-.46)<0?-1:1));
+   const heading=hostMode?(walking
+     ? hostOrientation(walking.done?0:lane.facing*Math.sin(Math.PI*walking.progress))
+     : hostHeading(phase*walkingPace-.46)):null;
+   const facing=heading?.facing??(walking?lane.facing:(Math.cos(phase*walkingPace-.46)<0?-1:1));
    const arc=walking?0:angle(phase);
    const metric=500/size, bodyY=ridgeY(walkerX);
    hit.style.left=(100*walkerX/size).toFixed(2)+'%';
@@ -146,32 +148,52 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    art.toggleAttribute('hidden',role!=='default');
    host.toggleAttribute('hidden',role!=='host');
    by('walker-position').toggleAttribute('hidden',role!=='community');
-   if(hostMode)host.dataset.pose=heading.view;
+   const turning=hostMode&&!walking&&!motion.matches
+     ?hostTurn(phase,phase*walkingPace-.46,walkingPace,xAt,ridgeY,size):null;
+   if(hostMode)host.dataset.pose=turning?'turn':heading.view;
    const sprite=role==='host'?asset('./founder/xindi-'+(heading.view==='front'?'front':'three-quarter')+'.svg'):null;
-   for(const layer of [image,by('host-torso')]){
-     if(sprite&&layer.getAttribute('href')!==sprite)layer.setAttribute('href',sprite);
-     if(!sprite&&layer.hasAttribute('href'))layer.removeAttribute('href');
+   if(sprite&&image.getAttribute('href')!==sprite)image.setAttribute('href',sprite);
+   const turnFront=by('host-turn-front'),turnSide=by('host-turn-side');
+   image.setAttribute('opacity',turning?'0':'1');
+   if(turning){
+     const mix=turnHeadMix(turning.headYaw);
+     for(const [layer,name,opacity] of [[turnFront,'front',mix.front],[turnSide,'three-quarter',mix.side]]){
+       const url=asset('./founder/xindi-'+name+'.svg');
+       if(layer.getAttribute('href')!==url)layer.setAttribute('href',url);
+       layer.setAttribute('opacity',opacity.toFixed(3));
+     }
+     turnSide.setAttribute('transform','translate(28 40) scale('+(mix.flip?-.9:.9)+' .9) translate(-28 -40)');
+   }else{
+     turnFront.setAttribute('opacity','0');turnSide.setAttribute('opacity','0');
    }
+   if(!sprite&&image.hasAttribute('href'))image.removeAttribute('href');
    if(role!=='community'){
      const style=role==='host'?'host':'trail';
      const puppet=role==='host'?host:art;
-     const gait=surfaceStride(walkTime,xAt,size,{...(hostMode?HOST_WALK:{}),staticPose:motion.matches||heading?.view==='front'});
      const isHost=role==='host', renderScale=isHost?1:DEFAULT_EXPLORER_SCALE;
      puppet.setAttribute('transform','translate('+(walkerX*metric).toFixed(2)+' '+(bodyY*metric).toFixed(2)+') scale('+renderScale+')');
-     by(style+'-figure').setAttribute('transform','scale('+facing+' 1)');
+     by(style+'-figure').setAttribute('transform','scale('+(turning?.facing??facing)+' 1)');
      if(isHost){
-       for(const [id,hip,step] of [['back',24,gait.back],['front',32,gait.front]]){
-         const dx=28+(step.x-walkerX)*metric*facing/.6;
-         const dy=78+(ridgeY(step.x)-bodyY-step.lift)*metric/.6-3;
-         const pixels=hostLegArt({x:hip,y:55},{x:dx,y:dy},step.pitch);
-         by('host-'+id).setAttribute('d',pixels.leg);
-         by('host-'+id+'-shoe').setAttribute('d',pixels.foot);
-         by('host-'+id+'-sole').setAttribute('d',pixels.sole);
+       const pose=turning??hostPose(walkTime,xAt,ridgeY,size,heading,{still:motion.matches||walking?.done,effort:walking?Math.sin(Math.PI*walking.progress):1,pace:gaitSpeed});
+       for(const {id,hip,ankle,pitch} of pose.legs){
+         const yaw=turning?.feetYaw??heading.side, flipped=yaw<0, x=v=>flipped?56-v:v;
+         const pixels=hostLegArt({...hip,x:x(hip.x)},{...ankle,x:x(ankle.x)},pitch,Math.abs(yaw));
+         for(const [suffix,path] of [['',pixels.leg],['-shoe',pixels.foot],['-sole',pixels.sole]]){
+           const layer=by('host-'+id+suffix);
+           layer.setAttribute('d',path);
+           layer.setAttribute('transform',flipped?'translate(56 0) scale(-1 1)':'');
+         }
        }
-       const arm=hostArmArt({x:36,y:42},gait.arm*.45), rear=hostArmArt({x:19,y:43},gait.arm*.45,true);
+       const rig=hostBodyRig(pose,turning?.shoulderYaw??heading.side);
+       for(const [id,d] of [['shirt',rig.shirt],['shirt-shadow',rig.shadow],['collar',rig.collar],['belt',rig.belt]])
+         by('host-'+id).setAttribute('d',d);
+       by('host-head').setAttribute('transform','translate('+
+         (rig.neck.x-28).toFixed(2)+' '+(rig.neck.y-38.1).toFixed(2)+') rotate('+(rig.tilt*.32).toFixed(2)+' 28 38.1)');
+       const arm=hostArmArt(rig.near,pose.swing), rear=hostArmArt(rig.rear,pose.swing,true);
        by('host-arm').setAttribute('d',arm.forearm);by('host-sleeve').setAttribute('d',arm.sleeve);
        by('host-rear-arm').setAttribute('d',rear.forearm);by('host-rear-sleeve').setAttribute('d',rear.sleeve);
      }else{
+       const gait=surfaceStride(walkTime,xAt,size,{staticPose:motion.matches||walking?.done});
        for(const [id,hip,step] of [['back',-2,gait.back],['front',3,gait.front]]){
          const dx=(step.x-walkerX)*metric*facing/renderScale;
          const dy=(ridgeY(step.x)-bodyY-step.lift*renderScale)*metric/renderScale-1;
