@@ -166,9 +166,9 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
          by('host-'+id+'-shoe').setAttribute('d',pixels.foot);
          by('host-'+id+'-sole').setAttribute('d',pixels.sole);
        }
-       const shift='translate(0 '+pose.bob.toFixed(2)+')';
-       by('host-torso').setAttribute('transform',shift);by('host-head').setAttribute('transform',shift);
-       const arm=hostArmArt({x:36,y:42+pose.bob},pose.swing), rear=hostArmArt({x:20,y:42+pose.bob},pose.swing,true);
+       const body='translate('+pose.shift.toFixed(2)+' '+pose.bob.toFixed(2)+') rotate('+pose.lean.toFixed(2)+' 28 53.7)';
+       for(const id of ['torso','head','arm','sleeve','rear-arm','rear-sleeve'])by('host-'+id).setAttribute('transform',body);
+       const arm=hostArmArt({x:36,y:42},pose.swing), rear=hostArmArt({x:20,y:42},pose.swing,true);
        by('host-arm').setAttribute('d',arm.forearm);by('host-sleeve').setAttribute('d',arm.sleeve);
        by('host-rear-arm').setAttribute('d',rear.forearm);by('host-rear-sleeve').setAttribute('d',rear.sleeve);
      }else{

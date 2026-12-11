@@ -91,19 +91,31 @@ export function hostPose(time,xAt,ridgeY,size,heading,{still=false,effort=1,pace
  const weight=still?0:heading.side*effort;
  const rate=HOST_WALK.rate*pace;
  const stride=surfaceStride(time,xAt,size,{...HOST_WALK,rate});
- // Highest over the support foot, lowest just after the heel receives weight.
- const bob=(.55+.8*Math.cos(2*TAU*(time*rate-.06)))*weight;
- const legs=['back','front'].map((id,i)=>{
-   const sign=i?1:-1,hipX=28+sign*(5-heading.side*1.5);
+ // Transfer weight during the short interval when both feet touch down.
+ const contactWeight=phase=>smooth(phase/.15)*smooth((HOST_WALK.hold-phase)/.15);
+ const tracks=['back','front'].map((id,i)=>{
+   const step=stride[id],sign=i?1:-1;
+   const hipX=28+sign*(5-heading.side*1.5);
    const neutral=28+sign*5;
-   const step=stride[id];
-   const dx=(step.x-x)*metric*heading.facing;
-   const ankleX=neutral+weight*(clamp(dx,-11,11)+hipX-neutral);
+   const travel=clamp((step.x-x)*metric*heading.facing,-9,9);
+   const ankleX=neutral+weight*(travel+hipX-neutral);
    const worldX=x+(ankleX-28)*heading.facing/metric;
    const ankleY=75+(ridgeY(worldX)-y-step.lift*weight)*metric;
-   return {id,hip:{x:hipX,y:53.7+bob},ankle:{x:ankleX,y:ankleY},pitch:hostFootRoll(step.phase)*weight};
+   return {id,hipX,ankle:{x:ankleX,y:ankleY},pitch:hostFootRoll(step.phase)*weight,
+     travel,contact:contactWeight(step.phase)};
  });
- // A forward leg pulls the opposite shoulder forward, not its own.
- const swing=clamp((legs[0].ankle.x-legs[1].ankle.x+10-3*heading.side*weight)*2.4,-16,16);
- return {legs,swing,bob};
+ const [rear,near]=tracks;
+ const support=(rear.travel*rear.contact+near.travel*near.contact)/Math.max(.001,rear.contact+near.contact);
+ const shift=clamp(support*.26,-1.25,1.25)*weight;
+ const lean=(2.4+clamp(support*.29,-1.25,1.25))*weight;
+ const cycle=time*rate;
+ const desiredY=53.7+(.32+.63*Math.cos(2*TAU*(cycle-.045)))*weight;
+ // Shorten the reach by lowering the pelvis, not by sliding a planted shoe.
+ const reach=22.45;
+ const yMin=Math.max(...tracks.map(t=>t.ankle.y-
+   Math.sqrt(Math.max(0,reach*reach-(t.ankle.x-t.hipX-shift)**2))));
+ const hipY=Math.max(desiredY,yMin);
+ const legs=tracks.map(({id,hipX,ankle,pitch})=>({id,hip:{x:hipX+shift,y:hipY},ankle,pitch}));
+ const swing=weight?clamp((rear.travel-near.travel)*2.5,-16,16)*weight:0;
+ return {legs,swing,bob:hipY-53.7,shift,lean};
 }

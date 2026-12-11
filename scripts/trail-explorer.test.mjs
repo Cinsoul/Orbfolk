@@ -124,3 +124,23 @@ test('front and three-quarter artwork use the same one-pixel lip tone',async()=>
   assert.doesNotMatch(svg,/#944e51/);
  }
 });
+
+test('pelvis follows the supporting step without pulling the ankles off their contact tracks',async()=>{
+ const {hostPose,hostOrientation,hostLeg}=await import('../src/walker-motion.js');
+ for(const direction of [-1,1]){
+  const heading=hostOrientation(direction),x=t=>250+t*39*direction,ridge=x=>65+(x-250)**2/1300;
+  let lo=Infinity,hi=-Infinity;
+  for(let i=0;i<120;i++){
+   const pose=hostPose(i/120,x,ridge,500,heading);
+   lo=Math.min(lo,pose.shift);hi=Math.max(hi,pose.shift);
+   for(const {hip,ankle} of pose.legs){
+    const solved=hostLeg(hip,ankle).ankle;
+    assert.ok(Math.hypot(solved.x-ankle.x,solved.y-ankle.y)<1e-8);
+   }
+   assert.ok(pose.lean>0&&pose.lean<4);
+  }
+  assert.ok(lo<-.35&&hi>.35);
+  const still=hostPose(.1,x,ridge,500,heading,{still:true});
+  assert.deepEqual([still.shift,still.lean,still.swing],[0,0,0]);
+ }
+});
