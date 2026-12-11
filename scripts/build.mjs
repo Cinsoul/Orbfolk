@@ -1,0 +1,28 @@
+import {cp, mkdir, readFile, readdir, rm, writeFile} from 'node:fs/promises';
+import {fileURLToPath} from 'node:url';
+import {join, resolve} from 'node:path';
+import {checkCharacter} from '../src/registry.mjs';
+const root = fileURLToPath(new URL('..', import.meta.url));
+const input = join(root,'community/characters');
+const files = (await readdir(input,{withFileTypes:true})).filter(f=>!f.name.startsWith('.'));
+const seen = new Set(), characters = [];
+for (const entry of files.sort((a,b)=>a.name.localeCompare(b.name,'en'))) {
+  if (!entry.isFile() || !entry.name.endsWith('.json')) throw new Error(entry.name+': only regular JSON files are accepted.');
+  try {
+    const raw = await readFile(join(input,entry.name));
+    if(raw.length>4096)throw new Error('Limit character files to 4 KiB.');
+    const c=checkCharacter(JSON.parse(raw),entry.name);
+    if(seen.has(c.id))throw new Error('Duplicate character ID.');
+    seen.add(c.id);characters.push(c);
+  } catch (e) { throw new Error(entry.name+': '+e.message); }
+}
+console.log('Validated '+characters.length+' community characters.');
+if(!process.argv.includes('--check')){
+  const dist=resolve(root,'dist');
+  await rm(dist,{recursive:true,force:true});
+  await mkdir(join(dist,'assets'),{recursive:true});
+  await cp(join(root,'index.html'),join(dist,'index.html'));
+  for(const file of ['world.css','world-data.js','main.js','registry.mjs']) await cp(join(root,'src',file),join(dist,'assets',file));
+  await writeFile(join(dist,'assets','community.mjs'),'export default '+JSON.stringify(characters,null,2)+';\n');
+  console.log('Built dist/index.html');
+}
