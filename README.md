@@ -33,3 +33,9 @@ A local draft is not published. A submission does not go live until it is review
 - `community/characters/` — reviewed directory source, one JSON per explorer.
 - `scripts/` — dependency-free build, local server and tests.
 - GitHub Actions validates PRs; the separate Pages workflow is manual and restricted to `main`.
+
+## Campus landmark study
+
+Xindi’s first world has one working building entrance. Open Bayes from the globe or the text entrance, switch between the study space and exterior, and then return to the same location. Clicking the explorer still opens the profile, not the building.
+
+The model is an original, simplified study based on the [Bayes undergraduate campus description](https://www.bayes.citystgeorges.ac.uk/about/find-us) and [LTS Architects’ Drysdale Building reference](https://www.lts-architects.co.uk/project/drysdale-building/), not a measured building model. The [historical Bayes mark](https://commons.wikimedia.org/wiki/File:Bayes_Business_School_Logo.svg) is used only to identify the institution, not to suggest endorsement; the project does not offer it as a community asset.

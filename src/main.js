@@ -1,3 +1,5 @@
+import {campusAnchor,rememberSurface,returnToSurface} from './landmark-state.js';
+import {bayesViewer} from './bayes-viewer.js';
 import {ZONES,CAPACITY,surfaceItems,pageItems,appearance,visitSnapshot,publicCharacter} from './world-zones.js';
 import WorldData from './world-data.js';
 import community from './community.mjs';
@@ -158,6 +160,9 @@ import {checkCharacter} from './registry.mjs';
        else{ctx.arc(x,y,q*.70,0,TAU);ctx.stroke();ctx.beginPath();ctx.arc(x,y,Math.max(1.3,q*.26),0,TAU);ctx.fill();}
      }
    }
+   const campus=mode==='seed'?campusAnchor(turn,size,ridgeY):null;
+   campusPin.hidden=!campus;
+   if(campus){campusPin.style.left=campus.x.toFixed(2)+'%';campusPin.style.top=campus.y.toFixed(2)+'%';}
    const metric=500/size, bodyY=ridgeY(walkerX);
    hit.style.top=(200*(bodyY-size*.040)/size).toFixed(2)+'%';
    const stride=Math.sin(phase*gait*Math.PI*2);
@@ -186,7 +191,7 @@ import {checkCharacter} from './registry.mjs';
  function tick(){
    const now=performance.now();
    const dt=last?Math.min(.1,Math.max(0,(now-last)/1000)):0;last=now;
-   if(spinning&&!grab&&!document.hidden&&!document.querySelector('dialog[open]')&&!avatarHover&&document.activeElement!==by('avatar-hit')&&now>=resumeAt){
+   if(spinning&&!grab&&!document.hidden&&!document.querySelector('dialog[open]')&&!avatarHover&&!campusHover&&![by('avatar-hit'),campusPin].includes(document.activeElement)&&now>=resumeAt){
      const ramp=resumeAt?Math.min(1,(now-resumeAt)/480):1;
      const eased=ramp*ramp*(3-2*ramp);
      turn+=dt*unit/7.5*eased;phase+=dt*.68*eased;
@@ -315,7 +320,7 @@ import {checkCharacter} from './registry.mjs';
   by('world-name').textContent=active?active.name:'A world out of particles.';
   by('world-mode').textContent=m==='seed'?'THE FIRST WORLD · BY XINDI':m==='community'?'COMMUNITY WORLD · REVIEWED PROFILE':m==='own'?(disk?'LOCAL STUDIO · SAVED ON THIS DEVICE':'LOCAL STUDIO · NOT SAVED'):'VISITOR COPY · OFFLINE';
   by('studio-open').textContent=owned?(mode==='own'?'Edit my world':'Open my world'):'Create a world';
-  by('seed-return').hidden=m==='seed';by('share-character').hidden=m!=='own';by('export-visit').hidden=m!=='own';by('review-open').hidden=m!=='own';by('leave-mark').hidden=m!=='visitor';by('local-obs').hidden=!active;
+  by('bayes-list').hidden=m!=='seed';by('seed-return').hidden=m==='seed';by('share-character').hidden=m!=='own';by('export-visit').hidden=m!=='own';by('review-open').hidden=m!=='own';by('leave-mark').hidden=m!=='visitor';by('local-obs').hidden=!active;
   surface=[];zonePage=0;by('add-object').hidden=m!=='own';
   by('avatar-hit').setAttribute('aria-label','Open '+(active?.avatar.name??'Xindi Wang')+'’s profile');
   const palette={sand:['#fff0ca','#f1cf9d','#a780b9'],moss:['#efebd4','#9de1ac','#497c65'],lilac:['#fff0e8','#c9bdff','#7957ad']};
@@ -498,6 +503,33 @@ import {checkCharacter} from './registry.mjs';
  by('community-empty').hidden=community.length>0;
  if(owned)by('studio-open').textContent='Open my world';
 
+ const campusPin=by('bayes-hit'),campusRoom=by('bayes-room'),campusList=by('bayes-list');
+ let campusHover=false,surfaceMemory=null,campusOpener=null,viewer=null;
+ campusPin.addEventListener('pointerenter',()=>{campusHover=true;});
+ campusPin.addEventListener('pointerleave',()=>{campusHover=false;});
+ function setCampus(view){
+   for(const b of campusRoom.querySelectorAll('[data-campus-view]'))b.setAttribute('aria-pressed',String(b.dataset.campusView===view));
+   by('campus-canvas').setAttribute('aria-label','Drysdale Building '+(view==='study'?'study space':'exterior')+' illustration');
+   viewer.show(view);
+ }
+ for(const b of campusRoom.querySelectorAll('[data-campus-view]'))b.onclick=()=>setCampus(b.dataset.campusView);
+ function enterCampus(e){
+   if(mode!=='seed'||campusRoom.open)return;
+   campusOpener=e.currentTarget;surfaceMemory=rememberSurface({turn,tilt,phase,spinning,resumeAt});
+   campusRoom.showModal();
+   if(!viewer)viewer=bayesViewer(by('campus-canvas'));
+   setCampus('study');by('campus-close').focus();
+ }
+ campusPin.onclick=enterCampus;campusList.onclick=enterCampus;
+ by('campus-close').onclick=()=>campusRoom.close();
+ campusRoom.addEventListener('close',()=>{
+   if(!surfaceMemory)return;
+   ({turn,tilt,phase,spinning,resumeAt}=returnToSurface(surfaceMemory,performance.now()));
+   grab=null;last=0;surfaceMemory=null;
+   show(norm(Math.floor(turn/unit)));draw();restart();
+   const target=campusOpener?.hidden?campusList:campusOpener;target?.focus({preventScroll:true});
+   campusOpener=null;
+ });
  let avatarHover=false;
  by('avatar-hit').addEventListener('pointerenter',()=>{avatarHover=true;});
  by('avatar-hit').addEventListener('pointerleave',()=>{avatarHover=false;});

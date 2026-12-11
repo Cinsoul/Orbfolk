@@ -32,14 +32,25 @@
 <path id="stride-front" d="M 2 -14 L 4 -7 L 4 -.7 L 7 -.6" stroke="#f1d5a5" stroke-width="3.5"/>
 <path id="swing-arm" d="M 4 -23 L 6 -19 L 8 -15" stroke="#fff0ce" stroke-width="2.5"/>
 </g></g></g></svg>
-<button type="button" id="avatar-hit" class="avatar-hit" aria-label="Open Xindi Wang’s profile" hidden></button>
+<button type="button" id="bayes-hit" class="campus-pin" aria-label="Enter Bayes study space" hidden>
+  <svg viewBox="0 0 100 62" aria-hidden="true" focusable="false">
+    <path d="M6 54 61 62 95 47 38 39Z" fill="#352c23" stroke="#b29a78" stroke-width="1"/>
+    <path d="M14 23 63 30 63 54 14 47Z" fill="#784f3c"/><path d="M63 30 86 19 86 43 63 54Z" fill="#503e35"/><path d="M14 23 38 12 86 19 63 30Z" fill="#a58c6a"/>
+    <path d="M14 34 63 41 86 30" fill="none" stroke="#c5b297" stroke-width="2.4"/>
+    <path d="M19 37 59 43 59 51 19 45Z" fill="#69847f"/>
+    <path d="M25 38v8m8-6v7m8-6v7m8-6v7" stroke="#ead6af" stroke-width="1.3"/>
+    <path d="M20 28l37 5m-36-2l35 5" stroke="#b27c56" stroke-width="1.1"/>
+    <circle cx="34" cy="49" r="2" fill="#ffe9b3"/>
+  </svg><span>Bayes</span>
+ </button>
+ <button type="button" id="avatar-hit" class="avatar-hit" aria-label="Open Xindi Wang’s profile" hidden></button>
 <span class="gesture-line" id="gesture-line" aria-hidden="true" hidden>Drag the planet</span>
 </div>
 </div>
 <div class="world-actions" aria-label="World actions">
     <button class="primary" type="button" id="studio-open">Create a world</button>
     <button class="secondary" type="button" id="visit-open">Visit a world</button>
-    <button class="text-action" type="button" id="profile-open">Explorer profile</button>
+    <button class="text-action" type="button" id="profile-open">Explorer profile</button><button class="text-action" type="button" id="bayes-list">Enter Bayes</button>
     <button class="text-action" type="button" id="seed-return" hidden>Back to Xindi’s world</button>
     <button class="secondary" type="button" id="export-visit" hidden>Share a visit</button>
     <button class="secondary" type="button" id="review-open" hidden>Review a landmark</button><button class="text-action" type="button" id="share-character" hidden>Contribute explorer</button>
@@ -110,6 +121,18 @@
  <details class="social-fields"><summary>Optional social profiles</summary><p class="soft">Optional. Your bio and links stay in the local draft unless you select them when sharing.</p><label>X<input data-social="X" type="url" maxlength="250" placeholder="https://"></label><label>Instagram<input data-social="Instagram" type="url" maxlength="250" placeholder="https://"></label><label>YouTube<input data-social="YouTube" type="url" maxlength="250" placeholder="https://"></label><label>GitHub<input data-social="GitHub" type="url" maxlength="250" placeholder="https://"></label><label>LinkedIn<input data-social="LinkedIn" type="url" maxlength="250" placeholder="https://"></label></details></fieldset>
  <p id="studio-error" class="error" role="alert"></p><button type="submit" class="primary">Save my world</button>
  </form></dialog>
+ <dialog id="bayes-room" class="campus-dialog" aria-labelledby="campus-title">
+ <div class="dialog-head"><p class="folio">2022 · LONDON / A JOURNEY IN PLACES</p><button type="button" id="campus-close" class="text-action">Back to planet</button></div>
+ <div class="campus-content">
+  <div class="campus-scene"><div class="campus-switch" aria-label="Building view"><button type="button" class="secondary" data-campus-view="study" aria-pressed="true">Study space</button><button type="button" class="secondary" data-campus-view="exterior" aria-pressed="false">Exterior</button></div>
+  <canvas id="campus-canvas" tabindex="0" aria-label="Drysdale Building study space illustration" aria-describedby="campus-hint"></canvas><p id="campus-hint" class="soft">Drag or use the arrow keys to look around.</p></div>
+  <article class="campus-copy"><img class="campus-logo" src="./assets/bayes-2021.svg" alt="Bayes Business School historical mark">
+  <h2 id="campus-title">Bayes Business School</h2><p class="soft">Business with Finance · Undergraduate studies began in 2022</p>
+  <p>The Drysdale Building at Northampton Square is the reference for this stop. The study space is a simplified model of the glazing, mezzanine and desks, not a scan or a record of the rooms I used.</p>
+  <p class="campus-sources"><a href="https://www.bayes.citystgeorges.ac.uk/about/find-us">Undergraduate campus</a> · <a href="https://www.lts-architects.co.uk/project/drysdale-building/">Architect’s reference</a></p>
+  </article>
+ </div>
+ </dialog>
  <dialog id="profile" aria-labelledby="profile-name"><div class="dialog-head"><p class="folio">EXPLORER PROFILE</p><button data-close="profile" type="button" class="text-action">Close</button></div>
  <h2 id="profile-name"></h2><p id="profile-bio" class="soft"></p><nav id="profile-social" class="profile-social" aria-label="Explorer social profiles"></nav><a id="profile-about" href="#about" class="read-link">About Xindi ↘</a></dialog>
  <dialog id="submission-dialog" aria-labelledby="submission-title"><form id="submission-form">
