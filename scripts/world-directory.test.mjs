@@ -33,3 +33,13 @@ test('public links resolve only reviewed IDs and contain no private data',async(
  assert.equal(publicWorldLink(base,{...world},rows),null);
  assert.equal(publicWorldLink(base,null,rows),null);
 });
+
+test('the compact community omits the already visible founder and only shows useful controls',async()=>{
+ const {discoveryVisibility}=await import('../src/world-directory.js');
+ assert.deepEqual(directoryPage([],{includeFounder:false}).items,[]);
+ assert.equal(directoryPage(rows,{includeFounder:false}).total,14);
+ assert.equal(directoryPage(rows,{includeFounder:false,query:'Xindi'}).total,0);
+ assert.deepEqual(discoveryVisibility(0),{empty:true,search:false,flow:false});
+ assert.deepEqual(discoveryVisibility(3),{empty:false,search:true,flow:false});
+ assert.deepEqual(discoveryVisibility(6),{empty:false,search:true,flow:true});
+});

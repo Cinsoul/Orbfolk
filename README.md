@@ -63,3 +63,7 @@ In your private world, Design a walking route lets you pick a placed building an
 Creative proposals can also include `"route":{"handle":"building-1","speed":"steady"}`, using an exported building handle and a supported pace. An empty moves list is valid for a route-only proposal. Mixed proposals preview the proposed layout and walking destination together, without applying them. Returning to the review or discarding the preview does not save anything; Apply proposal is required for changes.
 
 A route can stop on arrival or wave with the explorer's feet planted. Set it in the private route editor, or include optional `"arrival":"wave"` in the route proposal. Existing routes default to stopping. Reduced-motion previews still show the arrival without the gesture animation.
+
+New visitors start with a minimalist entrance. Start exploring unlocks planet controls, Profile and Community. Public world links skip that gate. Community opens in a separate panel and omits the founder's already visible planet; search appears at three reviewed profiles and the motion filter at six. Personal history opens from the explorer profile, while import, public sharing and AI collaboration are grouped under More.
+
+World Studio presents a quick-create view with two name fields and planet colour chips. A live preview updates without saving; motion, outfit and appearance, reference photo, and optional public-profile fields stay collapsed until requested. Editing the world preserves saved buildings and walking routes.
