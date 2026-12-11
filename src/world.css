@@ -164,3 +164,8 @@ dialog .checkline input{width:17px;height:17px;min-height:17px;flex:none;accent-
 #building-map{display:block;max-width:320px;width:100%;aspect-ratio:1;touch-action:none;cursor:crosshair;margin-inline:auto}
 #building-placement{min-height:2.5em;margin:7px 0 0}
 @media(max-width:560px){.plot-layout{grid-template-columns:1fr}#building-map{max-width:230px}}
+
+#creative-dialog label{display:block;margin-top:10px}
+#creative-dialog textarea{width:100%;display:block;min-height:75px;font:12px/1.45 ui-monospace,monospace}
+#creative-review{border-top:1px solid #423d35;margin-top:10px;padding-top:8px}
+#creative-review li{overflow-wrap:anywhere}

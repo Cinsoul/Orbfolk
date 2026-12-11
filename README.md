@@ -51,3 +51,9 @@ Published worlds can be shared with `?world=<reviewed-id>`; `?world=xindi` opens
 The founder buildings have separate spherical positions and facing directions; they rotate into and out of view with the planet. In a local world, Design a building supports Workshop, Campus and Tower templates, 1–4 floors, selected colours and headings, and eight fixed plots. Occupied plots cannot be overwritten. Buildings are stored locally and only included in a visit file if individually selected. This is a preset-based placement editor, not freeform drag-and-drop or structural simulation.
 
 The building studio's pole-view map supports tap and drag to preview one of the same eight plots. A blocked plot keeps the original selection; releasing over an empty plot selects it, and only the Place building button saves it. Keyboard users can select with the numbered plot controls. See on planet turns the view back to an existing creation's saved location.
+
+## Proposal files for external creative tools
+
+In your own world, select **Collaborate by file**. After placing at least one building, prepare a workspace and share the JSON with a tool of your choice. The workspace contains anonymous handles and plot geometry, not your profile, local world ID, building titles, visit data or account access. Ask the tool to return only the nested proposal object, with moves such as `{"handle":"building-1","plot":2}` (zero-based, so this is Plot 3 in the UI).
+
+Bring the reply back to the same tab and preview it. Missing, stale or foreign receipts, unexpected fields and collisions are rejected. The preview is a before/after list, not an update. Applying saves locally as a single operation; the last proposal can be undone in the current session unless the building layout was edited afterwards. No API credentials, executable code, plug-in connection, or automatic data transfer are involved.

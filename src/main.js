@@ -3,6 +3,7 @@ import {LANDMARKS,CHAPTER_LANDMARKS} from './landmark-route.js';
 import {bayesViewer} from './bayes-viewer.js';
 import {ZONES,CAPACITY,surfaceItems,pageItems,appearance,visitSnapshot,publicCharacter} from './world-zones.js';
 import {FIRST_WORLD,WORLD_FLOWS,directoryPage,publicWorldAt,publicWorldLink} from './world-directory.js';
+import {PROPOSAL_LIMIT,makeWorkspace,planMoves,undoMoves} from './creative-workspace.js';
 import WorldData from './world-data.js';
 import {STARTER_BUILDINGS,PLOTS,buildingSpec,occupant,customSite,projectedSite,PLOT_MAP_POINTS,snapPlot} from './planet-construction.js';
 import community from './community.mjs';
@@ -358,7 +359,7 @@ import {checkCharacter} from './registry.mjs';
   by('world-name').textContent=active?active.name:'A world out of particles.';
   by('world-mode').textContent=m==='seed'?'THE FIRST WORLD · BY XINDI':m==='community'?'COMMUNITY WORLD · REVIEWED PROFILE':m==='own'?(disk?'LOCAL STUDIO · SAVED ON THIS DEVICE':'LOCAL STUDIO · NOT SAVED'):'VISITOR COPY · OFFLINE';
   by('studio-open').textContent=owned?(mode==='own'?'Edit my world':'Open my world'):'Create a world';
-  by('journey-places').hidden=m!=='seed';by('journey-places').open=false;by('seed-return').hidden=m==='seed';by('share-character').hidden=m!=='own';by('export-visit').hidden=m!=='own';by('review-open').hidden=m!=='own';by('leave-mark').hidden=m!=='visitor';by('local-obs').hidden=!active;
+  by('journey-places').hidden=m!=='seed';by('journey-places').open=false;by('seed-return').hidden=m==='seed';by('share-character').hidden=m!=='own';by('export-visit').hidden=m!=='own';by('creative-open').hidden=m!=='own';by('review-open').hidden=m!=='own';by('leave-mark').hidden=m!=='visitor';by('local-obs').hidden=!active;
   surface=[];zonePage=0;by('add-object').hidden=m!=='own';by('build-open').hidden=m!=='own';
   const profileLabel='Open '+(active?.avatar.name??'Xindi Wang')+'’s profile';
   for(const id of ['header-profile','avatar-hit'])by(id).setAttribute('aria-label',profileLabel);
@@ -611,6 +612,88 @@ import {checkCharacter} from './registry.mjs';
   const u=URL.createObjectURL(new Blob([JSON.stringify({version:1,...body},null,2)],{type:'application/json'}));
   const a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);
  }
+ const creativeDialog=by('creative-dialog');
+ let receipt=null,creativeOutput=null,verified=null,lastUndo=null,creativeRead=0;
+ const receiptSlot=w=>'particle-worlds-creative-'+w.id;
+ function clearCreative(){
+   verified=null;by('creative-review').hidden=true;by('creative-diff').replaceChildren();by('creative-error').textContent='';
+ }
+ function creativeError(err){by('creative-error').textContent=err instanceof SyntaxError?'Use a valid JSON proposal.':err.message;}
+ function receiptFor(w){
+   if(receipt?.worldId===w.id)return receipt;
+   try{return JSON.parse(sessionStorage.getItem(receiptSlot(w)));}catch{return null;}
+ }
+ function refreshUndo(){
+   by('creative-undo').hidden=!lastUndo;
+ }
+ by('creative-open').onclick=()=>{
+   if(mode!=='own'||!owned)return;
+   creativeRead++;clearCreative();creativeOutput=null;by('creative-output').hidden=true;
+   by('creative-workspace').value='';by('creative-proposal').value='';by('creative-file').value='';
+   by('creative-status').textContent='';refreshUndo();open(creativeDialog);
+ };
+ creativeDialog.addEventListener('close',()=>{creativeRead++;clearCreative();});
+ by('creative-export').onclick=()=>{
+   if(mode!=='own'||!owned)return;
+   try{
+     clearCreative();
+     const prepared=makeWorkspace(owned,D.id());
+     receipt=prepared.receipt;creativeOutput=prepared.data;
+     try{sessionStorage.setItem(receiptSlot(owned),JSON.stringify(receipt));}catch{}
+     by('creative-workspace').value=JSON.stringify(creativeOutput,null,2);
+     by('creative-output').hidden=false;by('creative-status').textContent='Workspace ready. Ask your tool to return only the proposal object.';
+   }catch(err){creativeError(err);}
+ };
+ by('creative-download').onclick=()=>{if(creativeOutput&&mode==='own')writeFile(creativeOutput,'particle-worlds-creative-workspace.json');};
+ by('creative-proposal').oninput=()=>{creativeRead++;clearCreative();by('creative-file').value='';by('creative-status').textContent='';};
+ by('creative-file').onchange=async()=>{
+   const turn=++creativeRead,file=by('creative-file').files[0];
+   clearCreative();by('creative-status').textContent='';by('creative-proposal').value='';
+   if(!file)return;
+   try{
+     if(file.size>PROPOSAL_LIMIT)throw Error('The proposal is larger than 12 KB.');
+     const contents=await file.text();
+     if(turn!==creativeRead||!creativeDialog.open||by('creative-file').files[0]!==file)return;
+     by('creative-proposal').value=contents;
+   }catch(err){if(turn===creativeRead&&creativeDialog.open)creativeError(err);}
+ };
+ function readProposal(){
+   const raw=by('creative-proposal').value;
+   if(new TextEncoder().encode(raw).length>PROPOSAL_LIMIT)throw Error('The proposal is larger than 12 KB.');
+   return JSON.parse(raw);
+ }
+ by('creative-check').onclick=()=>{
+   if(mode!=='own'||!owned)return;
+   clearCreative();by('creative-status').textContent='';
+   try{
+     const raw=readProposal(),proof=receiptFor(owned),plan=planMoves(owned,proof,raw);
+     for(const d of plan.diff){
+       const li=document.createElement('li');
+       li.textContent=d.name+': Plot '+(d.from+1)+' → Plot '+(d.to+1);
+       by('creative-diff').append(li);
+     }
+     verified={raw,proof,source:by('creative-proposal').value};
+     by('creative-review').hidden=false;by('creative-status').textContent='Proposal checked. Your world has not changed.';
+   }catch(err){creativeError(err);}
+ };
+ by('creative-apply').onclick=()=>{
+   if(!verified||mode!=='own'||!owned||by('creative-proposal').value!==verified.source)return;
+   try{
+     const plan=planMoves(owned,verified.proof,verified.raw);
+     persist(plan.next);lastUndo=plan.undo;
+     receipt=null;try{sessionStorage.removeItem(receiptSlot(owned));}catch{}
+     clearCreative();refreshUndo();close(creativeDialog);render('own',owned);
+     focusBuilding(owned.marks.find(m=>m.id===plan.diff[0].id).building);
+     notice(disk?'Proposal applied locally. You can undo it in Collaborate by file.':'Proposal applied for this session. Local storage is unavailable.');
+   }catch(err){clearCreative();creativeError(err);}
+ };
+ by('creative-undo').onclick=()=>{
+   if(!lastUndo||mode!=='own'||!owned)return;
+   try{
+     persist(undoMoves(owned,lastUndo));lastUndo=null;clearCreative();refreshUndo();
+     render('own',owned);by('creative-status').textContent=disk?'Previous positions restored.':'Positions restored for this session.';
+   }catch(err){creativeError(err);}
+ };
  function visitOptions(){
    return {bio:by('visit-bio').checked,links:by('visit-links').checked,items:[...by('visit-items').querySelectorAll('input:checked')].map(input=>input.value)};
  }
