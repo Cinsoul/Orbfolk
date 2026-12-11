@@ -2,7 +2,7 @@
 
 Make a small world. Give it an explorer. Leave something for the next visitor.
 
-Quiet Field is Xindi’s particle planet. Click the walking explorer to see a profile, or create a private world with your own explorer. Xindi’s social links and personal timeline are still in **About Xindi** and the header.
+粒子 is Xindi’s particle planet. Click the walking explorer to see a profile, or create a private world with your own explorer. Xindi’s social links and personal timeline are still in **About Xindi** and the header.
 
 ## Run locally
 
@@ -36,17 +36,17 @@ A local draft is not published. A submission does not go live until it is review
 
 ## Campus landmark study
 
-Quiet Field has enterable buildings. Open Bayes from the globe or the text entrance, switch between the study space and exterior, and then return to the same location. Clicking the explorer still opens the profile, not the building.
+粒子 has enterable buildings. Open Bayes from the globe or the text entrance, switch between the study space and exterior, and then return to the same location. Clicking the explorer still opens the profile, not the building.
 
 The model is an original, simplified study based on the [Bayes undergraduate campus description](https://www.bayes.citystgeorges.ac.uk/about/find-us) and [LTS Architects’ Drysdale Building reference](https://www.lts-architects.co.uk/project/drysdale-building/), not a measured building model. The [historical Bayes mark](https://commons.wikimedia.org/wiki/File:Bayes_Business_School_Logo.svg) is used only to identify the institution, not to suggest endorsement; the project does not offer it as a community asset.
 
-Quiet Field has four landmarks: Bayes, ESSEC, Orbfolk, and the imagined Arthera Workshop. The Orbfolk landmark records the original prototype, current work, and planned experiments, separately from the Arthera company story. The guide and the surface share the same chapter; visitors can also use Places without waiting for rotation. ESSEC's exterior uses [the 2022 Cergy entrance reference](https://essec.edu/fr/actualites/journees-portes-ouvertes-2022-venez-vivre-lexperience-essec-le-29-janvier/), not a claimed location or surveyed interior. The ESSEC mark identifies the school; the Arthera mark is from its [official site](https://arthera.xyz/). The Arthera workshop is fictional. These marks identify their owners, not partnerships or endorsements.
+粒子 has four landmarks: Bayes, ESSEC, Orbfolk, and the imagined Arthera Workshop. The Orbfolk landmark records the original prototype, current work, and planned experiments, separately from the Arthera company story. The guide and the surface share the same chapter; visitors can also use Places without waiting for rotation. ESSEC's exterior uses [the 2022 Cergy entrance reference](https://essec.edu/fr/actualites/journees-portes-ouvertes-2022-venez-vivre-lexperience-essec-le-29-janvier/), not a claimed location or surveyed interior. The ESSEC mark identifies the school; the Arthera mark is from its [official site](https://arthera.xyz/). The Arthera workshop is fictional. These marks identify their owners, not partnerships or endorsements.
 
 The guide switches to the active world's own district data when leaving Xindi's world. The community directory shows only reviewed public profiles with lightweight thumbnails based on the palette and particle rule, not real coordinates, social proximity, or private milestones. Private visits still require an explicitly shared file.
 
-The community directory searches only published explorer names and world names, and filters by particle motion. It renders six worlds at a time; each thumbnail uses the chosen palette and motion style. Quiet Field remains the only entry until another profile is reviewed. Visiting a result loads one planet, and returning to the directory preserves search and focus. This is not a map of real locations or relationships.
+The community directory searches only published explorer names and world names, and filters by particle motion. It renders six worlds at a time; each thumbnail uses the chosen palette and motion style. 粒子 remains the only entry until another profile is reviewed. Visiting a result loads one planet, and returning to the directory preserves search and focus. This is not a map of real locations or relationships.
 
-Published worlds can be shared with `?world=<reviewed-id>`; `?world=xindi` opens Quiet Field. A reviewed landmark on it can be shared directly, for example `?world=xindi&place=orbfolk`. Links do not encode world data or provide access to a local draft. An unknown ID falls back to the directory. Private visit files have explicit field choices and a readable summary before download; nothing is uploaded.
+Published worlds can be shared with `?world=<reviewed-id>`; `?world=xindi` opens 粒子. A reviewed landmark on it can be shared directly, for example `?world=xindi&place=orbfolk`. Links do not encode world data or provide access to a local draft. An unknown ID falls back to the directory. Private visit files have explicit field choices and a readable summary before download; nothing is uploaded.
 
 The founder buildings have separate spherical positions and facing directions; they rotate into and out of view with the planet. In a local world, Design a building supports Workshop, Campus and Tower templates, 1–4 floors, selected colours and headings, and eight fixed plots. Occupied plots cannot be overwritten. Buildings are stored locally and only included in a visit file if individually selected. This is a preset-based placement editor, not freeform drag-and-drop or structural simulation.
 
