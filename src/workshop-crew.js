@@ -1,13 +1,14 @@
-import {workshopBriefFile,approvedReleaseText} from './workshop-delivery.js';
+import {workspaceTaskBrief,approvedReleaseText,frameStarterDraft,TASK_ROLES,TASK_TOOLS} from './workshop-delivery.js';
+import {durationFromLocalVideo,identifyReviewClip,parseVisualReview,visualReviewBrief} from './workshop-visual.js';
 import {HANDOFF_LABELS, workerStatus, workshopHandoff} from './workshop-handoff.js';
 import {readWorkshopSource, SourceProblem} from './workshop-source.js';
 
 const roles={
  rivet:'Rivet prepares a traceable version of the prototype for handoff.',
- frame:'Frame checks the handoff and presents approved work in the private preview.',
+ frame:'Frame prepares a local demo outline from the checked PR, then waits for your review.',
 };
 
-export function initWorkshopCrew(panel,{sendWorker=(_id,_station,_label,work)=>work(),onChange=()=>{}}={}) {
+export function initWorkshopCrew(panel,{sendWorker=(_id,_station,_label,work,after)=>{Promise.resolve(work()).then(after);return true;},onChange=()=>{}}={}) {
  const by=id=>panel.querySelector('#crew-'+id);
  const role=by('role'),note=by('check'),evidence=by('evidence');
  const accept=by('approve'),revise=by('return'),reset=by('reset');
@@ -19,6 +20,53 @@ export function initWorkshopCrew(panel,{sendWorker=(_id,_station,_label,work)=>w
  const people=[...panel.querySelectorAll('[data-crew-worker]')];
  const handoff=workshopHandoff();
  let request=null,queued=false,timer=0;
+ const visual=by('visual-review'),clipInput=by('review-clip'),reviewBrief=by('review-brief'),reviewImport=by('review-import');
+ const reviewText=by('review-json'),reviewStatus=by('review-status'),reviewList=by('review-notes');
+ let clip=null,clipVersion=0,clipSource='',reviewing=false;
+ function clearVisual(){
+  clip=null;clipVersion++;clipSource='';reviewList.replaceChildren();reviewList.hidden=true;
+  clipInput.value='';reviewText.value='';reviewStatus.textContent='';
+ }
+ function paintVisual(item,phase){
+  const open=Boolean(item?.sha)&&['review','accepted','exhibit'].includes(phase);
+  if(clipSource&&(!open||clipSource!==item?.sha))clearVisual();
+  visual.hidden=!open;if(!open)visual.open=false;
+  reviewBrief.disabled=reviewImport.disabled=!clip||Boolean(queued||request||reviewing);
+ }
+ clipInput.onchange=async()=>{
+  const file=clipInput.files?.[0],expected=handoff.item?.sha;
+  const version=++clipVersion;clip=null;clipSource=expected??'';
+  reviewList.replaceChildren();reviewList.hidden=true;reviewText.value='';paint();
+  if(!file||!expected){reviewStatus.textContent='';return;}
+  reviewStatus.textContent='Reading clip metadata on this device…';
+  try{
+   const identified=await identifyReviewClip(file,durationFromLocalVideo);
+   if(version!==clipVersion||expected!==handoff.item?.sha)return;
+   clip=identified;
+   reviewStatus.textContent=(clip.durationMs/1000).toFixed(2)+' seconds · clip fingerprint ready. No upload.';
+  }catch(e){if(version===clipVersion)reviewStatus.textContent=e.message;}
+  if(version===clipVersion)paint();
+ };
+ reviewBrief.onclick=()=>{
+  if(reviewBrief.disabled)return;
+  const brief=visualReviewBrief(handoff.item,clip);
+  downloadWorkshop(JSON.stringify(brief,null,2),'orbfolk-visual-review-pr-'+brief.source.pull+'.json','application/json');
+ };
+ reviewImport.onclick=async()=>{
+  if(reviewImport.disabled)return;
+  const version=clipVersion,expected=handoff.item?.sha;
+  let notes;
+  try{notes=parseVisualReview(reviewText.value,handoff.item,clip);}
+  catch(e){reviewStatus.textContent=e.message;return;}
+  reviewing=true;paint();
+  const valid=await verify('recheck',true);reviewing=false;
+  if(version!==clipVersion||expected!==handoff.item?.sha||!valid){paint();return;}
+  reviewList.replaceChildren(...notes.map(note=>{
+   const li=document.createElement('li'),label=document.createElement('strong'),copy=document.createElement('p');
+   label.textContent=(note.startMs/1000).toFixed(2)+'–'+(note.endMs/1000).toFixed(2)+' s · '+note.verdict;
+   copy.textContent=note.observation+' Next edit: '+note.nextEdit;li.append(label,copy);return li;
+  }));reviewList.hidden=false;reviewStatus.textContent='Editing notes only. No release was approved.';paint();
+ };
  const select=id=>{
   if(!Object.hasOwn(roles,id))return;
   role.hidden=false;role.textContent=roles[id];
@@ -40,7 +88,7 @@ export function initWorkshopCrew(panel,{sendWorker=(_id,_station,_label,work)=>w
   by('work-status').textContent=queued&&!request?'Worker is walking to the work site.':phase==='idle'&&!item&&!request?'No active work order. The crew is out on the planet.':
      phase==='returned'&&handoff.returnedTo==='frame'?'Returned to Frame for a showcase revision. Engineering evidence is unchanged.':
      phase==='returned'&&handoff.returnedTo==='rivet'?'Returned to Rivet for engineering changes. The current showcase is no longer ready for review.':
-     phase==='review'&&item?.sha?(delivery?'Review the imported draft against the checked revision.':'Engineering checks passed. Bring back a creative result before approving.'):
+     phase==='review'&&item?.sha?(delivery?'Review the draft against the checked revision.':'Engineering checks passed. Frame can prepare a private demo outline.'):
      phase==='accepted'?'Approved for local preview. You still decide whether to open the display stand.':status;
   by('work-title').textContent=item?.title??'From prototype to Demo';
   by('item').hidden=!item;
@@ -48,6 +96,7 @@ export function initWorkshopCrew(panel,{sendWorker=(_id,_station,_label,work)=>w
   deliverable.hidden=!['review','accepted','exhibit'].includes(phase)||Boolean(item?.sha);
   const actual=by('actual-delivery');
   actual.hidden=!delivery||!['review','accepted','exhibit'].includes(phase);
+  by('actual-origin').textContent=handoff.origin==='starter'?'FRAME · LOCAL OUTLINE':'FRAME · IMPORTED DRAFT';
   by('actual-title').textContent=delivery?.title??'';
   by('actual-post').textContent=delivery?.post??'';
   const shots=by('actual-shots');shots.replaceChildren();
@@ -72,10 +121,10 @@ export function initWorkshopCrew(panel,{sendWorker=(_id,_station,_label,work)=>w
   reset.hidden=!item;
   for(const b of [accept,revise,exhibit,recheck,release,unapprove,reset])b.disabled=Boolean(request||queued);
   live.disabled=Boolean(request||queued);
-  onChange();
+  paintVisual(item,phase);onChange();
  }
  function resetWork(){
-  provenance.open=false;request?.abort();request=null;queued=false;clearTimeout(timer);handoff.reset();setNote();paint();
+  provenance.open=false;request?.abort();request=null;queued=false;clearTimeout(timer);clearVisual();handoff.reset();setNote();paint();
  }
  function dispatch(id,station,label,action){
   if(request||queued)return false;
@@ -83,9 +132,15 @@ export function initWorkshopCrew(panel,{sendWorker=(_id,_station,_label,work)=>w
   queued=true;paint();
   const sent=sendWorker(id,station,label,async()=>{
    try{return await verify(action,true);}finally{queued=false;paint();}
-  });
+  },succeeded=>{
+   if(action==='load'&&succeeded&&handoff.phase==='review'&&!handoff.delivery)sendDraft();
+  },{follow:action!=='draft'});
   if(sent===false){queued=false;paint();return false;}
   return true;
+ }
+ function sendDraft(){
+  return handoff.phase==='review'&&Boolean(handoff.item?.sha)&&!handoff.delivery
+    &&dispatch('frame','showcase','Preparing a private demo outline','draft');
  }
  async function verify(action,fromPlanet=false){
   if(request||(!fromPlanet&&(!panel.open||queued))||(action==='approve'&&(handoff.phase!=='review'||!handoff.delivery)))return false;
@@ -109,6 +164,11 @@ export function initWorkshopCrew(panel,{sendWorker=(_id,_station,_label,work)=>w
     if(handoff.phase==='stale')handoff.reset();
     if(!handoff.beginReal(receipt))return false;
     handoff.progress('review');paint();
+   }else if(action==='draft'){
+    if(handoff.phase!=='review'||handoff.delivery||handoff.item?.sha!==receipt.sha)return false;
+    handoff.attachDelivery(JSON.stringify(frameStarterDraft(receipt)),'starter');
+    setNote('Private outline ready. Review it before approving. Nothing was recorded or published.');
+    paint();
    }else if(action==='approve'&&handoff.decide(true)){paint();focus=exhibit;}
    else if(action==='exhibit'&&handoff.exhibit()){paint();focus=recheck;}
    else if(action==='export'){
@@ -146,13 +206,22 @@ export function initWorkshopCrew(panel,{sendWorker=(_id,_station,_label,work)=>w
   setNote('Approval cleared. Review again before exporting or opening the stand.');
   paint();accept.focus({preventScroll:true});
  };
+ function fillChoices(select,choices){
+  select.replaceChildren();
+  for(const [id,name] of Object.entries(choices)){const option=document.createElement('option');option.value=id;option.textContent=name;select.append(option);}
+ }
+ fillChoices(by('brief-role'),TASK_ROLES);by('brief-role').value='creative';
+ fillChoices(by('brief-tool'),TASK_TOOLS);
  by('brief-download').onclick=()=>{
   if(creative.hidden||request)return;
-  try{
-   const brief=workshopBriefFile(handoff.item);
-   downloadWorkshop(JSON.stringify(brief,null,2),'orbfolk-frame-pr-'+brief.source.pull+'.json','application/json');
-  }catch(e){creativeError.textContent=e.message;}
+  try{downloadBrief(by('brief-role').value,by('brief-tool').value);}
+  catch(e){creativeError.textContent=e.message;}
  };
+ function downloadBrief(role='creative',tool='any'){
+  if(creative.hidden||request||queued)return false;
+  const brief=workspaceTaskBrief(handoff.item,role,tool);
+  downloadWorkshop(JSON.stringify(brief,null,2),'orbfolk-'+brief.role+'-pr-'+brief.source.pull+'.json','application/json');return true;
+ }
  by('creative-import').onclick=()=>{
   if(creative.hidden||request)return;
   try{
@@ -180,7 +249,7 @@ export function initWorkshopCrew(panel,{sendWorker=(_id,_station,_label,work)=>w
  reset.onclick=()=>{resetWork();live.focus({preventScroll:true});};
  paint();
  return {close(){panel.open=false;},reset:resetWork,select,importDelivery,
-  snapshot:()=>({phase:handoff.phase,item:handoff.item,delivery:handoff.delivery,returnedTo:handoff.returnedTo,busy:Boolean(request||queued),note:note.textContent}),
+  snapshot:()=>({phase:handoff.phase,item:handoff.item,delivery:handoff.delivery,origin:handoff.origin,returnedTo:handoff.returnedTo,busy:Boolean(request||queued),note:note.textContent}),
   assign(number){
    if(!handoff.item){
     if(!Number.isSafeInteger(number)||number<1||number>9999999)return false;
@@ -188,12 +257,9 @@ export function initWorkshopCrew(panel,{sendWorker=(_id,_station,_label,work)=>w
    }else if(handoff.phase!=='stale'&&!(handoff.phase==='returned'&&handoff.returnedTo==='rivet'))return false;
    return dispatch('rivet','arthera','Checking public pull request','load');
   },
+  sendDraft,
   approve(){return verify('approve',true);},
   showcase(){return handoff.phase==='accepted'&&dispatch('frame','showcase','Verifying the approved showcase','exhibit');},
-  downloadBrief(){
-   if(creative.hidden||request||queued)return false;
-   const brief=workshopBriefFile(handoff.item);
-   downloadWorkshop(JSON.stringify(brief,null,2),'orbfolk-frame-pr-'+brief.source.pull+'.json','application/json');return true;
-  }
+  downloadBrief
  };
 }

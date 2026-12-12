@@ -4,6 +4,7 @@ import {BUILD_KITS,buildingBlueprint,parseBuildingBlueprint} from './building-bl
 import {crewAction,crewMember,crewTask,CREW_LIMIT} from './crew-action.js';
 import {mountSurfaceCrew,CREW_STATIONS} from './surface-crew.js';
 import {initWorkshopCrew} from './workshop-crew.js';
+import {TASK_ROLES,TASK_TOOLS} from './workshop-delivery.js';
 import {rememberSurface,returnToSurface,terrainFoundation,drawCampusOnTerrain,workshopGuideAnchor} from './landmark-state.js';
 import {LANDMARKS,CHAPTER_LANDMARKS,publicLandmarkAt,publicLandmarkLink,workshopBrief} from './landmark-route.js';
 import {bayesViewer} from './bayes-viewer.js';
@@ -1838,6 +1839,19 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    };
    return {form,button,input};
  }
+ function showToolBrief(){
+   const help=document.createElement('details'),summary=document.createElement('summary');
+   summary.textContent='Use your own AI or editor';help.append(summary);
+   const select=(title,values,initial)=>{
+     const label=document.createElement('label'),field=document.createElement('select');label.textContent=title;
+     for(const [id,name] of Object.entries(values)){const option=document.createElement('option');option.value=id;option.textContent=name;field.append(option);}
+     field.value=initial;label.append(field);help.append(label);return field;
+   };
+   const role=select('Task',TASK_ROLES,'creative'),tool=select('Tool',TASK_TOOLS,'any');
+   const tip=document.createElement('p');tip.className='soft';tip.textContent='Downloads one brief with public PR evidence. No account is connected.';
+   const b=document.createElement('button');b.className='text-action';b.type='button';b.textContent='Download task brief';
+   b.onclick=()=>crew.downloadBrief(role.value,tool.value);help.append(tip,b);cardContent.append(help);return help;
+ }
  function showSource(entry){
    if(!entry)return;
    cardLine('strong',entry.title);
@@ -1865,7 +1879,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
       w.worldId?(w.task?.done?'Completed by you · '+w.task.title:'Roaming · no active task'):
       kind==='source'?(source.item.count+' passing checks · '+source.item.revision):
       kind==='result'?'Showcase verified · private preview':
-      kind==='approve'?'Draft ready for your review':
+      kind==='approve'?(source.origin==='starter'?'Private demo outline · review before sharing':'Draft ready for your review'):
       kind==='showcase'?'You approved this draft for preview':
       kind==='import'?'Engineering verified · bring back a creative draft':
       kind==='waiting'?'Waiting for Rivet to verify a PR':
@@ -1874,7 +1888,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    for(const [id,value] of [['surface-crew-role',role],['surface-crew-name',name],['surface-crew-status',status]]){
      const node=by(id);if(node.textContent!==value)node.textContent=value;
    }
-   const key=JSON.stringify([w.id,kind,w.state,w.task?.done,source?.item?.sha,source?.delivery?.title,source?.delivery?.post]);
+   const key=JSON.stringify([w.id,kind,w.state,w.task?.done,source?.item?.sha,source?.delivery?.title,source?.delivery?.post,source?.origin]);
    if(key===crewCardKey)return;
    const restoreFocus=cardContent.contains(document.activeElement);
    crewCardKey=key;cardContent.replaceChildren();
@@ -1900,15 +1914,17 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    if(kind==='recheck')cardButton('Check latest revision',()=>crew.assign());
    if(kind==='source')showSource(source.item);
    if(kind==='import'){
+     if(source.phase==='review')cardButton('Prepare local demo outline',()=>crew.sendDraft());
+     const help=showToolBrief();
      const {form}=cardForm({name:'Creative result JSON',button:'Review draft'},'area',value=>Boolean(crew.importDelivery(value)));
-     const help=document.createElement('details'),summary=document.createElement('summary'),d=document.createElement('button');
-     summary.textContent='Need the brief?';d.className='text-action';d.type='button';d.textContent='Download brief';d.onclick=()=>crew.downloadBrief();
-     help.append(summary,d);form.before(help);
+     help.append(form);
    }
    if(kind==='approve'||kind==='showcase'||kind==='result'){
+     showSource(source.item);
      showDelivery(source.delivery);
      if(kind==='approve')cardButton('Approve private preview',()=>crew.approve());
      if(kind==='showcase')cardButton('Bring to showcase',()=>crew.showcase());
+     if(kind==='approve')showToolBrief();
    }
  }
  function crewPlaces(){
@@ -1942,18 +1958,18 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    surfaceTeam.add(D.id(),{...candidate,worldId:owned.id},workers.length);
    e.target.reset();paintRoster();draw();restart();
  };
- function sendWorker(id,station,label,work){
+ function sendWorker(id,station,label,work,after=()=>{},{follow=true}={}){
    const version=++crewRunVersion;
    if(campusRoom.open)campusRoom.close();
    crewDelivery={id,label,result:''};
-   selectSurfaceWorker(id,false);
+   if(follow||selectedSurfaceWorker==='rivet')selectSurfaceWorker(id,false);
    const ok=surfaceTeam.assign(id,station,async()=>{
      let success=false;try{success=await work();}catch{}
      if(version!==crewRunVersion)return;
      surfaceTeam.finish(id);
      crewDelivery.result=success?(id==='rivet'?'Checks passed · ready for creative handoff':'Draft verified · ready in the work orders'):
        'Work paused · open the work order for details';
-     paintSurfaceWorker();draw();restart();
+     paintSurfaceWorker();draw();restart();after(success);
    },motion.matches);
    if(!ok)return false;
    paintSurfaceWorker();draw();restart();
