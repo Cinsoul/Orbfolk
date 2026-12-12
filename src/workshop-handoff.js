@@ -1,3 +1,4 @@
+import {parseWorkshopDelivery} from './workshop-delivery.js';
 // Local demonstration of one work item. No identity, storage, or network authority.
 const DEMO_VERSION = 'particle-demo@1';
 export const HANDOFF_LABELS = Object.freeze({
@@ -13,11 +14,11 @@ export const HANDOFF_LABELS = Object.freeze({
 });
 
 // Status describes the local handoff, never an AI worker running in the background.
-export function workerStatus({phase,item,returnedTo},checking=false) {
+export function workerStatus({phase,item,returnedTo,delivery},checking=false) {
   if(checking)return ['Checking source','Waiting for source'];
   if(phase==='stale')return ['Source needs recheck','Paused'];
   if(phase==='returned')return returnedTo==='rivet'?['Revision requested','Waiting for Rivet']:returnedTo==='frame'?['Evidence unchanged','Revision requested']:['Paused','Paused'];
-  if(phase==='review')return [item?.sha?'Checks passed':'Sample ready','Needs your review'];
+  if(phase==='review')return [item?.sha?'Checks passed':'Sample ready',item?.sha&&item.number&&!delivery?'Waiting for result':'Needs your review'];
   if(phase==='accepted')return ['Handoff complete','Ready for stand'];
   if(phase==='exhibit')return ['Handoff complete','On the stand'];
   if(['eyes','turn','confirm'].includes(phase)||item)return ['Handing off','Inspecting handoff'];
@@ -25,11 +26,16 @@ export function workerStatus({phase,item,returnedTo},checking=false) {
 }
 
 export function workshopHandoff() {
-  let phase='idle', item=null, played=false, returnedTo=null, revision=1, engineering=1;
+  let phase='idle', item=null, played=false, returnedTo=null, delivery=null, revision=1, engineering=1;
   return {
     get phase(){return phase;},
     get item(){return item;},
     get returnedTo(){return returnedTo;},
+    get delivery(){return delivery;},
+    attachDelivery(raw){
+      if(!item?.sha||!(phase==='review'||(phase==='returned'&&returnedTo==='frame')))throw Error('Bring back a result during creative review.');
+      delivery=parseWorkshopDelivery(raw,item);phase='review';returnedTo=null;return delivery;
+    },
     // IDs will come from validated work receipts when a real data source is added.
     beginSample(){
       if (played || phase!=='idle') return false;
@@ -48,7 +54,7 @@ export function workshopHandoff() {
         revisedBy, engineeringRevision:engineering});
       phase='idle';returnedTo=null;return true;
     },
-    invalidate(){phase='stale';},
+    invalidate(){phase='stale';delivery=null;},
     exhibit(){
       if(phase!=='accepted')return false;
       phase='exhibit';return true;
@@ -60,15 +66,15 @@ export function workshopHandoff() {
       phase=next;return true;
     },
     decide(accept){
-      if(phase!=='review' || typeof accept!=='boolean')return false;
+      if(phase!=='review' || typeof accept!=='boolean'||(accept&&item?.sha&&!delivery))return false;
       phase=accept?'accepted':'returned';return true;
     },
     returnTo(worker){
       if(phase!=='review'||!['rivet','frame'].includes(worker))return false;
-      returnedTo=worker;phase='returned';return true;
+      returnedTo=worker;delivery=null;phase='returned';return true;
     },
     reset(){
-      phase='idle';item=null;played=false;returnedTo=null;revision=engineering=1;
+      phase='idle';item=null;played=false;returnedTo=null;delivery=null;revision=engineering=1;
     },
   };
 }

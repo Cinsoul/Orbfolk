@@ -754,6 +754,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    return buildingSpec({plot:Number(plot.value),style:by('building-style').value,colour:by('building-colour').value,floors:Number(by('building-floors').value),heading:Number(by('building-heading').value)});
  }
  function previewBuilding(){
+   by('building-gallery-label').hidden=by('building-style').value!=='gallery';
    const cv=by('building-preview'),c=cv.getContext('2d'),size=cv.width;
    if(!c)return;
    c.clearRect(0,0,cv.width,cv.height);
@@ -769,7 +770,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  function editBuilding(part=null){
    if(mode!=='own'||!owned)return;
    editingBuilding=part;buildingForm.reset();
-   by('building-name').value=part?.text??'';
+   by('building-name').value=part?.text??'';by('building-gallery-note').value=part?.details??'';
    const b=part?.building;
    for(const [key,value] of Object.entries(b??{}))if(key!=='plot')by('building-'+key).value=String(value);
    const list=by('building-plots');list.replaceChildren();
@@ -793,7 +794,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
      const b=buildingInput(),text=D.str(by('building-name').value,64);
      if(!b||!text||occupant(owned.marks,b.plot,editingBuilding?.id))throw Error('Choose a name and an available plot.');
      if(!editingBuilding&&owned.marks.length>=CAPACITY)throw Error('Your world is full. Remove an archived object first.');
-     const mark={id:editingBuilding?.id??D.id(),worldId:owned.id,text,author:owned.avatar.name,kind:'creation',shape:'beacon',archived:false,details:'',building:b};
+     const mark={id:editingBuilding?.id??D.id(),worldId:owned.id,text,author:owned.avatar.name,kind:'creation',shape:'beacon',archived:false,details:b.style==='gallery'?D.str(by('building-gallery-note').value,220):'',building:b};
      persist({...owned,marks:editingBuilding?owned.marks.map(m=>m.id===mark.id?mark:m):[...owned.marks,mark]});
      close(buildDialog);render('own',owned);focusBuilding(b);
      notice(disk?'Building placed on plot '+(b.plot+1)+'. Saved on this device.':'Building placed for this session. Storage is unavailable.');
