@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {STARTER_BUILDINGS,PLOTS,buildingSpec,worldPoint,projectedSite,customSite,occupant} from '../src/planet-construction.js';
-import {visitSnapshot,publicCharacter} from '../src/world-zones.js';
+import {publicCharacter} from '../src/world-zones.js';
 import D from '../src/world-data.js';
 
 const spec={style:'tower',colour:'ice',floors:3,plot:5,heading:-1};
@@ -15,13 +15,12 @@ test('plots identify independent stable positions and exclude occupied active bu
  assert.equal(occupant([{...mark,archived:true}],5),undefined);
  assert.throws(()=>D.world({...world,marks:[mark,{...mark,id:'local-building-456'}]}),/same plot/);
 });
-test('owner-authored building data persists and must be opted into private visit files',()=>{
+test('owner-authored building data persists and public export opts into each building',()=>{
  const w=D.world({...world,marks:[mark]});
  assert.deepEqual(w.marks[0].building,spec);
- assert.deepEqual(visitSnapshot(w).marks,[]);
- const visit=visitSnapshot(w,{items:[mark.id]});
- assert.deepEqual(D.file({version:1,kind:'visit',world:visit}).world.marks[0].building,spec);
  assert.ok(!Object.hasOwn(publicCharacter(w,'test-id'),'marks'));
+ assert.equal(publicCharacter(w,'test-id').world.buildings,undefined);
+ assert.equal(publicCharacter(w,'test-id',{buildingIds:[mark.id]}).world.buildings[0].plot,spec.plot);
  assert.throws(()=>D.file({version:1,kind:'landmark',piece:mark}),/world owner/);
  for(const invalid of [{...spec,plot:99},{...spec,floors:12},{...spec,style:'<script>'},{...spec,heading:'0'}])assert.equal(buildingSpec(invalid),null);
 });

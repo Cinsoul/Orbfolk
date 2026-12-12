@@ -24,7 +24,6 @@ A local draft is not published. A submission does not go live until it is review
 
 - Choose hair, glasses, skin tone and outfit. A reference photo can be opened temporarily on-device. It is not analyzed, stored or shared.
 - Make life milestones and creations, or accept friend-submitted objects into Shared. Each district displays up to three objects on the globe and five on a list page. A draft holds up to 60 objects including the archive.
-- The private visit file starts with appearance, nickname and world settings. You may choose to share a bio, social links or individual objects. Already downloaded copies cannot be remotely revoked.
 - A public character file never contains a reference photo, object history or the private world ID. Bio and links start off unless you opt in.
 
 ## Structure
@@ -42,13 +41,13 @@ The model is an original, simplified study based on the [Bayes undergraduate cam
 
 Particle has four landmarks: Bayes, ESSEC, Orbfolk, and the imagined Arthera Workshop. The Orbfolk landmark records the original prototype, current work, and planned experiments, separately from the Arthera company story. The guide and the surface share the same chapter; visitors can also use Places without waiting for rotation. ESSEC's exterior uses [the 2022 Cergy entrance reference](https://essec.edu/fr/actualites/journees-portes-ouvertes-2022-venez-vivre-lexperience-essec-le-29-janvier/), not a claimed location or surveyed interior. The ESSEC mark identifies the school; the Arthera mark is from its [official site](https://arthera.xyz/). The Arthera workshop is fictional. These marks identify their owners, not partnerships or endorsements.
 
-The guide switches to the active world's own district data when leaving Xindi's world. The community directory shows only reviewed public profiles with lightweight thumbnails based on the palette and particle rule, not real coordinates, social proximity, or private milestones. Private visits still require an explicitly shared file.
+The guide switches to the active world's own district data when leaving Xindi's world. The community directory shows only reviewed public profiles with lightweight thumbnails based on the palette and particle rule, not real coordinates, social proximity, or private milestones.
 
 The community directory searches only published explorer names and world names, and filters by particle motion. It renders six worlds at a time; each thumbnail uses the chosen palette and motion style. Particle remains the only entry until another profile is reviewed. Visiting a result loads one planet, and returning to the directory preserves search and focus. This is not a map of real locations or relationships.
 
-Published worlds can be shared with `?world=<reviewed-id>`; `?world=xindi` opens Particle. A reviewed landmark on it can be shared directly, for example `?world=xindi&place=orbfolk`. Links do not encode world data or provide access to a local draft. An unknown ID falls back to the directory. Private visit files have explicit field choices and a readable summary before download; nothing is uploaded.
+Published worlds can be shared with `?world=<reviewed-id>`; `?world=xindi` opens Particle. A reviewed landmark on it can be shared directly, for example `?world=xindi&place=orbfolk`. Links do not encode world data or provide access to a local draft. An unknown ID falls back to the directory.
 
-The founder buildings have separate spherical positions and facing directions; they rotate into and out of view with the planet. In a local world, Design a building supports Workshop, Campus and Tower templates, 1–4 floors, selected colours and headings, and eight fixed plots. Occupied plots cannot be overwritten. Buildings are stored locally and only included in a visit file if individually selected. This is a preset-based placement editor, not freeform drag-and-drop or structural simulation.
+The founder buildings have separate spherical positions and facing directions; they rotate into and out of view with the planet. In a local world, Design a building supports Workshop, Campus and Tower templates, 1–4 floors, selected colours and headings, and eight fixed plots. Occupied plots cannot be overwritten. Buildings are stored locally and can be included individually in a reviewed public submission. This is a preset-based placement editor, not freeform drag-and-drop or structural simulation.
 
 The building studio's pole-view map supports tap and drag to preview one of the same eight plots. A blocked plot keeps the original selection; releasing over an empty plot selects it, and only the Place building button saves it. Keyboard users can select with the numbered plot controls. See on planet turns the view back to an existing creation's saved location.
 
@@ -58,7 +57,7 @@ In your own world, select **Collaborate by file**. After placing at least one bu
 
 Bring the reply back to the same tab and preview it. Missing, stale or foreign receipts, unexpected fields and collisions are rejected. The preview is a before/after list, not an update. Applying saves locally as a single operation; the last proposal can be undone in the current session unless the building layout was edited afterwards. No API credentials, executable code, plug-in connection, or automatic data transfer are involved.
 
-In your private world, Design a walking route lets you pick a placed building and an approaching pace. The preview follows the visible planet contour to a point alongside the building foundation and stops; people who prefer reduced motion see the arrival directly. Saving remembers only the building reference and pace on that device. The visit-file and public character exports do not include routes. This is one approaching walk, not arbitrary waypoints, collisions, or a full animation editor.
+In your private world, Design a walking route lets you pick a placed building and an approaching pace. The preview follows the visible planet contour to a point alongside the building foundation and stops; people who prefer reduced motion see the arrival directly. Saving remembers only the building reference and pace on that device. Public character exports do not include routes. This is one approaching walk, not arbitrary waypoints, collisions, or a full animation editor.
 
 Creative proposals can also include `"route":{"handle":"building-1","speed":"steady"}`, using an exported building handle and a supported pace. An empty moves list is valid for a route-only proposal. Mixed proposals preview the proposed layout and walking destination together, without applying them. Returning to the review or discarding the preview does not save anything; Apply proposal is required for changes.
 

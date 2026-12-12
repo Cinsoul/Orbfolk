@@ -46,8 +46,9 @@ test('planet actions place shortcuts in the relevant panel instead of More',asyn
  const panel=id=>site.match(new RegExp('<dialog id="'+id+'"[\\s\\S]*?</dialog>'))?.[0]??'';
  assert.match(panel('profile'),/id="world-note-open"[\s\S]*id="public-link-open"[\s\S]*id="own-avatar-library"/);
  assert.match(panel('profile-editor'),/data-open-avatar-library/);
- assert.match(panel('community'),/id="community-files"[\s\S]*id="visit-open"[\s\S]*id="received-note-open"/);
+ assert.match(panel('community'),/id="received-note-open"/);
  assert.match(panel('landmark-room'),/data-open-visitor-notes="landmark"[\s\S]*id="collaboration-desk-open"/);
+ assert.doesNotMatch(site,/id="(?:visit-open|export-visit|visit-share|leave-mark)"/);
  const more=site.slice(site.indexOf('<details id="world-more"'),site.indexOf('<p class="world-status"'));
  assert.doesNotMatch(more,/world-note-open|public-link-open|data-open-avatar-library|visit-open|collaboration-desk-open/);
 });

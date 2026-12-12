@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {routeSpec,routeFrame,routeLane,routeX,ROUTE_SPEEDS,arrivalFrame} from '../src/explorer-route.js';
-import {visitSnapshot,publicCharacter} from '../src/world-zones.js';
+import {publicCharacter} from '../src/world-zones.js';
 import D from '../src/world-data.js';
 const id='local-route-world',building={id:'local-tower-001',worldId:id,text:'Tower',kind:'creation',shape:'beacon',building:{plot:0,style:'tower',colour:'ice',floors:3,heading:0}};
 const route={target:building.id,speed:'quick'};
@@ -10,7 +10,6 @@ test('saved private routes survive reload and drop targets that are no longer on
  assert.deepEqual(D.world(world).route,route);
  assert.equal(D.world({...world,marks:[{...building,archived:true}]}).route,undefined);
  assert.equal(routeSpec({...route,speed:'unbounded'},[building]),null);
- assert.ok(!Object.hasOwn(visitSnapshot(world,{items:[building.id]}),'route'));
  assert.ok(!Object.hasOwn(publicCharacter(world,'test-id'),'route'));
 });
 test('walking eases monotonically, stops beside the footprint and never overshoots',()=>{

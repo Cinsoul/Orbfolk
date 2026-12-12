@@ -105,12 +105,10 @@
     <details id="world-more" class="world-more"><summary>More</summary><div class="more-panel">
       <details id="journey-places" class="journey-places"><summary>Places and people</summary><div><button type="button" class="text-action" data-landmark="bayes">Bayes</button><button type="button" class="text-action" data-landmark="essec">ESSEC</button><button type="button" class="text-action" data-landmark="arthera">Arthera</button><button type="button" class="text-action" data-landmark="particle-lab">Orbfolk</button><button type="button" class="text-action" data-find-worker="rivet">Rivet</button><button type="button" class="text-action" data-find-worker="frame">Frame</button></div></details>
       <button class="text-action" type="button" id="seed-return" hidden>Back to Xindi’s world</button>
-      <button class="text-action" type="button" id="export-visit" hidden>Share a visit file</button>
       <button class="text-action" type="button" id="local-crew-open" hidden>Manage crew</button>
       <button class="text-action" type="button" id="creative-open" hidden>Collaborate by file</button>
       <button class="text-action" type="button" id="review-open" hidden>Review a landmark</button>
       <button class="text-action" type="button" id="share-character" hidden>Contribute explorer</button>
-      <button class="text-action" type="button" id="leave-mark" hidden>Leave a landmark</button>
     </div></details>
   </div>
   <p class="world-status" role="status" id="world-status"></p>
@@ -285,12 +283,7 @@
   <div class="discovery-pages" id="discovery-pages" hidden><button class="secondary" id="discovery-prev" type="button">Previous worlds</button><button class="secondary" id="discovery-next" type="button">More worlds</button></div>
   <p id="community-empty" class="soft" hidden>No worlds match. Try a different name, ID or motion style.</p>
   <p class="soft">Only reviewed public worlds appear here. Following is saved on this device and is not a mutual friendship.</p>
-  <details class="community-files" id="community-files"><summary>Open a file</summary>
-   <div class="context-actions">
-    <button class="text-action" type="button" id="visit-open" aria-haspopup="dialog">Import a visit file</button>
-    <button class="text-action" type="button" id="received-note-open" data-open-visitor-notes="read" aria-haspopup="dialog" hidden>Open a received note</button>
-   </div>
-  </details>
+  <button class="text-action" type="button" id="received-note-open" data-open-visitor-notes="read" aria-haspopup="dialog" hidden>Open a received note</button>
   <a id="contribute-guide" class="read-link" href="https://github.com/Cinsoul/Orbfolk/blob/main/CONTRIBUTING.md">How to contribute ↗</a>
 </dialog>
 <dialog id="about" class="story-dialog" aria-labelledby="journey-title"><div class="dialog-head"><p class="folio">XINDI WANG</p><button class="text-action" type="button" data-close="about">Close</button></div>
@@ -567,19 +560,13 @@
 </dialog>
 <dialog id="public-link-dialog" aria-labelledby="public-link-title">
  <div class="dialog-head"><p class="folio">PUBLIC WORLD LINK</p><button data-close="public-link-dialog" type="button" class="text-action">Close</button></div>
- <h2 id="public-link-title">Share this world</h2><p class="soft">Anyone with this link can open this published world. It does not include local drafts or private visits.</p>
+ <h2 id="public-link-title">Share this world</h2><p class="soft">Anyone with this link can open this published world. Local drafts stay on this device.</p>
  <label>Public link<input id="public-link-value" type="url" readonly></label>
  <button id="public-link-copy" type="button" class="primary">Copy link</button><p id="public-link-status" class="soft" role="status"></p>
  </dialog>
  <dialog id="file-dialog" aria-labelledby="file-title"><form id="file-form"><div class="dialog-head"><p class="folio">OFFLINE EXCHANGE</p><button data-close="file-dialog" type="button" class="text-action">Close</button></div>
- <h2 id="file-title">Open a file</h2><label>Choose an O Worlds JSON file<input id="file-input" type="file" accept=".json,application/json" required></label>
+ <h2 id="file-title">Review a landmark</h2><label>Choose a landmark contribution file<input id="file-input" type="file" accept=".json,application/json" required></label>
  <p id="file-error" class="error" role="alert"></p><button class="primary" type="submit">Open file</button></form></dialog>
- <dialog id="mark-dialog" aria-labelledby="mark-title"><form id="mark-form"><div class="dialog-head"><p class="folio">VISITOR CONTRIBUTION</p><button data-close="mark-dialog" type="button" class="text-action">Close</button></div>
- <h2 id="mark-title">Leave a landmark</h2><p class="soft">The host will see this only when you send them the file. It appears in the world after they approve it.</p>
- <label>Your name<input id="mark-name" required maxlength="44"></label><label>Landmark title<input id="mark-text" required maxlength="96"></label>
-  <label>Object shape<select id="mark-shape"><option value="beacon">Beacon</option><option value="keepsake">Keepsake</option><option value="constellation">Constellation</option></select></label>
-  <label>A short note (optional)<textarea id="mark-details" maxlength="220" rows="2"></textarea></label>
- <p id="mark-error" class="error" role="alert"></p><button type="submit" class="primary">Download contribution</button></form></dialog>
  <dialog id="local-crew-dialog" aria-labelledby="local-crew-title"><form id="local-crew-form">
   <div class="dialog-head"><p class="folio">YOUR WORLD · THIS SESSION</p><button type="button" class="text-action" data-close="local-crew-dialog">Close</button></div>
   <h2 id="local-crew-title">Your crew</h2><p class="soft">Name a worker and give it a role, then select it on the planet to assign a task. This is a local preview, not a connected AI service.</p>
@@ -698,18 +685,6 @@
  <button type="button" id="creative-undo" class="text-action" hidden>Undo last applied proposal</button>
  <p id="creative-status" class="soft" role="status"></p>
  </dialog>
- <dialog id="visit-share" aria-labelledby="visit-share-title"><form id="visit-share-form">
- <div class="dialog-head"><p class="folio">PRIVATE VISIT COPY</p><button data-close="visit-share" type="button" class="text-action">Close</button></div>
- <h2 id="visit-share-title">Choose what a friend sees</h2><p class="soft">The file includes your nickname, your explorer’s appearance and your world settings. Add only the objects you want to share. Exports can be forwarded and cannot be remotely revoked.</p>
- <label class="checkline"><input type="checkbox" id="visit-bio"> Include my bio</label>
- <label class="checkline"><input type="checkbox" id="visit-links"> Include my social links</label>
- <fieldset id="visit-choices"><legend>Optional objects</legend><div id="visit-items"></div></fieldset>
- <section class="visit-summary" aria-labelledby="visit-preview-title">
- <h3 id="visit-preview-title">Your friend will see</h3><ul id="visit-preview-summary" aria-live="polite"></ul>
- </section>
- <details><summary>Inspect the exact file data</summary><pre id="visit-preview" class="share-preview" aria-label="Visit file preview"></pre></details>
- <button type="submit" class="primary">Download visit file</button>
- </form></dialog>
  <dialog id="review-dialog" aria-labelledby="review-title"><div class="dialog-head"><p class="folio">HOST REVIEW</p><button data-close="review-dialog" type="button" class="text-action">Close</button></div>
  <h2 id="review-title">Add this landmark?</h2><p id="review-copy" class="review-copy"></p><p id="review-details" class="soft"></p><p class="soft" id="review-author"></p><button id="accept-mark" type="button" class="primary">Accept landmark</button></dialog>
 

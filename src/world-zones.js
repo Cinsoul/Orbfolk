@@ -25,12 +25,6 @@ export function pageItems(marks,zone,requested){
 export function shareAvatar(a,opt={}){
  return {name:a.name,outfit:a.outfit,appearance:appearance(a.appearance),bio:opt.bio?a.bio:'',links:opt.links?a.links.map(({type,url})=>({type,url})):[]};
 }
-export function visitSnapshot(w,opt={}){
- const chosen=new Set(opt.items??[]);
- return {id:w.id,name:w.name,theme:w.theme,rule:w.rule,...(w.style?{style:structuredClone(w.style)}:{}),avatar:shareAvatar(w.avatar,opt),marks:w.marks
-  .filter(m=>!m.archived&&chosen.has(m.id))
-  .map(({id,worldId,text,author,kind,details,shape,building})=>({id,worldId,text,author,kind,details,shape,...(building?{building:{...building}}:{})}))};
-}
 export function publicCharacter(w,id,opt={}){
  const selected=new Set(Array.isArray(opt.linkTypes)?opt.linkTypes:[]);
  const selectedBuildings=new Set(Array.isArray(opt.buildingIds)?opt.buildingIds:[]);
