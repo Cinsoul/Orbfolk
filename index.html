@@ -487,13 +487,14 @@
  <h2 id="profile-name" tabindex="-1"></h2><p id="profile-handle" class="identity-meta"></p><p id="profile-bio" class="identity-bio"></p>
  <p id="profile-credit" class="creator-credit" hidden><img src="./assets/o-worlds.svg" alt="" width="20" height="20">Creator of Orbfolk</p>
  <nav id="profile-social" class="profile-social" aria-label="Explorer social profiles"></nav>
- <button id="profile-landmark" type="button" class="profile-feature" hidden><span class="feature-orbit" aria-hidden="true"><img src="./assets/o-worlds.svg" alt="" width="22" height="22"></span><span><small>FEATURED IN PARTICLE</small><strong>Arthera Workshop</strong><span>See the featured work</span></span><svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M4 12l8-8m-6 0h6v6"/></svg></button>
- <section id="profile-journey" class="profile-journey" hidden aria-labelledby="profile-journey-title"><h3 id="profile-journey-title">Journey</h3><ol>
+ <div class="profile-actions profile-primary"><button type="button" id="profile-visit" class="primary" hidden>Enter world</button><button type="button" id="profile-follow" class="secondary">Follow</button><button type="button" id="public-link-open" class="profile-share-icon" aria-label="Share profile link" title="Share profile link" aria-haspopup="dialog" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4M7 11H5v9h14v-9h-2"/></svg></button></div>
+ <button id="profile-landmark" type="button" class="profile-feature" hidden><span class="feature-orbit" aria-hidden="true"><img src="./assets/o-worlds.svg" alt="" width="22" height="22"></span><span><small>PINNED LANDMARK</small><strong id="profile-landmark-title"></strong><span id="profile-landmark-note"></span></span><svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M4 12l8-8m-6 0h6v6"/></svg></button>
+ <details id="profile-journey" class="profile-journey profile-world-guide" hidden><summary>Journey</summary><ol>
   <li><time>2022</time><span><strong>Bayes Business School</strong><small>Business with Finance</small></span></li>
   <li><time>2024</time><span><strong>ESSEC Business School</strong><small>Global BBA exchange</small></span></li>
   <li><time>May 2025</time><span><strong>Began building software</strong></span></li>
   <li><time>Dec 2025</time><span><strong>Named the project Arthera</strong></span></li>
- </ol></section>
+ </ol></details>
  <details id="journey-places" class="profile-world-guide" hidden>
   <summary>World guide</summary>
   <div class="profile-guide-group">
@@ -511,7 +512,6 @@
    </div>
   </div>
  </details>
- <footer class="profile-actions profile-primary"><button type="button" id="profile-visit" class="primary">Back to world</button><button type="button" id="profile-follow" class="secondary">Follow</button><button type="button" id="public-to-mine" class="secondary">My world</button><button type="button" id="public-link-open" class="profile-share-icon" aria-label="Share profile link" title="Share profile link" aria-haspopup="dialog" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4M7 11H5v9h14v-9h-2"/></svg></button></footer>
  <div class="context-actions" aria-label="World profile actions">
   <button class="text-action" type="button" id="world-note-open" data-open-visitor-notes="world" aria-haspopup="dialog" hidden>Leave a note</button>
   <button class="text-action" type="button" id="own-avatar-library" data-open-avatar-library aria-haspopup="dialog" hidden>Avatar library</button>
@@ -529,6 +529,7 @@
    <h3 id="public-preview-name"></h3>
    <p id="public-preview-handle" class="identity-meta"></p>
    <p id="public-preview-bio" class="identity-bio" hidden></p>
+   <p id="public-preview-pin" class="soft" hidden></p>
    <ul id="public-preview-exhibits" class="public-preview-links" aria-label="Selected public works" hidden></ul>
    <ul id="public-preview-links" class="public-preview-links" aria-label="Selected public links" hidden></ul>
   </section>
@@ -539,6 +540,7 @@
     <label class="checkline" id="public-bio-choice"><input type="checkbox" id="public-bio"> Bio</label>
     <div id="public-link-choices"></div>
     <div id="public-building-choices"></div>
+    <label id="public-pin-field" hidden>Pin a landmark <select id="public-pin-building"><option value="">None</option></select></label>
     <p id="public-choices-empty" class="soft" hidden>No bio or social links to include. You can add them in Edit profile.</p>
    </fieldset>
    <p class="soft">Display name, world name, ID and appearance are public. Only selected buildings share their name and layout. Photos, notes and archived objects stay private.</p>

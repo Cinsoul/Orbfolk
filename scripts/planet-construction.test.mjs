@@ -49,3 +49,16 @@ test('map preview snaps to geometric plots without rerouting occupied targets',a
  assert.deepEqual(snapPlot(-.01,.5,[]),{plot:null,occupied:false});
  assert.deepEqual(snapPlot(NaN,0,[]),{plot:null,occupied:false});
 });
+
+test('only a selected, non-archived public building can be pinned',async()=>{
+ const {checkCharacter,communityWorld}=await import('../src/registry.mjs');
+ const sample=D.world({...world,marks:[{...mark,building:{...spec,plot:0}}]});
+ const opts={buildingIds:[mark.id],pinnedBuildingId:mark.id};
+ const submitted=publicCharacter(sample,'test-id',opts);
+ assert.equal(checkCharacter(submitted).world.pinnedPlot,0);
+ assert.equal(communityWorld(checkCharacter(submitted)).marks[0].building.plot,0);
+ assert.equal(Object.hasOwn(publicCharacter(sample,'test-id',{...opts,buildingIds:[]}).world,'pinnedPlot'),false);
+ assert.equal(Object.hasOwn(publicCharacter({...sample,marks:sample.marks.map(m=>({...m,archived:true}))},'test-id',opts).world,'pinnedPlot'),false);
+ for(const bad of [5,null,'0',0.2])assert.throws(()=>checkCharacter({...submitted,world:{...submitted.world,pinnedPlot:bad}}),/pinned landmark/);
+ assert.throws(()=>checkCharacter({...submitted,world:{name:sample.name,palette:sample.theme,rule:sample.rule,pinnedPlot:0}}),/pinned landmark/);
+});

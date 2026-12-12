@@ -1136,14 +1136,16 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
   }
  }
  const founderProfile={name:FIRST_WORLD.name,bio:'Founder of Arthera. I want to build a world out of particles.',links:seedSocial};
- function showProfile(){
+ let discoveryProfile=null;
+ function showProfile(source=null){
+  discoveryProfile=source;
   const a=active?.avatar??founderProfile;
   paintIdentity(profile,active,a,mode==='seed');
   by('profile-name').textContent=a.name;by('profile-bio').textContent=a.bio;by('profile-bio').hidden=!a.bio;
   by('profile-handle').textContent=mode==='seed'?'@xindi · Particle':published?'@'+directoryWorldId(published)+' · '+published.world.name:active.name;
   paintSocial(by('profile-social'),a.links);by('profile-credit').hidden=mode!=='seed';
   const follow=by('profile-follow');follow.hidden=!published;
-  const update=()=>{if(published){const saved=following.has(directoryWorldId(published));follow.textContent=saved?'Unfollow':'Follow';follow.setAttribute('aria-pressed',String(saved));}};
+  const update=()=>{if(published){const saved=following.has(directoryWorldId(published));follow.textContent=saved?'Following':'Follow';follow.title='Saved on this device';follow.setAttribute('aria-pressed',String(saved));}};
   update();by('profile-visitor-status').textContent='';
   follow.onclick=()=>{if(published)by('profile-visitor-status').textContent=toggleFollowing(directoryWorldId(published));update();};
   by('world-note-open').hidden=!published;
@@ -1151,11 +1153,31 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
   by('own-avatar-library').hidden=mode!=='own';
   by('journey-places').hidden=mode!=='seed';
   by('journey-places').open=false;
-  by('profile-landmark').hidden=mode!=='seed';
-  by('profile-journey').hidden=mode!=='seed';
-  by('profile-visit').onclick=()=>{close(profile);by('world-name').focus({preventScroll:true});};
+  const plot=published?.world.pinnedPlot;
+  const pinned=mode==='community'&&Number.isInteger(plot)?active?.marks.find(m=>m.building?.plot===plot):null;
+  const feature=by('profile-landmark');
+  feature.hidden=mode!=='seed'&&!pinned;
+  by('profile-landmark-title').textContent=mode==='seed'?'Arthera Workshop':pinned?.text??'';
+  by('profile-landmark-note').textContent=mode==='seed'?'See the featured work':pinned?.exhibit?.title??'Find it on the planet';
+  feature.onclick=()=>{
+    leaveProfile();
+    if(mode==='seed'){showPublicLandmark('arthera',feature);return;}
+    if(pinned){
+      focusBuilding(pinned.building);
+      if(pinned.exhibit)showExhibit(pinned);else exhibitPins.get(pinned.id)?.focus({preventScroll:true});
+    }
+  };
+  by('profile-journey').hidden=mode!=='seed';by('profile-journey').open=false;
+  by('profile-visit').hidden=!source;
+  by('profile-visit').onclick=()=>{leaveProfile();by('world-name').focus({preventScroll:true});};
   open(profile);by('profile-name').focus({preventScroll:true});
  }
+ function leaveProfile(){discoveryProfile=null;close(profile);}
+ profile.addEventListener('close',()=>{
+   if(profile.open||!discoveryProfile)return;
+   const source=discoveryProfile;discoveryProfile=null;
+   if(source==='search')openFinder(true);else openCommunity(true);
+ });
  by('avatar-hit').onclick=e=>{
   // A reduced-motion walk can put the button under the finger before the
   // browser dispatches the tap's synthetic click. Never open the card for that tap.
@@ -1183,7 +1205,6 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    open(mine);by('my-profile-title').focus({preventScroll:true});
  }
  by('header-profile').onclick=showMine;
- by('public-to-mine').onclick=()=>{close(profile);showMine();};
  by('profile-world').onclick=()=>{close(mine);openMine();};
  const importId=by('profile-import-id'),importStatus=by('profile-import-status'),importUse=by('profile-import-use');
  let candidate=null;
@@ -1470,7 +1491,14 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    const lists=by('public-building-choices');
    const buildingIds=[...lists.querySelectorAll('input[data-building]:checked')].map(input=>input.value);
    const exhibitIds=[...lists.querySelectorAll('input[data-exhibit]:checked')].map(input=>input.value);
-   return publicCharacter(owned,id,{bio:by('public-bio').checked,linkTypes,buildingIds,exhibitIds});
+   const pin=by('public-pin-building'),previous=pin.value;
+   const candidates=owned.marks.filter(m=>buildingIds.includes(m.id)&&m.building&&!m.archived);
+   by('public-pin-field').hidden=!candidates.length;
+   if(pin.options.length!==candidates.length+1||candidates.some((m,i)=>pin.options[i+1]?.value!==m.id)){
+     pin.replaceChildren(new Option('None',''),...candidates.map(m=>new Option(m.text,m.id)));
+     if(candidates.some(m=>m.id===previous))pin.value=previous;
+   }
+   return publicCharacter(owned,id,{bio:by('public-bio').checked,linkTypes,buildingIds,exhibitIds,pinnedBuildingId:pin.value});
  }
  function validatedPublic(candidate){
    const c=parsePlanetPack(JSON.stringify(candidate));
@@ -1483,6 +1511,8 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    const candidate=publicCandidate(),problem=by('submission-error'),download=by('public-download');
    by('public-preview-name').textContent=candidate.name;
    by('public-preview-handle').textContent=candidate.world.name+(candidate.id?' · @'+candidate.id:'');
+   const pinned=candidate.world.buildings?.find(item=>item.plot===candidate.world.pinnedPlot);
+   const pinLabel=by('public-preview-pin');pinLabel.hidden=!pinned;pinLabel.textContent=pinned?'Pinned landmark: '+pinned.name:'';
    by('public-preview-bio').textContent=candidate.bio;by('public-preview-bio').hidden=!candidate.bio;
    const links=by('public-preview-links');links.replaceChildren();links.hidden=!candidate.links.length;
    for(const item of candidate.links){
@@ -1509,7 +1539,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  }
  function openPublicationPreview(){
    if(!owned)return;
-   submissionForm.reset();
+   submissionForm.reset();by('public-pin-building').replaceChildren(new Option('None',''));
    by('public-bio-choice').hidden=!owned.avatar.bio;
    const list=by('public-link-choices');list.replaceChildren();
    const buildings=by('public-building-choices');buildings.replaceChildren();
@@ -1678,7 +1708,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  }
  by('community-open').onclick=()=>openCommunity();
  by('community-create').onclick=()=>{close(communityDialog);by('studio-open').click();};
- function visitPublished(c,source=null){
+ function visitPublished(c,source=null,{openProfileFirst=false}={}){
     startExperience();
     close(communityDialog);close(finder);
     lastVisit=source?directoryWorldId(c):null;lastVisitSource=source;
@@ -1687,7 +1717,8 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
      render('community',communityWorld(c),c);
      notice('Visiting a reviewed community profile.');
     }
-    setPublicAddress(c);by('discovery-return').hidden=!lastVisit;by('discovery-return').textContent=source==='search'?'Back to search':'Back to other worlds';by('world-name').focus();
+    setPublicAddress(c);by('discovery-return').hidden=!lastVisit;by('discovery-return').textContent=source==='search'?'Back to search':'Back to other worlds';
+    if(openProfileFirst)showProfile(source);else by('world-name').focus();
  }
  function drawDirectory(){
   const query=by('world-search').value, visibility=discoveryVisibility(community.length+1);
@@ -1709,8 +1740,8 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    const id=directoryWorldId(c), saved=following.has(id);
    entry.className='community-card';label.className='folio';label.textContent=c.name+' · @'+id;
    name.textContent=c.world.name;note.className='soft';note.textContent=c.bio||'No bio shared.';
-   visit.type='button';visit.className='secondary';visit.textContent='Visit '+c.name;visit.dataset.world=id;
-   visit.onclick=()=>visitPublished(c,'community');
+   visit.type='button';visit.className='secondary';visit.textContent='View profile';visit.setAttribute('aria-label','View '+c.name+'’s profile');visit.dataset.world=id;
+   visit.onclick=()=>visitPublished(c,'community',{openProfileFirst:true});
    follow.type='button';follow.className='text-action';follow.textContent=saved?'Unfollow':'Follow';follow.dataset.follow=id;
    follow.setAttribute('aria-label',(saved?'Unfollow ':'Follow ')+c.world.name);
    follow.onclick=()=>{
@@ -1750,7 +1781,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
      const row=document.createElement('li'),button=document.createElement('button'),title=document.createElement('strong'),id=document.createElement('span');
      title.textContent=item.world.name;id.textContent='@'+directoryWorldId(item);
      button.type='button';button.dataset.world=directoryWorldId(item);
-     button.onclick=()=>visitPublished(item,'search');
+     button.onclick=()=>visitPublished(item,'search',{openProfileFirst:true});
      button.append(title,id);row.append(button);finderList.append(row);
    }
  }
@@ -1799,7 +1830,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  }
  by('surface-crew-close').onclick=()=>dismissCrewCard();
  for(const b of document.querySelectorAll('[data-find-worker]'))b.onclick=()=>{
-   close(profile);selectSurfaceWorker(b.dataset.findWorker);
+   leaveProfile();selectSurfaceWorker(b.dataset.findWorker);
  };
  card.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();dismissCrewCard();}});
  const stationName=w=>typeof w.job?.station==='object'?w.job.station.label:CREW_STATIONS[w.job?.station]?.label;
@@ -2039,13 +2070,9 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    else{showCampusView();by('campus-close').focus();}
  }
  for(const pin of landmarkPins.values())pin.onclick=enterCampus;
- by('profile-landmark').dataset.landmark='arthera';
- by('profile-landmark').onclick=()=>{
-   close(profile);enterCampus({currentTarget:by('profile-landmark')});
- };
  by('journey-enter').onclick=enterCampus;
  for(const b of places.querySelectorAll('[data-landmark]'))b.onclick=e=>{
-   close(profile);enterCampus(e);
+   leaveProfile();enterCampus(e);
  };
  by('campus-close').onclick=()=>campusRoom.close();
  campusRoom.addEventListener('close',()=>{
