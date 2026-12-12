@@ -11,7 +11,7 @@ import WorldData from './world-data.js';
 import {BACKUP_LIMIT,localProfile,updateProfile,profileBackup,restoreProfileBackup,findPublicProfileDraft} from './profile-data.js';
 import {STARTER_BUILDINGS,PLOTS,buildingSpec,occupant,customSite,projectedSite,PLOT_MAP_POINTS,snapPlot} from './planet-construction.js';
 import community from './community.mjs';
-import {checkCharacter} from './registry.mjs';
+import {parsePlanetPack,communityWorld,PLANET_PACK_MAX_BYTES,publishedPack,packSubmissionTarget} from './registry.mjs';
 import {worldNameConflict,worldNameKey} from './world-names.js';
 import {DEFAULT_EXPLORER_SCALE,explorerProfileEnabled,HOST_WALK,hostArmArt,hostHeading,hostLegArt,publicWalker,surfaceStride} from './walker-motion.js';
 import {createParticleAvatar,particleYaw} from './particle-avatar.js';
@@ -1058,8 +1058,8 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  };
  linkDialog.addEventListener('close',()=>{by('public-link-value').value='';});
 
- function writeFile(body,name){
-  const u=URL.createObjectURL(new Blob([JSON.stringify({version:1,...body},null,2)],{type:'application/json'}));
+ function writeFile(body,name,compact=false){
+  const u=URL.createObjectURL(new Blob([JSON.stringify({version:1,...body},null,compact?0:2)],{type:'application/json'}));
   const a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);
  }
  const creativeDialog=by('creative-dialog');
@@ -1241,10 +1241,11 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  function publicCandidate(){
    const linkTypes=[...by('public-link-choices').querySelectorAll('input:checked')].map(input=>input.value);
    const id=by('submission-id').value.trim();
-   return publicCharacter(owned,id,{bio:by('public-bio').checked,linkTypes});
+   const buildingIds=[...by('public-building-choices').querySelectorAll('input:checked')].map(input=>input.value);
+   return publicCharacter(owned,id,{bio:by('public-bio').checked,linkTypes,buildingIds});
  }
  function validatedPublic(candidate){
-   const c=checkCharacter(candidate);
+   const c=parsePlanetPack(JSON.stringify(candidate));
    if(checkedWorldName(c.world.name))throw Error('This world name is already in the public directory. Rename your world before submitting.');
    if(community.some(x=>x.id===c.id))throw Error('That ID is already in the directory. Choose a different ID.');
    return c;
@@ -1272,6 +1273,12 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    submissionForm.reset();
    by('public-bio-choice').hidden=!owned.avatar.bio;
    const list=by('public-link-choices');list.replaceChildren();
+   const buildings=by('public-building-choices');buildings.replaceChildren();
+   for(const mark of owned.marks.filter(m=>m.building&&!m.archived)){
+     const label=document.createElement('label'),input=document.createElement('input');
+     label.className='checkline';input.type='checkbox';input.value=mark.id;
+     label.append(input,document.createTextNode('Building: '+mark.text));buildings.append(label);
+   }
    for(const item of owned.avatar.links){
      const label=document.createElement('label'),input=document.createElement('input');
      label.className='checkline';input.type='checkbox';input.value=item.type;
@@ -1287,14 +1294,108 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
   if(!owned||mode!=='own')return;
   try{
    const c=validatedPublic(publicCandidate());
-   writeFile(c,c.id+'.json');close(submission);
+   writeFile(c,c.id+'.json',true);close(submission);
    notice('Public profile file downloaded. Nothing was uploaded. Submit it to community/characters if you want it reviewed.');
   }catch(err){by('submission-error').textContent=err.message;}
  };
  submission.addEventListener('close',()=>{
-   submissionForm.reset();by('public-link-choices').replaceChildren();by('public-preview-links').replaceChildren();
+   submissionForm.reset();by('public-link-choices').replaceChildren();by('public-building-choices').replaceChildren();by('public-preview-links').replaceChildren();
    by('public-preview-bio').textContent='';by('public-download').disabled=true;
  });
+ const pack=by('planet-pack-dialog'),packJSON=by('planet-pack-json'),packFile=by('planet-pack-file'),packStatus=by('planet-pack-status'),packPreview=by('planet-pack-preview');
+ const packId=by('planet-pack-id'),packSourceLabel=by('planet-pack-source'),packClear=by('planet-pack-clear'),packGit=by('planet-pack-github');
+ let checkedPack=null,packRead=0,packSource=null;
+ function packEditorState(){
+   packSourceLabel.hidden=!packSource;
+   packSourceLabel.textContent=packSource?'Updating @'+packSource+' · keep this ID to preserve the link.':'';
+   packClear.hidden=!packJSON.value;
+   by('planet-pack-example').disabled=Boolean(packSource);
+   packFile.disabled=Boolean(packSource);
+ }
+ function resetPack(){
+   packRead++;checkedPack=null;packPreview.hidden=true;packStatus.textContent='';
+   by('planet-pack-links').replaceChildren();by('planet-pack-plots').replaceChildren();
+   packGit.hidden=true;packGit.removeAttribute('href');by('planet-pack-target').textContent='';
+ }
+ function clearPackEditor(){
+   resetPack();packSource=null;packId.value='';packJSON.value='';packFile.value='';packEditorState();
+ }
+ by('planet-pack-open').onclick=()=>{clearPackEditor();by('planet-pack-published').open=false;open(pack);};
+ pack.addEventListener('close',clearPackEditor);
+ packJSON.addEventListener('input',()=>{resetPack();packEditorState();});
+ packClear.onclick=()=>{clearPackEditor();packStatus.textContent='Editor cleared. No changes were published.';packJSON.focus();};
+ function loadPublishedPack(){
+   if(packJSON.value.trim()||packSource){
+     packStatus.textContent='Copy or download any in-progress work, then clear the editor before loading another copy.';return;
+   }
+   const c=publishedPack(packId.value,community);
+   if(!c){
+     resetPack();packStatus.textContent=packId.value.trim().toLowerCase().replace(/^@/,'')==='xindi'?
+       'Particle is the featured world and does not have a community pack.':
+       'Enter the exact ID of a published community planet.';return;
+   }
+   packSource=c.id;const formatted=JSON.stringify(c,null,2);
+   packJSON.value=new TextEncoder().encode(formatted).length<=PLANET_PACK_MAX_BYTES?formatted:JSON.stringify(c);
+   packEditorState();validatePack();packJSON.focus();
+ }
+ by('planet-pack-load').onclick=loadPublishedPack;
+ packId.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();loadPublishedPack();}});
+ const samplePack={version:1,id:'quiet-harbor',name:'River',bio:'A quiet place for small projects.',outfit:'moss',
+   appearance:{hair:'wave',glasses:'none',skin:'warm'},links:[],world:{name:'Quiet Harbor',palette:'tide',rule:'orbit',style:planetPresets.tide,buildings:[
+     {name:'Harbor studio',style:'studio',colour:'sand',floors:2,plot:0,heading:0},
+     {name:'Signal tower',style:'tower',colour:'ice',floors:3,plot:3,heading:1}
+   ]}};
+ function validatePack(){
+   resetPack();
+   try{
+     const c=parsePlanetPack(packJSON.value);
+     const target=packSubmissionTarget(c,packSource,community);
+     if(worldNameConflict(c.world.name,[FIRST_WORLD,...community.filter(other=>other.id!==c.id)]))
+       throw Error('Another published world already uses that name.');
+     checkedPack=c;
+     const w=communityWorld(c);
+     paintIdentity(packPreview,w,w.avatar);
+     by('planet-pack-name').textContent=w.name+' · @'+c.id+' · '+c.name;
+     by('planet-pack-bio').textContent=c.bio;
+     paintSocial(by('planet-pack-links'),c.links);
+     const plots=by('planet-pack-plots');
+     for(const mark of w.marks){
+       const li=document.createElement('li'),b=mark.building;
+       li.textContent='Plot '+(b.plot+1)+' · '+mark.text+' · '+b.style+', '+b.floors+' floor'+(b.floors===1?'':'s');plots.append(li);
+     }
+     const map=by('planet-pack-map');map.hidden=!w.marks.length;
+     const ctx=map.getContext('2d');
+     if(ctx){
+       const size=map.width;ctx.clearRect(0,0,size,size);
+       ctx.beginPath();ctx.arc(size/2,size/2,size*.46,0,TAU);ctx.strokeStyle='#62676d';ctx.stroke();
+       ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='14px system-ui';
+       for(const [i,p] of PLOT_MAP_POINTS.entries()){
+         const occupied=w.marks.some(m=>m.building.plot===i);
+         ctx.beginPath();ctx.arc(p.x*size,p.y*size,11,0,TAU);ctx.fillStyle=occupied?'#f3ede0':'#353940';ctx.fill();
+         ctx.fillStyle=occupied?'#0d0e10':'#f3ede0';ctx.fillText(String(i+1),p.x*size,p.y*size);
+       }
+     }
+     plots.hidden=!w.marks.length;by('planet-pack-empty').hidden=Boolean(w.marks.length);
+     by('planet-pack-target').textContent=(target.existing?'Replace your existing file: ':'Add a new file: ')+target.path;
+     if(target.existing){packGit.href='https://github.com/Cinsoul/Orbfolk/blob/main/'+target.path;packGit.hidden=false;}
+     packStatus.textContent=target.existing?
+       'Update preview. Only submit changes to your own existing file. Keep this ID to preserve the public link.':
+       'New world preview. Nothing has been uploaded.';
+     packPreview.hidden=false;
+   }catch(e){packStatus.textContent=e.message;}
+ }
+ by('planet-pack-example').onclick=()=>{if(packSource)return;packJSON.value=JSON.stringify(samplePack,null,2);packEditorState();validatePack();};
+ by('planet-pack-check').onclick=validatePack;
+ packFile.addEventListener('change',async()=>{
+   resetPack();const token=packRead,file=packFile.files[0];
+   if(!file)return;
+   if(file.size>PLANET_PACK_MAX_BYTES){packStatus.textContent='Keep the planet pack to 4 KiB or less.';return;}
+   try{
+     const value=await file.text();
+     if(token===packRead&&pack.open){packJSON.value=value;packEditorState();validatePack();}
+   }catch{if(token===packRead&&pack.open)packStatus.textContent='Could not open this file.';}
+ });
+ by('planet-pack-download').onclick=()=>{if(checkedPack)writeFile(checkedPack,checkedPack.id+'.json',true);};
  let directoryIndex=0,lastVisit=null,lastVisitSource=null,scope='following';
  const followingKey='orbfolk-following-v1';
  let following=new Set();try{following=readWorldFollowing(localStorage.getItem(followingKey),community);}catch{}
@@ -1336,7 +1437,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
     lastVisit=source?directoryWorldId(c):null;lastVisitSource=source;
     if(c===FIRST_WORLD){render('seed');notice('Visiting '+FIRST_WORLD.world.name+'.');}
     else{
-     render('community',{id:'published-'+c.id,name:c.world.name,theme:c.world.palette,rule:c.world.rule,style:c.world.style,avatar:{name:c.name,bio:c.bio,outfit:c.outfit,appearance:c.appearance,links:c.links},marks:[]},c);
+     render('community',communityWorld(c),c);
      notice('Visiting a reviewed community profile.');
     }
     setPublicAddress(c);by('discovery-return').hidden=!lastVisit;by('discovery-return').textContent=source==='search'?'Back to search':'Back to other worlds';by('world-name').focus();

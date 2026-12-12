@@ -519,6 +519,17 @@ body[data-entry="active"][data-world-view="own"] .orbital{width:min(955px,100%,m
 .profile-recovery .profile-actions button{min-height:44px}
 #profile-import-status:not(:empty){margin-top:10px}
 
+#planet-pack-open{min-height:44px}
+#planet-pack-preview{margin-top:1rem}
+#planet-pack-preview[hidden]{display:none}
+#planet-pack-plots{padding-left:1.35rem}
+#planet-pack-plots li{margin:.35rem 0}
+
+#planet-pack-map{display:block;width: min(100%,220px);height:auto}
+#planet-pack-map[hidden]{display:none}
+
+#planet-pack-github[hidden],#planet-pack-clear[hidden],#planet-pack-source[hidden]{display:none}
+#planet-pack-target{overflow-wrap:anywhere}
 #crew-creative-return[hidden],#crew-actual-delivery[hidden],#building-gallery-label[hidden]{display:none}
 #crew-actual-title{margin:.25rem 0;font-size:1rem}
 #crew-actual-post{white-space:normal;overflow-wrap:anywhere}

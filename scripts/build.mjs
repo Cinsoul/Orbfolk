@@ -2,7 +2,7 @@ import {cp, mkdir, readFile, readdir, rm, writeFile} from 'node:fs/promises';
 import {publishAssetRevision} from './site-assets.mjs';
 import {fileURLToPath} from 'node:url';
 import {join, resolve} from 'node:path';
-import {checkCharacter} from '../src/registry.mjs';
+import {parsePlanetPack,PLANET_PACK_MAX_BYTES} from '../src/registry.mjs';
 import {FIRST_WORLD} from '../src/world-directory.js';
 import {worldNameConflict,worldNameKey} from '../src/world-names.js';
 import {makeSurface,planetFrame,surfaceDot} from '../src/particle-surface.js';
@@ -18,8 +18,8 @@ for (const entry of files.sort((a,b)=>a.name.localeCompare(b.name,'en'))) {
   if (!entry.isFile() || !entry.name.endsWith('.json')) throw new Error(entry.name+': only regular JSON files are accepted.');
   try {
     const raw = await readFile(join(input,entry.name));
-    if(raw.length>4096)throw new Error('Limit character files to 4 KiB.');
-    const c=checkCharacter(JSON.parse(raw),entry.name);
+    if(raw.length>PLANET_PACK_MAX_BYTES)throw new Error('Limit character files to 4 KiB.');
+    const c=parsePlanetPack(raw.toString('utf8'),entry.name);
     if(seen.has(c.id))throw new Error('Duplicate character ID.');
     const duplicate=worldNameConflict(c.world.name,[FIRST_WORLD,...characters]);
     if(duplicate)throw new Error('World name already in the public directory: '+duplicate.world.name);
