@@ -65,3 +65,31 @@ test('the resident does not depart from a doorway on its own',()=>{
  assert.equal(doorOnGround(lot.center,[lot]),null);
  assert.equal(idleJourney(f,195,{point:lot.door,forward:lot.front},[lot]),null);
 });
+
+test('idle exploration takes separate inward and outward walks rather than tracing one depth',()=>{
+ for(const size of [320,390,1024]){
+  const globe=planetFrame(size,0,.376,false,true), p=pickSurface(globe,globe.c-.1*globe.r,globe.cy-.81*globe.r,{guided:false});
+  const start={point:p,forward:ridgeForward(globe,p,.84)};
+  const inward=idleJourney(globe,size*.5,start,[],()=>.27,'in');
+  assert.ok(inward);assert.equal(inward.depthMove,'in');
+  const leg=residentLeg(inward,inward.duration),rest=sampleSurfaceWalk(leg.plan,leg.elapsed+1e-6);
+  const outward=idleJourney(globe,size*.5,rest,[],()=>.61,'out');
+  assert.ok(outward);assert.equal(outward.depthMove,'out');
+  const depth=q=>globe.project(...q)[2];
+  assert.ok(depth(inward.goal)-depth(p)>.055);
+  assert.ok(depth(inward.goal)-depth(outward.goal)>.055);
+ }
+});
+
+test('the founder also avoids actual authored lots and does not leave a landmark entrance on its own',async()=>{
+ const {founderFootprints}=await import('../src/surface-navigation.js');
+ const {landmarkArrival}=await import('../src/planet-construction.js');
+ const lots=founderFootprints(),globe=planetFrame(390,0,.376,false,true);
+ const door=landmarkArrival('arthera');
+ assert.equal(doorOnGround(door,lots)?.id,'arthera');
+ assert.equal(idleJourney(globe,195,{point:door,forward:ridgeForward(globe,door,.84)},lots,()=>.4),null);
+ const point=pickSurface(globe,globe.c-.1*globe.r,globe.cy-.81*globe.r,{guided:false});
+ const walk=idleJourney(globe,195,{point,forward:ridgeForward(globe,point,.84)},lots,()=>.4,'in');
+ assert.ok(walk?.legs.length);
+ assert.ok(walk.legs.every(({plan})=>clearGroundSegment(plan.n,plan.goal,lots)));
+});

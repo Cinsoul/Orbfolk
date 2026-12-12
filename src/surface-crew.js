@@ -1,4 +1,4 @@
-import {STARTER_BUILDINGS,worldPoint} from './planet-construction.js';
+import {worldPoint,landmarkArrival} from './planet-construction.js';
 import {workerGait,workerMesh,workerProjection} from './worker-gait.js';
 import {planSurfaceWalk,sampleSurfaceWalk,projectSurfacePose} from './surface-walk.js';
 
@@ -8,8 +8,8 @@ const paths={
  frame:[[2.22,1.23],[2.67,1.10],[1.49,1.36],[2.00,1.02],[2.36,1.35]],
 };
 export const CREW_STATIONS={
- arthera:{label:'Arthera Workshop',point:point(STARTER_BUILDINGS.arthera.longitude+.27,STARTER_BUILDINGS.arthera.latitude+.25)},
- showcase:{label:'Orbfolk Showcase',point:point(STARTER_BUILDINGS['particle-lab'].longitude+.35,STARTER_BUILDINGS['particle-lab'].latitude+.30)},
+ arthera:{label:'Arthera Workshop',point:landmarkArrival('arthera')},
+ showcase:{label:'Orbfolk Showcase',point:landmarkArrival('particle-lab')},
 };
 
 export function surfaceCrew(){

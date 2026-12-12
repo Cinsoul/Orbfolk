@@ -1,3 +1,4 @@
+import {projectLandmark} from './landmark-state.js';
 // Original geometry based on Drysdale Building visuals; see the dialog's source links.
 export function bayesViewer(canvas){
 const ctx=canvas.getContext('2d');let yaw=-.51,inside=true,grab=null,id="bayes";
@@ -33,48 +34,6 @@ function bayesIn(){
  }
  box(-4.6,0,-.25,.2,1.9,2.30,'#8f8f85');box(-4.60,.86,-.18,.225,.08,2.2,'#edd0a1');
 }
-function bayes(){
- box(-4.4,0,-2.35,8.8,3.05,4.15,'#624437');
- const detailStart=boxFaces.length;
- box(-4.44,2.92,-2.36,8.88,.24,4.20,'#9d8b75');
- for(let a=0;a<8;a++){
-  for(let i=0;i<11;i++)box(-4.35+(i+(a%2)*.35)*.77,1.97+a*.11,1.812,.59,.065,.014,a%3===0?'#a37357':'#865743','#785440');
- }
- box(-4.47,1.62,-2.44,8.94,.30,4.35,'#b2a28b');
- box(-4.49,.22,1.79,8.98,.23,.18,'#413a31');
- for(let i=0;i<7;i++){
-  let x=-4.14+i*1.20;
-  box(x,.48,1.808,1.13,1.08,.03,'#53615c','#392e26');
-  box(x+.04,.54,1.85,1.04,.085,.02,'#d7ac76');
-  box(x+.11,.59,1.848,.60,.22,.017,i%2?'#927a56':'#b2a682');
-  box(x,.48,1.874,.067,1.12,.035,'#2d2924');
- }
- box(-4.35,1.47,1.86,8.7,.10,.04,'#3c3931');
- for(let i=0;i<3;i++)box(2.75+i*.38,.31,2.32,.32,.09,.54,'#49433d');
- for(const face of boxFaces.slice(detailStart))if(Math.min(...face.p.map(q=>q[2]))>1.78&&Math.cos(yaw)>0)face.layer=1;
-}
-function essec(){
- box(-4.65,0,-2.45,9.3,3.09,4.16,'#c4beb0');
- box(-4.66,2.78,-2.47,9.34,.34,4.21,'#d0c6b6');
- box(-4.68,1.46,-2.49,9.36,.32,4.30,'#ded6c8');
- const detailStart=boxFaces.length;
- box(-4.72,.08,1.71,9.44,1.35,.02,'#3a403d');
- for(let i=0;i<7;i++){
-  let x=-4.44+i*1.28;
-  box(x,1.81,1.724,1.20,.91,.05,'#404b54');
-  box(x+.05,1.85,1.78,1.10,.40,.015,i%2?'#7c8c8f':'#576d76');
-  box(x+.05,.22,1.735,1.12,1.15,.036,'#4a5351');
-  box(x+.10,.29,1.775,1.02,.24,.02,'#857f63');
-  box(x,1.77,1.79,.065,1,.02,'#252928');box(x,.10,1.783,.065,1.23,.038,'#272a28');
- }
- for(const x of [-2.44,2.28])box(x,0,1.91,.24,1.47,.26,'#b9ae98');
- box(-4.70,1.40,1.74,9.4,.16,.60,'#e2d6c0');
- box(-1.47,.04,2.00,2.94,.07,.69,'#635949');
- for(const x of [-1.27,0,1.27])box(x,.06,1.77,.049,1.23,.05,'#d0bba0');
- for(let i=0;i<8;i++)box(-4.18+i*1.17,3.08,1.23,.04,.18,.04,'#a69f87');
- box(-4.23,3.22,1.22,8.56,.036,.046,'#bcb39e');
- for(const face of boxFaces.slice(detailStart))if(Math.min(...face.p.map(q=>q[2]))>1.70&&Math.max(...face.p.map(q=>q[0]))-Math.min(...face.p.map(q=>q[0]))<8&&Math.cos(yaw)>0)face.layer=1;
-}
 function workshop(){
  box(-4.45,0,-2.3,8.9,3.05,.22,'#49392e');box(-4.45,0,-2.08,.25,3.0,3.36,'#514133');
  box(-4.13,.09,-2.0,8.24,.13,3.80,'#6b5140');
@@ -90,31 +49,45 @@ function workshop(){
  for(const x of [-.89,-.08]) box(x,.14,.86,.085,.34,.08,'#4a4035');
  for(let i=0;i<5;i++)box(2.95,1.18,-1.9+i*.38,.69,.12,.29,'#887052');
  box(2.73,.14,-2.0,1.16,1.02,1.94,'#7d6046');box(2.73,1.15,-2,1.16,.10,1.94,'#a9835b');
- if(!inside){
-   box(3.65,0,-2.08,.25,2.96,3.36,'#514133');box(-4.45,2.95,-2.4,8.35,.22,2.45,'#75634f');
- }
-}
-function particleLab(){
- box(-4.45,.02,-2.15,8.90,.16,4.12,'#738486');
- box(-4.45,.17,-2.15,8.90,1.85,.19,'#5d6d72');
- box(-4.45,.17,-1.96,.20,1.85,3.3,'#627176');
- box(4.25,.17,-1.96,.20,1.85,3.3,'#627176');
- if(!inside){
-  box(-4.54,2.02,-2.25,9.08,.24,3.68,'#afbfbd');
-  box(-1.20,2.24,-1.31,2.40,.44,1.15,'#94a6a6');
-  for(const x of [-4.1,-2.3,-.84,.68,2.17,4.03])box(x,.2,1.37,.11,1.83,.11,'#aebfba');
- }else{
-  box(-.87,.18,-.75,1.74,.62,1.46,'#768b8a');
-  box(-.99,.80,-.87,1.98,.11,1.70,'#a5b3ab');
-  for(const x of [-3.18,2.39]){
-   box(x,.17,-1.47,.78,.90,.49,'#3a4547');box(x,1.07,-1.50,.78,.09,.52,'#c5d1cb');
-  }
- }
+
 }
 function project(p,w,h){
  const [x,y,z]=p,c=Math.cos(yaw),s=Math.sin(yaw), dep=z*c-x*s;
  const k=Math.min((w-46)/11.6,h/8.7);
- return [w/2+(x*c+z*s)*k,h*.635+(.46*dep-y*.93)*k,dep+y*.58];
+ return [w/2+(x*c+z*s)*k,h*.635+(.46*dep-y*.93)*k,dep+y*.46/.93];
+}
+// Depth in the exterior view is per pixel, not averaged across a wall.
+// This keeps thin inset glass and brick courses from popping through a roof
+// or vanishing when a long wall and a small trim piece overlap in projection.
+const exteriorLayer=document.createElement('canvas'), exteriorCtx=exteriorLayer.getContext('2d');
+let exteriorImage=null, exteriorDepth=null;
+function drawExterior(width,height,pix){
+ const W=canvas.width,H=canvas.height;
+ if(!exteriorImage||exteriorImage.width!==W||exteriorImage.height!==H){
+  exteriorLayer.width=W;exteriorLayer.height=H;
+  exteriorImage=exteriorCtx.createImageData(W,H);exteriorDepth=new Float32Array(W*H);
+ }
+ const bytes=exteriorImage.data;bytes.fill(0);exteriorDepth.fill(-Infinity);
+ for(const {poly,colour} of projectLandmark(id,p=>project(p,width,height))){
+  const colourValue=Number.parseInt(colour.slice(1),16);
+  const points=poly.map(([x,y,z])=>[x*pix,y*pix,z]);
+  for(const t of [1,2]){
+   const [a,b,c]=[points[0],points[t],points[t+1]];
+   const dx=b[0]-a[0],dy=b[1]-a[1],ex=c[0]-a[0],ey=c[1]-a[1],area=dx*ey-dy*ex;
+   if(Math.abs(area)<.00001)continue;
+   const minX=Math.max(0,Math.ceil(Math.min(a[0],b[0],c[0])-.5)),maxX=Math.min(W-1,Math.floor(Math.max(a[0],b[0],c[0])-.5));
+   const minY=Math.max(0,Math.ceil(Math.min(a[1],b[1],c[1])-.5)),maxY=Math.min(H-1,Math.floor(Math.max(a[1],b[1],c[1])-.5));
+   for(let y=minY;y<=maxY;y++)for(let x=minX;x<=maxX;x++){
+    const qx=x+.5-a[0],qy=y+.5-a[1],u=(qx*ey-qy*ex)/area,v=(dx*qy-dy*qx)/area;
+    if(u<-.00001||v<-.00001||u+v>1.00001)continue;
+    const z=a[2]+u*(b[2]-a[2])+v*(c[2]-a[2]),k=y*W+x;
+    if(z<=exteriorDepth[k])continue;
+    exteriorDepth[k]=z;
+    const i=k*4;bytes[i]=colourValue>>16;bytes[i+1]=(colourValue>>8)&255;bytes[i+2]=colourValue&255;bytes[i+3]=255;
+   }
+  }
+ }
+ exteriorCtx.putImageData(exteriorImage,0,0);ctx.drawImage(exteriorLayer,0,0,width,height);
 }
 function draw(){
  if(!ctx)return;
@@ -127,24 +100,26 @@ function draw(){
  for(let i=0;i<7;i++){ctx.beginPath();ctx.ellipse(0,0,w*(.19+i*.037),h*(.060+i*.014),0,0,2*H);ctx.strokeStyle='rgba(219,181,124,'+(.15-i*.014)+')';ctx.setLineDash(i%2?[2,5]:[]);ctx.stroke();}
  ctx.restore();ctx.setLineDash([]);
  boxFaces.length=0;floor();
- if(id==='essec')essec();else if(id==='arthera')workshop();else if(id==='particle-lab')particleLab();else (inside?bayesIn:bayes)();
+ const embedded=!inside||id==='essec'||id==='particle-lab';
+ if(!embedded)(id==='arthera'?workshop:bayesIn)();
  const projected=boxFaces.map(f=>({...f,q:f.p.map(p=>project(p,w,h))}));
  const dep=f=>f.q.reduce((n,p)=>n+p[2],0)/4;
  projected.sort((a,b)=>(a.layer??0)-(b.layer??0)||dep(a)-dep(b));
  for(const f of projected){
    ctx.beginPath();f.q.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fillStyle=f.c;ctx.fill();ctx.lineWidth=.48;ctx.strokeStyle=f.edge;ctx.stroke();
  }
+ if(embedded&&exteriorCtx)drawExterior(w,h,pix);
  if(id==='particle-lab'&&inside){
    for(let i=0;i<380;i++){
      const y=1-2*(i+.5)/380,a=i*2.39996323,r=.76*Math.sqrt(1-y*y);
-     const [px,py,pz]=project([r*Math.cos(a),1.88+.76*y,r*Math.sin(a)],w,h);
+     const [px,py,pz]=project([r*Math.cos(a),1.13+.76*y,r*Math.sin(a)],w,h);
      ctx.fillStyle=pz>1?'#f3f7ef':'#9db3ad';ctx.globalAlpha=pz>1?.84:.35;
      ctx.fillRect(px,py,1.25,1.25);
    }
    ctx.globalAlpha=1;
  }
  // One human-scale silhouette makes the building mass legible.
- const [x,y]=project([1.92,0,3.05],w,h),ss=Math.min(w/570,h/400);
+ const [x,y]=project([id==='particle-lab'?1.23:1.92,0,id==='particle-lab'?2.32:3.05],w,h),ss=Math.min(w/570,h/400);
  ctx.save();ctx.translate(x,y);ctx.scale(ss,ss);ctx.fillStyle='#ebd4a9';ctx.beginPath();ctx.arc(0,-21,3.4,0,2*H);ctx.fill();
  ctx.strokeStyle='#ecce99';ctx.lineWidth=3;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(0,-15);ctx.lineTo(-.4,-8);ctx.lineTo(-3,0);ctx.moveTo(-.4,-8);ctx.lineTo(3.5,0);ctx.stroke();ctx.restore();
 }

@@ -1,4 +1,4 @@
-import {BUILDING_COLOURS,BUILDING_STYLES} from './planet-construction.js';
+import {BUILDING_COLOURS,BUILDING_STYLES,EMBEDDED_LANDMARKS,landmarkGroundPoint,TAU as FULL_TURN} from './planet-construction.js';
 const TAU=2*Math.PI;
 export function campusAnchor(angle,size,ridge){
  if(!Number.isFinite(angle)||!(size>0))return null;
@@ -11,19 +11,6 @@ export function campusAnchor(angle,size,ridge){
 }
 export function rememberSurface({turn,tilt,phase,spinning,resumeAt}){
  return {turn,tilt,phase,spinning,resumeAt};
-}
-// Reuse the painted workshop deck, not a fixed screen position. Margin is
-// half the touch target; a hidden or occluded workshop supplies no foundation.
-export function workshopGuideAnchor(foundation,size,mirror=false){
- if(!foundation||!Number.isFinite(size)||size<160)return null;
- const {originX,deckY,width}=foundation;
- if(![originX,deckY,width].every(Number.isFinite)||width<=0)return null;
- const margin=24, side=mirror?-1:1, offset=Math.max(49,width*.62);
- const x=originX+side*offset;
- const y=Math.max(margin,deckY-Math.max(18,width*.36));
- const safeX=x>=margin&&x<=size-margin?x:originX-side*offset;
- if(safeX<margin||safeX>size-margin||deckY<margin*.65||y>size/2-margin)return null;
- return {x:safeX,y};
 }
 export function returnToSurface(snapshot,now){
  return {...snapshot,resumeAt:snapshot.spinning?Math.max(snapshot.resumeAt,now+650):snapshot.resumeAt};
@@ -100,41 +87,193 @@ export function drawCampusOnTerrain(ctx,foundation,id="bayes",view={}){
     poly(wall([[-3,0],[3,0],[3,-7],[-3,-7]]),'#292724');
     poly(wall([[-1.4,0],[1.4,0],[1.4,-5],[-1.4,-5]]),'#f3d19b');
    }
-  }else if(id==='particle-lab'){
-   poly(wall([[-38,0],[30,0],[30,-17],[-38,-17]]),'#4c555a','#252b2d');
-   poly(wall([[30,0],[42,-8],[42,-25],[30,-17]]),'#30393e');
-   poly(wall([[-38,-17],[30,-17],[42,-25],[-26,-25]]),'#acbabd');
-   poly(wall([[-31,-14],[23,-14],[23,-4],[-31,-4]]),'#718b8f');
-   for(const u of [-29,-12,5,22])poly(wall([[u,-14],[u+1.5,-14],[u+1.5,-4],[u,-4]]),'#e0e5e2');
-   poly(wall([[-11,-23],[12,-23],[12,-29],[-11,-29]]),'#d5dddc','#6b7c7c');
- }else if(id==='essec'){
-   poly(wall([[-37,0],[31,0],[31,-29],[-37,-29]]),'#c7c4ba','#948f82');
-   poly(wall([[31,0],[42,-6],[42,-35],[31,-29]]),'#7b817d');
-   poly(wall([[-37,-29],[31,-29],[42,-35],[-26,-35]]),'#e5e0d4');
-   poly(wall([[-35,-23],[29,-23],[29,-16],[-35,-16]]),'#44535b');
-   poly(wall([[-35,-12],[29,-12],[29,0],[-35,0]]),'#344c53');
-   for(let u=-33;u<30;u+=9)poly(wall([[u,-23],[u+1.2,-23],[u+1.2,0],[u,0]]),'#938e80');
-   poly(wall([[-39,-16],[32,-16],[32,-12],[-39,-12]]),'#f0e9da');
- }else if(id==='arthera'){
-   poly(wall([[-32,0],[29,0],[29,-24],[-32,-24]]),'#363c42','#171e24');
-   poly(wall([[29,0],[42,-8],[42,-32],[29,-24]]),'#21262b');
-   poly(wall([[-32,-24],[29,-24],[42,-32],[-19,-32]]),'#747779');
-   poly(wall([[-27,-19],[24,-19],[24,-3],[-27,-3]]),'#8f6943');
-   poly(wall([[-23,-15],[20,-15],[20,-5],[-23,-5]]),'#e4b579');
-   for(const u of [-25,-10,5,21])poly(wall([[u,-19],[u+2,-19],[u+2,0],[u,0]]),'#272a2c');
-   poly(wall([[-2,-5],[13,-5],[13,-8],[-2,-8]]),'#785839');
- }else{
- // Drysdale's long brick and concrete front; the ground-storey glazing is a separate strip.
- poly(wall([[-34,0],[23,0],[23,-32],[-34,-32]]),'#8e6049','#5d4335');
- poly(wall([[23,0],[39,-8],[39,-40],[23,-32]]),'#624939','#4d3d32');
- poly(wall([[-34,-32],[23,-32],[39,-40],[-18,-40]]),'#b69c79','#8d745c');
- poly(wall([[-34,-17],[23,-17],[39,-25],[39,-28],[23,-20],[-34,-20]]),'#c2ad8f');
- poly(wall([[-31,-15],[20,-15],[20,-4],[-31,-4]]),'#58706b');
- for(let i=0;i<5;i++){
-   const x=-28+i*9;
-   poly(wall([[x,-15],[x+1.5,-15],[x+1.5,-4],[x,-4]]),'#d3b790');
- }
  }
  ctx.restore();
  return {left:originX,top:deckY-width*(view.building?.floors??2)*.125};
+}
+
+// Lightweight solid meshes. The wide campus canopy and tall recessed
+// workshop doorway are silhouettes, rather than decoration on one shared box.
+export const landmarkExterior={
+ bayes:[
+  [-4.04,.25,-1.76,8.08,2.82,3.44,'#885d49'],
+  [-4.18,2.98,-1.88,8.36,.24,3.67,'#ae9d84'],
+  [-4.20,1.70,-1.82,8.4,.23,3.64,'#b6a48b'],
+  ...[2.02,2.31,2.60,2.88].flatMap((y,row)=>Array.from({length:8},(_,i)=>
+    [-3.95+i*.92+(row%2)*.28,y,1.684,.69,.13,.032,row%2?'#986952':'#a2775e'])),
+  [-3.92,.53,1.689,7.84,1.10,.054,'#414747'],
+  ...[-3.64,-2.75,-.32,.64,1.60,2.56,3.48].map(x=>[x,.64,1.75,.64,.80,.035,'#768785']),
+  [-2.25,.25,1.75,1.66,1.38,.085,'#45352d'],
+  [-1.98,.26,1.842,1.12,1.23,.028,'#7e8378'],
+  [-1.48,.25,1.871,.08,1.24,.025,'#c6b291'],
+  [-2.36,1.58,1.70,1.88,.15,.36,'#b6a488'],
+ ],
+ essec:[
+  // A continuous lower glazing volume, set back behind the solid canopy.
+  // The panels and mullions are divisions of the wall, not free-standing plates.
+  [-4.32,.24,-1.64,8.64,1.29,2.92,'#46565a'],
+  [-4.38,1.53,-1.64,8.76,.88,2.98,'#b9b9b0'],
+  [-4.46,2.34,-1.72,8.92,.22,3.10,'#d6d7cf'],
+  ...[-3.96,-2.70,-1.44,1.28,2.54,3.80].map(x=>[x,.53,1.281,.55,.76,.019,'#65787b']),
+  [-.96,.25,1.28,1.92,1.20,.045,'#899c99'],
+  [-.05,.25,1.327,.10,1.20,.024,'#37444b'],
+  ...[-4.07,-1.54,1.45,3.97].map(x=>[x,.24,1.91,.15,1.32,.16,'#e5e3d8']),
+  [-4.62,1.53,1.11,9.24,.22,1.12,'#eeeee1'],
+  [-4.62,1.47,2.189,9.24,.06,.045,'#bfc0b6'],
+ ],
+ arthera:[
+  [-3.52,.24,-1.55,2.02,2.70,3.45,'#41474b'],
+  [.29,.24,-1.55,3.12,2.26,3.45,'#454b50'],
+  [-1.52,.24,-1.55,1.83,2.81,2.96,'#30373c'],
+  [-3.66,2.84,-1.71,2.18,.28,3.75,'#737779'],
+  [.26,2.40,-1.72,3.30,.26,3.77,'#767c7c'],
+  [-1.67,2.90,-1.72,2.06,.23,3.17,'#8c8c84'],
+  [-1.54,.24,1.40,1.83,2.06,.19,'#d6a367'],
+  [-1.38,.24,1.61,1.51,1.85,.16,'#694c38'],
+  [-1.20,.24,1.78,1.14,1.68,.08,'#e8b778'],
+  [-1.52,2.30,1.46,1.88,.13,.65,'#e5b984'],
+  [1.0,.91,1.90,1.55,.59,.12,'#a58057'],
+  [1.09,1.03,2.03,1.37,.30,.075,'#d6a46a'],
+  [1.78,.90,2.12,.085,.60,.04,'#4b4037'],
+ ],
+};
+const solidFaces=[[0,3,2,1],[4,5,6,7],[0,4,7,3],[1,2,6,5],[0,1,5,4],[3,7,6,2]];
+const fillShade=(c,k)=>'#'+c.slice(1).match(/../g).map(x=>Math.round(parseInt(x,16)*k).toString(16).padStart(2,'0')).join('');
+const circle=(radius,angle,y)=>[radius*Math.cos(angle),y,radius*Math.sin(angle)];
+function ringPart(r1,r2,a,b,bottom,top,colour){
+ [a,b]=[b,a]; // Keep the same outward winding as rectangular solids.
+ return {colour,points:[circle(r1,a,bottom),circle(r1,b,bottom),circle(r1,b,top),circle(r1,a,top),
+  circle(r2,a,bottom),circle(r2,b,bottom),circle(r2,b,top),circle(r2,a,top)]};
+}
+function solidPart([x,y,z,w,h,d,colour]){
+ return {colour,points:[[0,0,0],[1,0,0],[1,1,0],[0,1,0],[0,0,1],[1,0,1],[1,1,1],[0,1,1]]
+  .map(([u,v,q])=>[x+w*u,y+h*v,z+d*q])};
+}
+const RADIAL_STEPS=20;
+function plazaParts(spec){
+ const parts=[], gap=Math.PI/2, slot=FULL_TURN/RADIAL_STEPS;
+ for(let i=0;i<RADIAL_STEPS;i++){
+  const a=gap+i*slot,b=a+slot;
+  // The ground stays walkable and unroofed. A wide interruption in the
+  // outer bench ring reveals the threshold instead of implying a closed room.
+  parts.push(ringPart(.012,spec.radius,a,b,-.034,.135,i%2?'#636962':'#717c75'));
+  if(i===0||i===RADIAL_STEPS-1)continue;
+  parts.push(ringPart(2.66,3.26,a+.037,b-.037,.135,.51,'#9aa69e'));
+  if(i%4===2)parts.push(ringPart(2.80,3.12,a+.071,b-.071,.51,.89,'#d1d9cf'));
+ }
+ const extra=[
+  [-.83,-.034,2.86,1.66,.119,.63,'#aab3a8'],
+  [-1.02,-.032,3.40,2.04,.074,.25,'#8b968a'],
+  [-.66,.135,-.67,1.32,.14,1.34,'#a4afa3'],
+  [-.49,.28,-.47,.98,.29,.94,'#454e4a']
+ ];
+ return parts.concat(extra.map(solidPart));
+}
+export function landmarkParts(id){
+ const spec=EMBEDDED_LANDMARKS[id];
+ if(!spec)return [];
+ if(spec.radius)return plazaParts(spec);
+ const back=spec.back??-1.96;
+ const input=[[-spec.width,-.04,back,spec.width*2,.28,spec.depth-back,spec.colour]];
+ let start=spec.depth;
+ spec.steps.forEach((end,i)=>{
+  const w=(id==='bayes'?1.11:1.38)+i*.24;
+  input.push([spec.door.x-w,-.032,start,w*2,[.215,.141,.074][i],end-start,spec.colour]);
+  start=end;
+ });
+ return input.concat(landmarkExterior[id]).map(solidPart);
+}
+const exteriorParts=Object.fromEntries(Object.keys(EMBEDDED_LANDMARKS).map(id=>[id,landmarkParts(id)]));
+export function projectLandmark(id,project){
+ const surfaces=[];
+ for(const part of exteriorParts[id]??[]){
+  const points=part.points.map(project);
+  for(const [i,face] of solidFaces.entries()){
+   const poly=face.map(j=>points[j]),[a,b,c]=poly;
+   if((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])>=0)continue;
+   surfaces.push({poly,colour:fillShade(part.colour,[.62,1,.74,.82,.58,1][i]),depth:poly.reduce((sum,p)=>sum+p[2],0)/4});
+  }
+ }
+ return surfaces.sort((a,b)=>a.depth-b.depth);
+}
+export function sphericalLandmarkGeometry(globe,site,id){
+ const spec=EMBEDDED_LANDMARKS[id];
+ if(!spec)return null;
+ const coord=(x,y,z)=>landmarkGroundPoint(site,x,y,z);
+ const P=(x,y,z)=>globe.project(...coord(x,y,z));
+ const root=P(0,0,0),surfaces=projectLandmark(id,([x,y,z])=>P(x,y,z));
+ const hit=P(spec.door.x,spec.door.y,spec.door.z),outline=surfaces.flatMap(f=>f.poly);
+ const bounds={left:Math.min(...outline.map(p=>p[0])),right:Math.max(...outline.map(p=>p[0])),top:Math.min(...outline.map(p=>p[1])),bottom:Math.max(...outline.map(p=>p[1]))};
+ const support=spec.radius?[[0,0,-spec.radius],[-spec.radius,0,0],[spec.radius,0,0],[0,0,spec.radius]]:
+  [[-spec.width,0,spec.back??-1.96],[spec.width,0,spec.back??-1.96],[-spec.width,0,spec.depth],[spec.width,0,spec.depth]];
+ return {surfaces,bounds,hit:{left:hit[0],top:hit[1]},root,contact:[
+  ...support.map(p=>coord(...p)),coord(spec.door.x,0,spec.arrival)
+ ]};
+}
+export function paintSphericalLandmark(ctx,{surfaces}){
+ for(const {poly,colour} of surfaces){
+  ctx.beginPath();poly.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
+  ctx.closePath();ctx.fillStyle=colour;ctx.fill();
+  ctx.lineWidth=.34;ctx.strokeStyle=colour;ctx.stroke();
+ }
+}
+
+// Landscape points use the building's local tangent frame. Their roots stay
+// on the sphere, leaving the steps and the actual entrance unobstructed.
+export function entrancePlanting(id){
+ const site=EMBEDDED_LANDMARKS[id];
+ if(id==='bayes')return [-1,1].flatMap(side=>site.steps.flatMap((outer,i)=>{
+  const inner=i?site.steps[i-1]:site.depth,w=1.11+i*.24;
+  return [0,1].map(j=>({x:site.door.x+side*(w+.39+j*.56),z:inner+(outer-inner)*(.28+j*.35),h:.43+i*.12+j*.11,kind:'grass'}));
+ }));
+ if(id==='arthera')return [{x:site.door.x-2.92,z:site.depth+.64,h:1.66,kind:'flower'}];
+ return [];
+}
+export function landmarkGarden(globe,site,id,publicWork){
+ const project=(x,y,z)=>globe.project(...landmarkGroundPoint(site,x,y,z));
+ const strokes=[];let flower=null;
+ for(const p of entrancePlanting(id)){
+  if(p.kind==='flower'&&!publicWork)continue;
+  const {x,z,h,kind}=p,root=project(x,0,z);
+  if(root[2]<.045)continue;
+  const leaf=(points,colour)=>strokes.push({points:points.map(([a,b,c])=>project(x+a,b,z+c)),colour});
+  if(kind==='flower'){
+   leaf([[-.60,.06,-.40],[.60,.06,-.40],[.60,.06,.40],[-.60,.06,.40]],'#84786a');
+   leaf([[-.60,0,.40],[.60,0,.40],[.60,.06,.40],[-.60,.06,.40]],'#514b42');
+  }
+  leaf([[-.18,0,0],[.15,0,0],[.33,h*.78,.10],[.12,h*.55,.08]],'#626e50');
+  leaf([[.08,0,0],[-.23,0,0],[-.53,h*.69,-.20],[-.36,h*.58,-.14]],'#869077');
+  leaf([[-.08,0,0],[.11,0,0],[.06,h,-.07],[-.09,h*.82,0]],'#9aa38b');
+  if(kind==='flower'){
+   const point=project(x,h,z);
+   flower={x:point[0],y:point[1],depth:point[2],root,work:publicWork};
+  }
+ }
+ return {strokes,flower};
+}
+export function paintLandmarkGarden(ctx,{strokes,flower},scale){
+ for(const {points,colour} of strokes){
+  ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();
+  ctx.fillStyle=colour;ctx.fill();
+ }
+ if(flower){
+  const d=Math.max(1.55,scale*.53);
+  for(const [dx,dy] of [[0,-1],[-1,0],[1,0],[0,1]]){
+   ctx.fillStyle='#ddd9bb';ctx.fillRect(flower.x+dx*d-d*.48,flower.y+dy*d-d*.48,d*.96,d*.96);
+  }
+  ctx.fillStyle='#8d703f';ctx.fillRect(flower.x-d*.40,flower.y-d*.40,d*.8,d*.8);
+ }
+}
+
+// Split two 44 px hit boxes away from each other, while keeping each
+// visible feature inside its own target. The mesh does not move.
+export function adjacentGardenTargets(flower,door){
+ if(!flower||!door)return null;
+ const first={x:door.left,y:door.top},second={x:flower.x,y:flower.y};
+ const dx=second.x-first.x,dy=second.y-first.y;
+ const axis=Math.abs(dx)>=Math.abs(dy)?'x':'y',delta=second[axis]-first[axis];
+ if(Math.abs(delta)<9)return null;
+ const shift=Math.max(0,(44.5-Math.abs(delta))/2)*Math.sign(delta);
+ first[axis]-=shift;second[axis]+=shift;
+ return {door:first,flower:second};
 }

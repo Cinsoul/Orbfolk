@@ -1,7 +1,7 @@
 import {CHAPTER_LANDMARKS,LANDMARKS,routeStop} from '../src/landmark-route.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {campusAnchor, rememberSurface, returnToSurface, terrainFoundation, drawCampusOnTerrain, workshopGuideAnchor} from '../src/landmark-state.js';
+import {campusAnchor, rememberSurface, returnToSurface, terrainFoundation, drawCampusOnTerrain, sphericalLandmarkGeometry} from '../src/landmark-state.js';
 test('campus follows the surface ridge and disappears behind it',()=>{
  const anchor=campusAnchor(0,500,x=>125+x*.02);
  assert.ok(Math.abs(anchor.ground.x-139)<.0001);
@@ -38,7 +38,7 @@ test('the level deck stays above the entire footprint on either side of the plan
 });
 
 test('painted walls stay square and only the retaining skirt touches the curved ridge',()=>{
- for(const id of Object.keys(LANDMARKS)) for(const width of [320,500,760]){
+ for(const style of ['campus','studio','gallery','tower']) for(const width of [320,500,760]){
   const ridge=x=>width*.25-.6*x+.003*(x-width*.278)**2;
   const f=terrainFoundation(campusAnchor(0,width,ridge),width,ridge);
   const fills=[];
@@ -47,7 +47,7 @@ test('painted walls stay square and only the retaining skirt touches the curved 
    beginPath(){path=[];},moveTo(...p){path.push(p);},lineTo(...p){path.push(p);},
    closePath(){},fill(){fills.push(path);},stroke(){},save(){},restore(){},
   };
-  drawCampusOnTerrain(ctx,f,id);
+  drawCampusOnTerrain(ctx,f,'custom',{building:{style,colour:'natural',floors:2}});
   const [skirt,,front,side,roof]=fills;
   assert.deepEqual(skirt.slice(2).reverse(),f.contact.map(([x,y])=>[x,y+f.overlap]));
   assert.equal(front[0][1],f.deckY);
@@ -80,14 +80,92 @@ test('founder buildings never appear in owned, imported or reviewed worlds',()=>
  assert.equal(LANDMARKS.arthera.inside,'Workshop');
 });
 
-test('the workshop guide tracks the visible foundation and does not leave the touch-safe arc',()=>{
- const f={originX:160,deckY:119,width:42};
- const a=workshopGuideAnchor(f,320), mirrored=workshopGuideAnchor(f,320,true);
- assert.equal(a.x,209);assert.equal(a.y,101);
- assert.equal(mirrored.x,111);
- assert.equal(workshopGuideAnchor({...f,originX:285},320).x,236);
- assert.equal(workshopGuideAnchor(null,320),null);
- assert.equal(workshopGuideAnchor({...f,deckY:32},320).y,24);
- assert.equal(workshopGuideAnchor({...f,deckY:12},320),null);
- assert.equal(workshopGuideAnchor({...f,width:Infinity},320),null);
+test('All four decks and entry landings sit on the curved sphere',async()=>{
+ const {STARTER_BUILDINGS,EMBEDDED_LANDMARKS,landmarkArrival,landmarkGroundPoint}=await import('../src/planet-construction.js');
+ const {planetFrame}=await import('../src/particle-surface.js');
+ for(const size of [320,390,1024]){
+  for(const [id,shape] of Object.entries(EMBEDDED_LANDMARKS)){
+   const site=STARTER_BUILDINGS[id],turn=site.longitude-Math.PI/2;
+   const g=planetFrame(size,turn,.376,false,true);
+   const model=sphericalLandmarkGeometry(g,site,id);
+   for(const p of model.contact)assert.ok(Math.abs(Math.hypot(...p)-1)<1e-12);
+   assert.deepEqual(model.contact.at(-1),landmarkArrival(id));
+   const [x,y]=g.project(...landmarkGroundPoint(site,shape.door.x,shape.door.y,shape.door.z));
+   assert.deepEqual(model.hit,{left:x,top:y});
+   assert.ok(x>=model.bounds.left&&x<=model.bounds.right&&y>=model.bounds.top&&y<=model.bounds.bottom);
+   const angle=planetFrame(size,turn+.43,.376,false,true);
+   assert.notDeepEqual(model.hit,sphericalLandmarkGeometry(angle,site,id).hit);
+   assert.ok(model.surfaces.length>22);
+   for(let i=1;i<model.surfaces.length;i++)assert.ok(model.surfaces[i-1].depth<=model.surfaces[i].depth);
+  }
+ }
+});
+
+test('Orbfolk is a low open ring with two clear threshold edges, not another roof',async()=>{
+ const {landmarkParts,projectLandmark}=await import('../src/landmark-state.js');
+ const parts=landmarkParts('particle-lab');
+ assert.ok(parts.every(p=>p.points.every(([,y])=>y<1)));
+ const boundary=parts.filter(p=>p.points.some(([x,y,z])=>y>.42&&Math.hypot(x,z)>2.6));
+ assert.ok(boundary.length>15);
+ for(const part of boundary)for(const [x,,z] of part.points){
+  assert.ok(Math.hypot(x,z)>2.6);
+  assert.ok(z<2.2||Math.abs(x)>.88);
+ }
+ const top=projectLandmark('particle-lab',([x,y,z])=>[x,z,y]);
+ assert.ok(top.some(f=>f.colour==='#9aa69e'));
+});
+
+test('ESSEC glazing details stay behind the canopy and close to the shared wall plane',async()=>{
+ const {landmarkExterior}=await import('../src/landmark-state.js');
+ const essec=landmarkExterior.essec,wall=essec[0],edge=wall[2]+wall[5];
+ for(const pane of essec.filter(b=>['#65787b','#899c99','#37444b'].includes(b[6]))){
+  assert.ok(pane[2]>=edge-1e-9&&pane[2]+pane[5]<edge+.08);
+  assert.ok(pane[1]+pane[4]<=wall[1]+wall[4]);
+ }
+});
+
+test('Bayes planting is grounded on both sides and never occupies the step width',async()=>{
+ const {entrancePlanting,landmarkGarden}=await import('../src/landmark-state.js');
+ const {STARTER_BUILDINGS,EMBEDDED_LANDMARKS,landmarkGroundPoint}=await import('../src/planet-construction.js');
+ const {planetFrame}=await import('../src/particle-surface.js');
+ const site=EMBEDDED_LANDMARKS.bayes,plants=entrancePlanting('bayes');
+ assert.equal(plants.length,12);
+ for(const {x,z} of plants){
+  const i=site.steps.findIndex(end=>z<=end);
+  assert.ok(i>=0&&z>=site.depth);
+  assert.ok(Math.abs(x-site.door.x)>1.11+i*.24);
+  assert.ok(Math.abs(Math.hypot(...landmarkGroundPoint(STARTER_BUILDINGS.bayes,x,0,z))-1)<1e-12);
+ }
+ const globe=planetFrame(500,STARTER_BUILDINGS.bayes.longitude-Math.PI/2,.376,false,true);
+ assert.equal(landmarkGarden(globe,STARTER_BUILDINGS.bayes,'bayes',null).strokes.length,36);
+});
+
+test('only an explicitly published work gets a flower',async()=>{
+ const {landmarkGarden}=await import('../src/landmark-state.js');
+ const {STARTER_BUILDINGS}=await import('../src/planet-construction.js');
+ const {planetFrame}=await import('../src/particle-surface.js');
+ const {publishedWork}=await import('../src/resident-notes.js');
+ const {FIRST_WORLD}=await import('../src/world-directory.js');
+ const site=STARTER_BUILDINGS.arthera;
+ const globe=planetFrame(500,site.longitude-Math.PI/2,.376,false,true);
+ assert.equal(landmarkGarden(globe,site,'arthera',publishedWork(FIRST_WORLD,'draft')).flower,null);
+ const flower=landmarkGarden(globe,site,'arthera',publishedWork(FIRST_WORLD,'aria-code')).flower;
+ assert.equal(flower.work.exhibit.url,'https://github.com/artheras/aria-code');
+});
+
+test('workshop planter stays beside the stair and both controls keep their visual center clickable',async()=>{
+ const {entrancePlanting,adjacentGardenTargets}=await import('../src/landmark-state.js');
+ const {EMBEDDED_LANDMARKS}=await import('../src/planet-construction.js');
+ const {door,depth}=EMBEDDED_LANDMARKS.arthera;
+ const [plant]=entrancePlanting('arthera');
+ assert.ok(Math.abs(plant.x-door.x)<3.1&&plant.z-depth<.75);
+ for(const flower of [{x:117,y:103},{x:99,y:89},{x:88,y:105}]){
+  const result=adjacentGardenTargets(flower,{left:100,top:100});
+  assert.ok(result);
+  const {door,flower:f}=result;
+  assert.ok(Math.max(Math.abs(door.x-f.x),Math.abs(door.y-f.y))>44);
+  assert.ok(Math.max(Math.abs(100-door.x),Math.abs(100-door.y))<22);
+  assert.ok(Math.max(Math.abs(flower.x-f.x),Math.abs(flower.y-f.y))<22);
+ }
+ assert.equal(adjacentGardenTargets({x:101,y:101},{left:100,top:100}),null);
 });

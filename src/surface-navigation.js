@@ -1,4 +1,4 @@
-import {customSite,worldPoint} from './planet-construction.js';
+import {customSite,worldPoint,STARTER_BUILDINGS,landmarkArrival,landmarkGroundPoint} from './planet-construction.js';
 import {pickSurface,planSurfaceWalk,sampleSurfaceWalk,surfaceAtDistance} from './surface-walk.js';
 
 const dot=(a,b)=>a.reduce((sum,x,i)=>sum+x*b[i],0);
@@ -21,6 +21,15 @@ export function buildingFootprints(marks){
   const facing=add(scale(front,Math.cos(site.heading)),scale(side,Math.sin(site.heading)));
   const radius=building.style==='tower'?.151:.174;
   return {id,label:text,center,radius,door:offset(center,facing,radius+.036),front,side};
+ });
+}
+export function founderFootprints(){
+ return Object.entries(STARTER_BUILDINGS).map(([id,site])=>{
+  const center=worldPoint(site);
+  const front=tangent(center,landmarkGroundPoint(site,0,0,1));
+  const side=tangent(center,landmarkGroundPoint(site,1,0,0));
+  const radius=id==='essec'?.151:id==='arthera'?.132:id==='bayes'?.142:.113;
+  return {id,center,front,side,radius,door:landmarkArrival(id)??offset(center,front,radius+.025)};
  });
 }
 export function insideFootprint(point,obstacles){
@@ -104,26 +113,38 @@ export function doorOnGround(point,lots){
  return lots.find(lot=>angle(point,lot.door)<=.06)??null;
 }
 
-// Prefer short, unbroken paths. A new candidate is cheaper and more natural
-// than detouring several steps merely to fill an idle moment.
-export function idleJourney(frame,height,start,lots,random=Math.random){
+// On a fixed camera, increase then decrease depth so the walker actually
+// crosses the face of the sphere. Reject unsafe legs rather than moving the
+// camera or scaling the resident to imply a walk.
+export function idleJourney(frame,height,start,lots,random=Math.random,preferred='in'){
  const visible=point=>{
   const [x,y,d]=frame.project(...point), margin=frame.c*.027;
-  return x>margin&&x<frame.c*2-margin&&y>margin&&y<height-margin&&d>.10;
+  return x>margin&&x<frame.c*2-margin&&y>margin&&y<height-margin&&d>.18;
  };
  if(!visible(start.point)||doorOnGround(start.point,lots))return null;
- const [x,y]=frame.project(...start.point);
- const heading=random()*Math.PI*2, stride=.12+random()*.055;
- for(let i=0;i<12;i++){
-  const a=heading+i*2.39996323;
-  const target=pickSurface(frame,x+frame.r*stride*Math.cos(a),y+frame.r*stride*Math.sin(a),{guided:false});
+ const [x,y,depth]=frame.project(...start.point);
+ const u=(x-frame.c)/frame.r,v=(y-frame.cy)/frame.r;
+ const dir=depth<.39?'in':depth>.86?'out':preferred;
+ const sign=dir==='in'?1:-1;
+ const phase=random()*Math.PI*2;
+ let best=null;
+ for(let i=0;i<20;i++){
+  // Sample varied headings at two distances, then prefer genuine depth
+  // change over tracing an arc parallel to the visible rim.
+  const a=phase+i*2.39996323,stride=i%2?.16:.205;
+  const target=pickSurface(frame,frame.c+frame.r*(u+stride*Math.cos(a)),
+   frame.cy+frame.r*(v+stride*Math.sin(a)),{guided:false});
   if(!target||!visible(target)||doorOnGround(target,lots))continue;
-  const d=angle(start.point,target);
-  if(d<.10||d>.29||!clearGroundSegment(start.point,target,lots))continue;
+  const delta=frame.project(...target)[2]-depth,d=angle(start.point,target);
+  if(d<.10||d>.34||Math.abs(delta)<.055||!clearGroundSegment(start.point,target,lots))continue;
   const walk=makeResidentJourney(start,target,lots);
   if(!walk?.duration||walk.legs.length!==1)continue;
   const {plan}=walk.legs[0];
-  if([.2,.4,.6,.8].every(t=>visible(surfaceAtDistance(plan,plan.angle*t).point)))return walk;
+  if(![.2,.4,.6,.8].every(t=>visible(surfaceAtDistance(plan,plan.angle*t).point)))continue;
+  const score=(delta*sign>0?1:0)+Math.abs(delta)-Math.abs(d-.24)*.35;
+  if(!best||score>best.score)best={...walk,depthMove:delta>0?'in':'out',score};
  }
- return null;
+ if(!best)return null;
+ const {score,...journey}=best;
+ return journey;
 }

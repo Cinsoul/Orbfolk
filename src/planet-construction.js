@@ -1,8 +1,8 @@
 export const TAU=2*Math.PI;
 export const STARTER_BUILDINGS={
  bayes:{longitude:2.08,latitude:.92,heading:-.73},
- essec:{longitude:2.65,latitude:.71,heading:.76},
- arthera:{longitude:6.67,latitude:.96,heading:.18},
+ essec:{longitude:3.42,latitude:.71,heading:.16},
+ arthera:{longitude:.62,latitude:.86,heading:-.22},
  'particle-lab':{longitude:4.84,latitude:.83,heading:.11}
 };
 export const PLOTS=Array.from({length:8},(_,slot)=>({
@@ -53,4 +53,28 @@ export function snapPlot(x,y,marks,editingId){
    if(d<best){best=d;plot=i;}
  }
  return {plot,occupied:plot!==null&&Boolean(occupant(marks,plot,editingId))};
+}
+
+// The same local coordinates describe the deck, the visible doorway and the
+// arrival point. X is across the facade, Y is out from the sphere, Z is forward.
+const SITE_UNIT=.027;
+const add=(a,b)=>a.map((x,i)=>x+b[i]);
+const mul=(a,n)=>a.map(x=>x*n);
+export const EMBEDDED_LANDMARKS={
+ bayes:{width:4.42,depth:1.9,back:-1.83,door:{x:-1.42,z:1.88,y:.85},arrival:3.30,steps:[2.30,2.71,3.17],colour:'#80654f'},
+ 'particle-lab':{radius:3.35,door:{x:0,z:3.08,y:.28},arrival:3.66,colour:'#6b7877'},
+ essec:{width:4.76,depth:2.13,door:{x:0,z:2.13,y:.76},arrival:3.12,steps:[2.4,2.82,3.14],colour:'#9b998e'},
+ arthera:{width:3.88,depth:2.10,door:{x:-.64,z:2.10,y:1.03},arrival:3.37,steps:[2.47,2.88,3.34],colour:'#81705c'}
+};
+export function landmarkGroundPoint(site,x,y,z){
+ const {longitude:l,latitude:t,heading:h}=site;
+ const n=worldPoint(site),east=[-Math.sin(l),0,Math.cos(l)],south=[Math.cos(t)*Math.cos(l),Math.sin(t),Math.cos(t)*Math.sin(l)];
+ const across=add(mul(east,Math.cos(h)),mul(south,Math.sin(h)));
+ const front=add(mul(east,-Math.sin(h)),mul(south,Math.cos(h)));
+ const foot=add(n,mul(add(mul(across,x),mul(front,z)),SITE_UNIT));
+ return mul(foot,(1+y*SITE_UNIT)/Math.hypot(...foot));
+}
+export function landmarkArrival(id){
+ const model=EMBEDDED_LANDMARKS[id],site=STARTER_BUILDINGS[id];
+ return model&&site?landmarkGroundPoint(site,model.door.x,0,model.arrival):null;
 }
