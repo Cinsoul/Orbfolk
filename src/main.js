@@ -1,3 +1,4 @@
+import {paintStudioExplorer} from './studio-explorer.js';
 import {mountCollaborationDesk} from './collaboration-desk.js';
 import {exhibitSpec,paintExhibit,ARTHERA_WEBSITE,FEATURED_EXHIBIT} from './exhibit.js';
 import {BUILD_KITS,buildingBlueprint,parseBuildingBlueprint} from './building-blueprint.js';
@@ -703,7 +704,6 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  }
  const walkerPalette={sand:['#fff0ca','#f1cf9d','#a780b9'],moss:['#efebd4','#9de1ac','#497c65'],lilac:['#fff0e8','#c9bdff','#7957ad']};
  const skinColours={porcelain:'#fff0ca',warm:'#dba174',brown:'#a26b4a',deep:'#69422e'};
- const outfitColours={sand:'#f1cf9d',moss:'#9de1ac',lilac:'#c9bdff'};
  const walkerTraits=document.createElementNS('http://www.w3.org/2000/svg','g');
  walkerTraits.setAttribute('transform','translate(1.2 -31.8) scale(.49)');by('walker-face').append(walkerTraits);
  function paintTraits(target,raw){
@@ -727,20 +727,22 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  for(const [id,[name,description]] of Object.entries(styleCards)){
    const button=document.createElement('button'),tile=document.createElement('canvas'),title=document.createElement('strong'),desc=document.createElement('span');
    button.type='button';button.className='planet-option';button.dataset.preset=id;button.setAttribute('aria-pressed','false');
-   tile.width=176;tile.height=78;tile.setAttribute('aria-hidden','true');title.textContent=name;desc.textContent=description;
+   tile.width=176;tile.height=78;button.style.setProperty('--preset-tone',planetPresets[id].colors[0]);tile.setAttribute('aria-hidden','true');title.textContent=name;desc.textContent=description;
    button.append(tile,title,desc);by('planet-options').append(button);
    const g=planetFrame(tile.width,.3,.32,true),c=tile.getContext('2d');
-   if(c){c.translate(0,-10);paintStyle(c,makeSurface(2400,planetPresets[id].seed),g,planetPresets[id]);}
+   if(c){c.translate(0,-8);paintStyle(c,makeSurface(3200,planetPresets[id].seed),g,planetPresets[id]);}
    button.onclick=()=>setStudioStyle(planetStyle(planetPresets[id]),name+' previewed. Save to apply.');
  }
  function paintStudio(){
    if(!styleCtx)return;
    const spec=resolvedStyle();
    if(spec.seed!==previewSeed){previewSeed=spec.seed;previewPoints=makeSurface(3800,spec.seed);}
-   const f=planetFrame(320,previewPhase,.376,true);
-   styleCtx.clearRect(0,0,320,156);
-   styleCtx.save();styleCtx.translate(0,26);
+   const {width,height}=styleCanvas, offset=45;
+   const f=planetFrame(width,previewPhase,.376,true);
+   styleCtx.clearRect(0,0,width,height);
+   styleCtx.save();styleCtx.translate(0,offset);
    paintStyle(styleCtx,previewPoints,f,spec,{phase:previewPhase,rule:by('rule-input').value,bins:styleBins});
+   paintStudioExplorer(styleCtx,f.c,f.ridgeY(f.c)+2,{...readLook(),outfit:by('outfit-input').value},.48+Math.sin(previewPhase)*.25);
    styleCtx.restore();
  }
  function previewLoop(){
@@ -769,9 +771,16 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    try{setStudioStyle(importPlanetStyle(by('style-json').value),'Style previewed. Save to apply.');}
    catch(e){by('style-feedback').textContent=e.message;by('style-json').focus();}
  }
- by('style-brief').onclick=()=>{
-   const note=by('style-brief-value');
-   note.value=styleBrief(resolvedStyle());by('style-brief-label').hidden=false;note.focus();note.select();
+ by('style-brief').onclick=async()=>{
+   const note=by('style-brief-value'),value=styleBrief(resolvedStyle());
+   try{
+    await navigator.clipboard.writeText(value);
+    if(studio.open)by('style-feedback').textContent='Style brief copied. Paste it into your AI.';
+   }catch{
+    if(!studio.open)return;
+    note.value=value;by('style-brief-label').hidden=false;note.focus();note.select();
+    by('style-feedback').textContent='Copy the selected style brief manually.';
+   }
  };
  by('style-import').onclick=readStyleJSON;
  by('style-example').onclick=()=>{by('style-json').value=JSON.stringify(auroraStyle,null,2);readStyleJSON();};
@@ -788,13 +797,11 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  function updateWorldNameCheck(){
    const input=by('world-input'), note=by('world-name-check'), match=checkedWorldName(input.value);
    note.dataset.conflict=String(Boolean(match));
-   const msg=match?'“'+match.world.name+'” is already in the public directory. You can save it locally, but choose another name before publishing.':worldNameKey(input.value)?'No match in the current public directory. This does not reserve the name.':'Only checked against the public directory. Private drafts are not searchable.';
+   const msg=match?'“'+match.world.name+'” is already in the public directory. You can save it locally, but choose another name before publishing.':worldNameKey(input.value)?'No match in the current public directory. This does not reserve the name.':'Checked against published worlds only.';
    if(note.textContent!==msg)note.textContent=msg;
    return match;
  }
  function previewLook(){
-   const look=readLook();
-   by('preview-skin').setAttribute('fill',skinColours[look.skin]);by('preview-suit').setAttribute('fill',outfitColours[by('outfit-input').value]);paintTraits(by('preview-traits'),look);
    const preview=by('studio-preview');
    preview.dataset.flow=by('rule-input').value;
    paintStudio();
@@ -805,7 +812,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  studioForm.addEventListener('input',previewLook);
  studioForm.addEventListener('change',previewLook);
  studioForm.addEventListener('invalid',e=>{
-   const section=e.target.closest('.studio-options');if(section)section.open=true;
+   const section=e.target.closest('.studio-options');if(section){by('studio-more').open=true;section.open=true;}
  },true);
  let reference=null;
  function clearReference(){
@@ -1120,7 +1127,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
   initialStyle=owned?(owned.style??null):planetStyle(planetPresets.quiet);previewPhase=0;
   by('style-json').value='';by('style-brief-value').value='';by('style-brief-label').hidden=true;
   setStudioStyle(initialStyle);
-  by('studio-error').textContent='';open(studio);if(!previewHandle)previewLoop();
+  by('studio-error').textContent='';open(studio);studio.querySelector('.studio-fields').scrollTop=0;if(!previewHandle)previewLoop();
  }
  function openMine(){
    if(!owned){openWorldStudio();return;}

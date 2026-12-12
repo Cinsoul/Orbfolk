@@ -209,7 +209,6 @@ dialog.create-world{width:min(760px,calc(100% - 24px));padding:0;background:#141
 .studio-preview{margin:0;min-width:0;border:1px solid #383731;border-radius:12px;overflow:hidden;background:#101011;--studio-colour:#fff;color:#f2efea}
 .studio-preview-scene{position:relative;min-height:126px;background:radial-gradient(ellipse at 50% 90%,#242323,#121213 72%)}
 .studio-preview-orbit{display:block;width:100%;height:126px;color:var(--studio-colour)}
-.studio-preview #avatar-preview{position:absolute;width:42px;height:48px;top:8px;left:50%;transform:translateX(-50%);background:none}
 .studio-preview[data-flow=attract] .studio-mesh{stroke-opacity:.52}
 .studio-preview[data-flow=drift] .studio-mesh{stroke-dasharray:3 4}
 .studio-preview[data-flow=drift] .studio-stardust{opacity:.9}
@@ -237,7 +236,7 @@ dialog.create-world{width:min(760px,calc(100% - 24px));padding:0;background:#141
 .create-world-footer>div{display:flex;gap:6px 12px;justify-content:space-between;align-items:center;flex-wrap:wrap}
 .create-world-footer span{color:#b8b2a8;font-size:11px}
 @media(max-width:590px){.studio-layout{grid-template-columns:1fr;gap:12px;padding:0 14px 9px}.create-world-head,.create-world-intro,.create-world-footer{padding-inline:14px}
- .studio-preview{display:grid;grid-template-columns:minmax(95px,43%) minmax(0,1fr);align-items:center}.studio-preview-scene{min-height:94px}.studio-preview-orbit{height:94px}.studio-preview #avatar-preview{width:32px;height:37px;top:6px}.studio-preview figcaption{border-top:none;padding:8px}
+ .studio-preview{display:grid;grid-template-columns:minmax(95px,43%) minmax(0,1fr);align-items:center}.studio-preview-scene{min-height:94px}.studio-preview-orbit{height:94px}.studio-preview figcaption{border-top:none;padding:8px}
  .studio-fields .form-row{gap:6px}}
 
 /* O Worlds: one quiet invitation, then a lit particle horizon. */
@@ -265,7 +264,6 @@ body[data-entry="intro"] .planet{margin:0;width:100%;max-width:none}
 /* Visual presets share the surface renderer with the full-size world. */
 .studio-preview-scene{background:#0b0b0b;min-height:0}
 .studio-preview-orbit{height:auto;aspect-ratio:320 / 156;object-fit:contain}
-.studio-preview #avatar-preview{top:0;transform:translate(-50%,-3px);width:37px;height:43px}
 .planet-choices{border:0;padding:0;margin:0 0 7px;min-width:0}
 .planet-choices legend{font-weight:650;margin-bottom:8px;padding:0}
 .planet-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
@@ -286,7 +284,6 @@ body[data-entry="intro"] .planet{margin:0;width:100%;max-width:none}
 #style-tuning output{color:#bebbb2}
 @media(max-width:590px){
  .studio-preview-orbit{height:auto;min-height:82px}
- .studio-preview #avatar-preview{transform:translate(-50%,-6px);width:29px;height:34px}
 }
 
 /* Keep the anonymous walker separate from the public host profile. */
@@ -708,4 +705,43 @@ body[data-world-view="own"] .planet,body[data-world-view="own"] .planet canvas{t
 #validation-stand-work{overflow-wrap:anywhere}
 @media(max-width:600px){
  #validation-stand{inset:auto 0 0;width:100%;max-width:none;max-height:89dvh;margin:0;border-radius:18px 18px 0 0;padding:12px 16px calc(10px + env(safe-area-inset-bottom))}
+}
+
+/* The world stays in view while optional controls scroll independently. */
+dialog.create-world{width:min(930px,calc(100% - 24px));overflow:hidden;border-radius:18px;background:#111;border-color:#383838}
+#studio-form{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;height:min(700px,calc(100dvh - 30px));margin:0}
+.create-world-head{padding-top:14px}
+.create-world-intro h2{margin:3px 0 6px;line-height:1.05}
+.create-world-intro p{font-size:.875rem}
+.studio-layout{grid-template-columns:minmax(0,1.06fr) minmax(0,1fr);gap:20px;min-height:0;padding-bottom:0;align-items:stretch}
+.studio-preview{align-self:start;display:grid;border-radius:14px;border-color:#343434;background:#0c0c0c}
+.studio-preview-scene{background:radial-gradient(ellipse at 50% 42%,#181818 0,#0b0b0b 70%);min-height:0}
+.studio-preview-orbit{width:100%;height:auto;min-height:0;aspect-ratio:480 / 234}
+.studio-preview figcaption{padding:13px 14px;border-color:#292929;grid-template-columns:minmax(0,1fr);line-height:1.2}
+.studio-fields{overflow:auto;min-height:0;overscroll-behavior:contain;padding:2px 4px 12px 1px;scrollbar-gutter:stable}
+.studio-fields input[type=text],#world-input{font-size:16px}
+.planet-options{gap:7px}
+.planet-option{border-color:#424242;background:#121212;padding:5px 8px 8px}
+.planet-option[aria-pressed=true]{background:#232323;border-color:#f0eeea}
+.planet-option canvas{max-height:70px;object-fit:contain}
+.planet-option strong::before{content:'';display:inline-block;width:6px;height:6px;margin-right:6px;vertical-align:2px;border-radius:50%;background:var(--preset-tone,#fff)}
+#style-selection{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.studio-more>summary,.studio-options>summary{min-height:44px;align-content:center;cursor:pointer}
+.studio-more{border-top:1px solid #383838;margin-top:9px}
+.studio-more>summary{font-size:.875rem;padding:8px 0}
+.studio-more textarea{max-width:100%}
+.create-world-footer{position:static;background:#111;border-color:#383838;padding-block:9px}
+.create-world-footer .primary,.create-world-head .text-action{min-height:44px}
+@media(max-width:590px){
+ #studio-form{height:min(760px,calc(100dvh - 24px))}
+ .create-world-intro{padding-bottom:9px}
+ .create-world-intro h2{font-size:30px}
+ .studio-layout{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:8px}
+ .studio-preview{grid-template-columns:minmax(0,46%) minmax(0,1fr);align-items:center}
+ .studio-preview figcaption{border:none;padding:8px}
+ .planet-option canvas{max-height:54px}
+ .create-world-footer span{max-width:46%}
+}
+@media(max-height:520px) and (max-width:590px){
+ .studio-preview-orbit{max-height:54px}
 }
