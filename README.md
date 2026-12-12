@@ -16,7 +16,7 @@ Open the local address printed in your terminal. Run `npm test` for the registry
 
 ## Join the directory
 
-Anyone can propose a character. The quickest path is **Create a world → Save my world → Contribute explorer**, which exports a character JSON. Add it to `community/characters/` and open a pull request. [Contribution guide](CONTRIBUTING.md) · [Example](community/examples/first-explorer.json)
+Anyone can propose a character. The quickest path is **Create a world → Save my world → Profile → Backup and sharing → Preview public version**, which exports a character JSON. Add it to `community/characters/` and open a pull request. [Contribution guide](CONTRIBUTING.md) · [Example](community/examples/first-explorer.json)
 
 A local draft is not published. A submission does not go live until it is reviewed, merged, and published. Never include private information. The name and social links are contributor-supplied, not verified accounts. This version has no public chat, account system, or live multiplayer.
 
@@ -53,7 +53,7 @@ The building studio's pole-view map supports tap and drag to preview one of the 
 
 ## Proposal files for external creative tools
 
-In your own world, select **Collaborate by file**. After placing at least one building, prepare a workspace and share the JSON with a tool of your choice. The workspace contains anonymous handles and plot geometry, not your profile, local world ID, building titles, visit data or account access. Ask the tool to return only the nested proposal object, with moves such as `{"handle":"building-1","plot":2}` (zero-based, so this is Plot 3 in the UI).
+In your own world, open **World studio → Workshop & crew → Collaborate by file**. After placing at least one building, prepare a workspace and share the JSON with a tool of your choice. The workspace contains anonymous handles and plot geometry, not your profile, local world ID, building titles, visit data or account access. Ask the tool to return only the nested proposal object, with moves such as `{"handle":"building-1","plot":2}` (zero-based, so this is Plot 3 in the UI).
 
 Bring the reply back to the same tab and preview it. Missing, stale or foreign receipts, unexpected fields and collisions are rejected. The preview is a before/after list, not an update. Applying saves locally as a single operation; the last proposal can be undone in the current session unless the building layout was edited afterwards. No API credentials, executable code, plug-in connection, or automatic data transfer are involved.
 
@@ -63,7 +63,7 @@ Creative proposals can also include `"route":{"handle":"building-1","speed":"ste
 
 A route can stop on arrival or wave with the explorer's feet planted. Set it in the private route editor, or include optional `"arrival":"wave"` in the route proposal. Existing routes default to stopping. Reduced-motion previews still show the arrival without the gesture animation.
 
-New visitors start with a minimalist entrance. Start exploring unlocks planet controls, Profile and Community. Public world links skip that gate. Community opens in a separate panel and omits the founder's already visible planet; search appears at three reviewed profiles and the motion filter at six. Personal history opens from the explorer profile, while import, public sharing and AI collaboration are grouped under More.
+New visitors start with a minimalist entrance. Start exploring unlocks planet controls, Profile and Community. Public world links skip that gate. Community opens in a separate panel and omits the founder's already visible planet; search appears at three reviewed profiles and the motion filter at six. Personal history and sharing open from the explorer profile. In your own Profile use the share icon to look up a published world by exact ID; private drafts are not shareable.
 
 World Studio presents a quick-create view with two name fields and planet colour chips. A live preview updates without saving; motion, outfit and appearance, reference photo, and optional public-profile fields stay collapsed until requested. Editing the world preserves saved buildings and walking routes.
 
@@ -79,4 +79,4 @@ Version 1 accepts 1–3 six-digit HEX colors, a seed in 1–65535, a built-in pa
 
 Rivet and Frame walk between points on the sphere when free. Select a worker for its current status or open **Workshop tasks** from Arthera Workshop. Assign a public Orbfolk pull request and Rivet goes to the workshop before checking its exact revision and test results. Frame goes to the Orbfolk showcase when asked to verify and preview an approved draft. The workers return to roaming after the action completes; delays or failed checks never count as completed work. Motion is skipped when reduced motion is enabled. Tasks are local to the current page; there is no connected AI provider, automatic publishing or GitHub write.
 
-Select Rivet or Frame directly for the next action or verified result; the workshop remains an alternate way to inspect the evidence. In your private world choose **More → Manage crew** to add up to four named workers with custom responsibilities. Select a worker to assign a task at a building or on the planet. Custom work orders are a session-only planning preview; the owner marks them complete. They are neither sent to an AI nor included in public or visit exports.
+Select Rivet or Frame directly for the next action or verified result; the workshop remains an alternate way to inspect the evidence. In your private world choose **World studio → Workshop & crew → Manage crew** to add up to four named workers with custom responsibilities. Select a worker to assign a task at a building or on the planet. Custom work orders are a session-only planning preview; the owner marks them complete. They are neither sent to an AI nor included in public exports.
