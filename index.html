@@ -400,6 +400,21 @@
        <button type="button" class="secondary" id="crew-creative-import">Review result</button>
        <p id="crew-creative-status" class="soft" role="status"></p>
       </details>
+      <details id="crew-local-validation" hidden><summary>Local validation</summary>
+       <p class="soft">Send an exact revision to Aria Code and bring back reported tests and an actual browser screenshot. Nothing is uploaded or published.</p>
+       <button type="button" class="secondary" id="crew-validation-brief">Download Aria Code validation brief</button>
+       <label>Local screenshot<input id="crew-validation-image" type="file" accept="image/png,.png"></label>
+       <label>Validation JSON<textarea id="crew-validation-json" rows="4" maxlength="4096" spellcheck="false"></textarea></label>
+       <button type="button" class="secondary" id="crew-validation-import">Preview local evidence</button>
+       <p id="crew-validation-status" class="soft" role="status"></p>
+       <section id="crew-validation-result" hidden aria-label="Local validation evidence">
+        <h5>Reported local checks</h5>
+        <p id="crew-validation-tests"></p><p id="crew-validation-observation"></p>
+        <img id="crew-validation-preview" alt="Browser screenshot supplied with the local validation receipt">
+        <p class="soft" id="crew-validation-stand-hint"></p>
+        <button type="button" class="primary" id="crew-validation-stand" aria-haspopup="dialog" hidden>Approve and preview exhibit</button>
+       </section>
+      </details>
       <details id="crew-visual-review" hidden><summary>Review a recorded demo</summary>
        <p class="soft">Choose the exact local clip, download a review brief, then share both with your chosen tool. Orbfolk does not upload the video.</p>
        <label>Local demo clip<input id="crew-review-clip" type="file" accept="video/mp4,video/webm,.mp4,.webm"></label>
@@ -460,6 +475,20 @@
   </section>
   </article>
  </div>
+ </dialog>
+ <dialog id="validation-stand" aria-labelledby="validation-stand-title">
+  <div class="dialog-head"><p class="folio">VISITOR PREVIEW · ONLY ON THIS DEVICE</p><button type="button" class="text-action" id="validation-stand-close">Back to review</button></div>
+  <article>
+   <h2 id="validation-stand-title" tabindex="-1">Aria Code in action</h2>
+   <p id="validation-stand-work"></p>
+   <figure><img id="validation-stand-image" alt="Screenshot from the local browser review"><figcaption>Browser capture · supplied by the local reviewer</figcaption></figure>
+   <div class="validation-stand-sources">
+    <p><strong>GitHub CI</strong><span id="validation-stand-ci"></span><a id="validation-stand-source" class="read-link" target="_blank" rel="noopener noreferrer">View exact revision ↗</a></p>
+    <p><strong>Reported local checks</strong><span id="validation-stand-tests"></span></p>
+   </div>
+   <button type="button" class="text-action work-proposal" data-open-visitor-notes="work" data-work-key="aria-code" aria-haspopup="dialog">Propose a collaboration on Aria Code</button>
+   <p class="soft">Preview only. The screenshot is not saved or shared. A collaboration draft does not include the screenshot or work order.</p>
+  </article>
  </dialog>
  <dialog id="workshop-brief-dialog" aria-labelledby="workshop-brief-title">
    <form id="workshop-brief-form">
