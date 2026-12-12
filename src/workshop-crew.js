@@ -1,3 +1,4 @@
+import {workshopBriefFile} from './workshop-delivery.js';
 import {HANDOFF_LABELS, workerStatus, workshopHandoff} from './workshop-handoff.js';
 import {readWorkshopSource, SourceProblem} from './workshop-source.js';
 
@@ -13,6 +14,7 @@ export function initWorkshopCrew(panel) {
  const live=by('live'),exhibit=by('exhibit'),recheck=by('recheck');
  const resume=by('resume'),revisionNote=by('revision-note');
  const route=by('route'),provenance=by('provenance'),deliverable=by('deliverable');
+ const pr=by('pr-number'),creative=by('creative-return'),creativeText=by('creative-json'),creativeError=by('creative-status');
  const people=[...panel.querySelectorAll('[data-crew-worker]')];
  const handoff=workshopHandoff();
  const motion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -25,7 +27,7 @@ export function initWorkshopCrew(panel) {
  for(const b of people)b.onclick=()=>select(b.dataset.crewWorker);
  function setNote(message=''){note.textContent=message;note.hidden=!message;}
  function paint(){
-  const {phase,item}=handoff;
+  const {phase,item,delivery}=handoff;
   const [label,status]=HANDOFF_LABELS[phase];
   stage.dataset.phase=phase;
   const states=workerStatus(handoff,Boolean(request));
@@ -41,20 +43,32 @@ export function initWorkshopCrew(panel) {
   by('work-status').textContent=started&&phase==='idle'?'Work just arrived.':
      phase==='returned'&&handoff.returnedTo==='frame'?'Returned to Frame for a showcase revision. Engineering evidence is unchanged.':
      phase==='returned'&&handoff.returnedTo==='rivet'?'Returned to Rivet for engineering changes. The current showcase is no longer ready for review.':
+     phase==='review'&&item?.sha?(delivery?'Review the imported draft against the checked revision.':'Engineering checks passed. Bring back a creative result before approving.'):
      phase==='accepted'?'Approved for local preview. You still decide whether to open the display stand.':status;
   by('work-title').textContent=item?.title??'From prototype to Demo';
   by('item').hidden=!item;
   provenance.hidden=!item;
-  deliverable.hidden=!['review','accepted','exhibit'].includes(phase);
+  deliverable.hidden=!['review','accepted','exhibit'].includes(phase)||Boolean(item?.sha);
+  const actual=by('actual-delivery');
+  actual.hidden=!delivery||!['review','accepted','exhibit'].includes(phase);
+  by('actual-title').textContent=delivery?.title??'';
+  by('actual-post').textContent=delivery?.post??'';
+  const shots=by('actual-shots');shots.replaceChildren();
+  for(const shot of delivery?.shots??[]){const li=document.createElement('li');li.textContent=shot;shots.append(li);}
+  const canImport=Boolean(item?.sha)&&(phase==='review'||(phase==='returned'&&handoff.returnedTo==='frame'));
+  creative.hidden=!canImport;by('creative-import').disabled=Boolean(request);
+  if(!canImport){creative.open=false;creativeText.value='';creativeError.textContent='';}
   if(phase!=='review'){route.hidden=true;revise.setAttribute('aria-expanded','false');}
   by('source').textContent=item?.source??'';
   by('revision').textContent=item?.revision??'';
   evidence.hidden=!item?.url;
   if(item?.url)evidence.href=item.url;else evidence.removeAttribute('href');
   receive.hidden=!!item;
-  live.hidden=!!item&&phase!=='stale';
-  live.textContent=phase==='stale'?'Check the latest revision':'Check GitHub PR #14';
-  accept.hidden=revise.hidden=phase!=='review';
+  live.hidden=!!item&&phase!=='stale'&&!(item.sha&&phase==='returned'&&handoff.returnedTo==='rivet');
+  pr.disabled=!!request||Boolean(item);
+  live.textContent=(phase==='stale'||phase==='returned')?'Check the latest revision':'Check GitHub PR';
+  revise.hidden=phase!=='review'||Boolean(item?.sha&&!delivery);
+  accept.hidden=revise.hidden;
   exhibit.hidden=phase!=='accepted';
   recheck.hidden=!item?.sha||!['review','accepted','exhibit'].includes(phase);
   reset.hidden=!item;
@@ -104,14 +118,14 @@ export function initWorkshopCrew(panel) {
  function arrival(){
   started=true;paint();
   if(!player||motion.matches){
-   player?.draw(player.duration);handoff.progress('review');paint();accept.focus({preventScroll:true});return;
+   player?.draw(player.duration);handoff.progress('review');paint();(accept.hidden?creative.querySelector('summary'):accept).focus({preventScroll:true});return;
   }
   stage.tabIndex=-1;stage.focus({preventScroll:true});
   motionTimeline(player.duration,t=>{
    player.draw(t);
    const next=t>=player.duration?'review':t>=2.25?'confirm':t>=1.23?'turn':t>=.79?'eyes':null;
    if(next&&handoff.progress(next))paint();
-  },()=>{if(document.activeElement===stage)accept.focus({preventScroll:true});});
+  },()=>{if(document.activeElement===stage)(accept.hidden?creative.querySelector('summary'):accept).focus({preventScroll:true});});
  }
  function move(place){
   if(!player)return;
@@ -123,16 +137,21 @@ export function initWorkshopCrew(panel) {
  async function verify(action){
   if(request||!panel.open||!ready)return;
   const expected=action==='load'?undefined:handoff.item?.sha;
+  const number=handoff.item?.number??(pr.validity.valid?Number(pr.value):NaN);
   if(action!=='load'&&!expected)return;
   const controller=new AbortController();request=controller;paint();
   setNote('Checking the public GitHub revision and its checks…');
   const timeout=setTimeout(()=>controller.abort('timeout'),10000);
   let focus;
   try{
-   const receipt=await readWorkshopSource(globalThis.fetch,controller.signal,expected);
+   const receipt=await readWorkshopSource(globalThis.fetch,controller.signal,expected,number);
    if(request!==controller)return;
    setNote(receipt.count+' passing checks on '+receipt.revision+'.');
    if(action==='load'){
+    if(handoff.phase==='returned'&&handoff.returnedTo==='rivet'){
+     if(handoff.item.sha===receipt.sha){setNote('No new engineering revision yet. The draft was not approved.');return;}
+     handoff.reset();
+    }
     if(handoff.phase==='stale')handoff.reset();
     if(handoff.beginReal(receipt))arrival();
    }else if(action==='approve'&&handoff.decide(true)){paint();focus=exhibit;}
@@ -153,8 +172,25 @@ export function initWorkshopCrew(panel) {
   }
  }
  live.onclick=()=>verify('load');
+ by('brief-download').onclick=()=>{
+  if(creative.hidden||request)return;
+  try{
+   const brief=workshopBriefFile(handoff.item);
+   const url=URL.createObjectURL(new Blob([JSON.stringify(brief,null,2)],{type:'application/json'}));
+   const a=document.createElement('a');a.href=url;a.download='orbfolk-frame-pr-'+brief.source.pull+'.json';
+   document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);
+  }catch(e){creativeError.textContent=e.message;}
+ };
+ by('creative-import').onclick=()=>{
+  if(creative.hidden||request)return;
+  try{
+   handoff.attachDelivery(creativeText.value);
+   creativeText.value='';creativeError.textContent='Result loaded. Review it before approving.';paint();
+   by('actual-title').focus({preventScroll:true});
+  }catch(e){creativeError.textContent=e.message;}
+ };
  accept.onclick=()=>{
-  if(handoff.item?.sha)return verify('approve');
+  if(handoff.item?.sha){if(handoff.delivery)return verify('approve');return;}
   if(handoff.decide(true)){paint();exhibit.focus({preventScroll:true});}
  };
  revise.onclick=()=>{
@@ -165,7 +201,7 @@ export function initWorkshopCrew(panel) {
   if(!handoff.returnTo(who))return;
   select(who);paint();
   if(who==='rivet')move('bench');else player?.draw(player.duration);
-  (resume.hidden?reset:resume).focus({preventScroll:true});
+  (who==='frame'&&!creative.hidden?creative.querySelector('summary'):resume.hidden?reset:resume).focus({preventScroll:true});
  };
  exhibit.onclick=()=>{
   if(handoff.item?.sha)return verify('exhibit');

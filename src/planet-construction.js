@@ -11,6 +11,7 @@ export const PLOTS=Array.from({length:8},(_,slot)=>({
 export const BUILDING_STYLES={
  studio:{wall:'#4b453e',glass:'#e1b57d',roof:'#95836c'},
  campus:{wall:'#afa897',glass:'#526874',roof:'#e4dfd4'},
+ gallery:{wall:'#77736d',glass:'#c6d2cc',roof:'#bdb9b0'},
  tower:{wall:'#3e4752',glass:'#91bfd2',roof:'#829caf'}
 };
 export const BUILDING_COLOURS={natural:null,sand:'#a47756',moss:'#567361',ice:'#668998'};

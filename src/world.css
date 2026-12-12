@@ -518,3 +518,7 @@ body[data-entry="active"][data-world-view="own"] .orbital{width:min(955px,100%,m
 .profile-recovery .soft{margin:0 0 8px}
 .profile-recovery .profile-actions button{min-height:44px}
 #profile-import-status:not(:empty){margin-top:10px}
+
+#crew-creative-return[hidden],#crew-actual-delivery[hidden],#building-gallery-label[hidden]{display:none}
+#crew-actual-title{margin:.25rem 0;font-size:1rem}
+#crew-actual-post{white-space:normal;overflow-wrap:anywhere}

@@ -400,9 +400,18 @@
      <details id="crew-provenance" class="crew-provenance" hidden><summary>Source &amp; checks</summary><dl id="crew-item" hidden><div><dt>Source</dt><dd id="crew-source"></dd></div><div><dt>Revision</dt><dd id="crew-revision"></dd></div></dl>
      <a id="crew-evidence" class="read-link" target="_blank" rel="noopener noreferrer" hidden>Open exact GitHub revision ↗</a></details>
      <p class="soft" id="crew-revision-note" hidden></p>
+     <section id="crew-actual-delivery" class="crew-deliverable" hidden aria-label="Imported creative result"><p class="folio">FRAME · IMPORTED DRAFT</p><h5 id="crew-actual-title" tabindex="-1"></h5><ol id="crew-actual-shots"></ol><p id="crew-actual-post"></p></section>
+     <details id="crew-creative-return" hidden><summary>Send a brief or bring back a draft</summary>
+      <p class="soft">Give the brief to your own AI or editor. Paste the result JSON here. Nothing is sent or saved by Orbfolk.</p>
+      <button type="button" class="secondary" id="crew-brief-download">Download creative brief</button>
+      <label>Result JSON<textarea id="crew-creative-json" rows="4" maxlength="8192" spellcheck="false"></textarea></label>
+      <button type="button" class="secondary" id="crew-creative-import">Review result</button>
+      <p id="crew-creative-status" class="soft" role="status"></p>
+     </details>
+     <label>Orbfolk pull request number<input id="crew-pr-number" type="number" min="1" max="9999999" step="1" value="14" required></label>
      <p class="soft" id="crew-check" role="status" hidden></p>
      <div class="world-actions">
-      <button type="button" id="crew-live" class="primary" disabled>Check GitHub PR #14</button>
+      <button type="button" id="crew-live" class="primary" disabled>Check GitHub PR</button>
       <button type="button" id="crew-receive" class="secondary" disabled>Try a sample</button>
       <button type="button" id="crew-approve" class="primary" hidden>Approve for preview</button>
       <button type="button" id="crew-return" class="secondary" aria-expanded="false" aria-controls="crew-route" hidden>Request revision</button>
@@ -509,7 +518,8 @@
  <h2 id="building-title">Design a building</h2><p class="soft">Choose a design and an empty plot. The foundation snaps to the surface, and the structure stays upright.</p>
  <div class="building-studio"><canvas id="building-preview" width="240" height="140" role="img" aria-label="Building design preview"></canvas>
  <div><label>Building name<input id="building-name" maxlength="64" required></label>
- <label>Template<select id="building-style"><option value="studio">Workshop</option><option value="campus">Campus</option><option value="tower">Tower</option></select></label>
+ <label id="building-gallery-label" hidden>Exhibition note<textarea id="building-gallery-note" maxlength="220" rows="2"></textarea></label>
+ <label>Template<select id="building-style"><option value="studio">Workshop</option><option value="campus">Campus</option><option value="tower">Tower</option><option value="gallery">Showcase gallery</option></select></label>
  <label>Floors<select id="building-floors"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option></select></label>
  <label>Material colour<select id="building-colour"><option value="natural">Original</option><option value="sand">Sandstone</option><option value="moss">Moss</option><option value="ice">Glacier</option></select></label>
  <label>Facing<select id="building-heading"><option value="-2">Far left</option><option value="-1">Left</option><option value="0" selected>Front</option><option value="1">Right</option><option value="2">Far right</option></select></label></div></div>
