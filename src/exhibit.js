@@ -1,3 +1,9 @@
+export const ARTHERA_WEBSITE=Object.freeze({
+ title:'Arthera',
+ description:'Open-source, local-first AI for coding, quantitative analysis, and operations.',
+ url:'https://arthera.xyz/'
+});
+
 export const FEATURED_EXHIBIT=Object.freeze({
  title:'Aria Code',
  description:'Explore the source for Arthera’s local-first coding assistant.',
@@ -82,7 +88,8 @@ export function youtubeVideoId(value){
 }
 
 export function exhibitSource(url){
- const host=new URL(url).hostname;
+ const {hostname:host,pathname}=new URL(url);
+ if(['x.com','www.x.com','twitter.com','www.twitter.com'].includes(host)&&/^\/[\w]{1,15}\/status\/\d+\/?$/.test(pathname))return {kind:'X post',host,action:'View post on X'};
  if(host==='github.com')return {kind:'GitHub project',host,action:'View on GitHub'};
  if(['youtube.com','www.youtube.com','m.youtube.com','youtu.be'].includes(host))return {kind:'YouTube demo',host,action:'Watch on YouTube'};
  return {kind:'Website',host,action:'Open website'};
@@ -102,7 +109,7 @@ function icon(type){
 }
 let nextCard=0;
 
-export function paintExhibit(container,exhibit,{image='',caption=''}={}){
+export function paintExhibit(container,exhibit,{image='',caption='',showAction=false}={}){
  container.replaceChildren();
  if(!exhibit)return;
  const {kind,host,action}=exhibitSource(exhibit.url);
@@ -136,11 +143,13 @@ export function paintExhibit(container,exhibit,{image='',caption=''}={}){
  const row=document.createElement('span'),body=document.createElement('span'),title=document.createElement('strong'),meta=document.createElement('span');
  const outward=document.createElement('span'),source=document.createElement('span');
  row.className='exhibit-summary';body.className='exhibit-copy';title.className='exhibit-title';
- outward.className='exhibit-outward';outward.append(icon('external'));
+ outward.className='exhibit-outward';
+ if(showAction){outward.classList.add('exhibit-outward-labeled');outward.textContent=action;}
+ outward.append(icon('external'));
  meta.className='exhibit-meta';meta.id='exhibit-source-'+(++nextCard);source.className='exhibit-host';
  link.setAttribute('aria-describedby',meta.id);
  title.textContent=exhibit.title;
- source.textContent=host==='github.com'?'GitHub':kind==='YouTube demo'?'YouTube':host;meta.append(source);
+ source.textContent=host==='github.com'?'GitHub':kind==='YouTube demo'?'YouTube':kind==='X post'?'X':host;meta.append(source);
  const repository=githubRepository(exhibit.url);
  if(repository){
    const stars=document.createElement('span');stars.className='exhibit-stars';stars.hidden=true;meta.append(stars);

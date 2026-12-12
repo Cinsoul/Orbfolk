@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {STARTER_BUILDINGS,PLOTS,buildingSpec,worldPoint,projectedSite,customSite,occupant} from '../src/planet-construction.js';
-import {visitSnapshot,publicCharacter} from '../src/world-zones.js';
+import {publicCharacter} from '../src/world-zones.js';
 import D from '../src/world-data.js';
 
 const spec={style:'tower',colour:'ice',floors:3,plot:5,heading:-1};
@@ -15,13 +15,12 @@ test('plots identify independent stable positions and exclude occupied active bu
  assert.equal(occupant([{...mark,archived:true}],5),undefined);
  assert.throws(()=>D.world({...world,marks:[mark,{...mark,id:'local-building-456'}]}),/same plot/);
 });
-test('owner-authored building data persists and must be opted into private visit files',()=>{
+test('owner-authored building data persists and public export opts into each building',()=>{
  const w=D.world({...world,marks:[mark]});
  assert.deepEqual(w.marks[0].building,spec);
- assert.deepEqual(visitSnapshot(w).marks,[]);
- const visit=visitSnapshot(w,{items:[mark.id]});
- assert.deepEqual(D.file({version:1,kind:'visit',world:visit}).world.marks[0].building,spec);
  assert.ok(!Object.hasOwn(publicCharacter(w,'test-id'),'marks'));
+ assert.equal(publicCharacter(w,'test-id').world.buildings,undefined);
+ assert.equal(publicCharacter(w,'test-id',{buildingIds:[mark.id]}).world.buildings[0].plot,spec.plot);
  assert.throws(()=>D.file({version:1,kind:'landmark',piece:mark}),/world owner/);
  for(const invalid of [{...spec,plot:99},{...spec,floors:12},{...spec,style:'<script>'},{...spec,heading:'0'}])assert.equal(buildingSpec(invalid),null);
 });
@@ -49,4 +48,17 @@ test('map preview snaps to geometric plots without rerouting occupied targets',a
  assert.deepEqual(snapPlot(.5,.5,[]),{plot:null,occupied:false});
  assert.deepEqual(snapPlot(-.01,.5,[]),{plot:null,occupied:false});
  assert.deepEqual(snapPlot(NaN,0,[]),{plot:null,occupied:false});
+});
+
+test('only a selected, non-archived public building can be pinned',async()=>{
+ const {checkCharacter,communityWorld}=await import('../src/registry.mjs');
+ const sample=D.world({...world,marks:[{...mark,building:{...spec,plot:0}}]});
+ const opts={buildingIds:[mark.id],pinnedBuildingId:mark.id};
+ const submitted=publicCharacter(sample,'test-id',opts);
+ assert.equal(checkCharacter(submitted).world.pinnedPlot,0);
+ assert.equal(communityWorld(checkCharacter(submitted)).marks[0].building.plot,0);
+ assert.equal(Object.hasOwn(publicCharacter(sample,'test-id',{...opts,buildingIds:[]}).world,'pinnedPlot'),false);
+ assert.equal(Object.hasOwn(publicCharacter({...sample,marks:sample.marks.map(m=>({...m,archived:true}))},'test-id',opts).world,'pinnedPlot'),false);
+ for(const bad of [5,null,'0',0.2])assert.throws(()=>checkCharacter({...submitted,world:{...submitted.world,pinnedPlot:bad}}),/pinned landmark/);
+ assert.throws(()=>checkCharacter({...submitted,world:{name:sample.name,palette:sample.theme,rule:sample.rule,pinnedPlot:0}}),/pinned landmark/);
 });

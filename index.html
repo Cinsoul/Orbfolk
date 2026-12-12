@@ -95,28 +95,13 @@
    <header><div><p id="surface-crew-role" class="folio"></p><h2 id="surface-crew-name" tabindex="-1"></h2></div>
     <button type="button" id="surface-crew-close" class="text-action" aria-label="Close worker card"><span aria-hidden="true">×</span></button>
    </header>
-   <p id="surface-crew-status" role="status"></p>
+   <div class="surface-crew-summary"><p id="surface-crew-status" role="status"></p><p id="surface-crew-task" hidden></p></div>
    <div id="surface-crew-content"></div>
   </section>
   <div class="world-actions" aria-label="World actions">
     <button class="primary" id="studio-open" type="button">My world</button>
     <button class="secondary" id="community-open" type="button" aria-haspopup="dialog">Community</button>
     <button class="text-action" id="discovery-return" type="button" hidden>Back to other worlds</button>
-    <details id="world-more" class="world-more"><summary>More</summary><div class="more-panel">
-      <button class="text-action" type="button" id="collaboration-desk-open" aria-haspopup="dialog">Collaboration desk</button>
-      <button class="text-action" type="button" data-open-avatar-library aria-haspopup="dialog">Avatar library</button>
-      <button class="text-action" type="button" id="world-note-open" data-open-visitor-notes="world" aria-haspopup="dialog">Visitor notes</button>
-      <button class="text-action" type="button" id="visit-open">Import a visit file</button>
-      <button class="text-action" type="button" id="public-link-open">Share public link</button>
-      <details id="journey-places" class="journey-places"><summary>Places and people</summary><div><button type="button" class="text-action" data-landmark="bayes">Bayes</button><button type="button" class="text-action" data-landmark="essec">ESSEC</button><button type="button" class="text-action" data-landmark="arthera">Arthera</button><button type="button" class="text-action" data-landmark="particle-lab">Orbfolk</button><button type="button" class="text-action" data-find-worker="rivet">Rivet</button><button type="button" class="text-action" data-find-worker="frame">Frame</button></div></details>
-      <button class="text-action" type="button" id="seed-return" hidden>Back to Xindi’s world</button>
-      <button class="text-action" type="button" id="export-visit" hidden>Share a visit file</button>
-      <button class="text-action" type="button" id="local-crew-open" hidden>Manage crew</button>
-      <button class="text-action" type="button" id="creative-open" hidden>Collaborate by file</button>
-      <button class="text-action" type="button" id="review-open" hidden>Review a landmark</button>
-      <button class="text-action" type="button" id="share-character" hidden>Contribute explorer</button>
-      <button class="text-action" type="button" id="leave-mark" hidden>Leave a landmark</button>
-    </div></details>
   </div>
   <p class="world-status" role="status" id="world-status"></p>
   <section class="first-building" id="first-building" hidden aria-label="Add your first building">
@@ -129,6 +114,12 @@
     <button id="creative-walk-discard" type="button" class="text-action">Discard proposal preview</button>
   </section>
   <details id="world-tools" class="world-tools" hidden><summary id="world-tools-label">World studio</summary>
+  <details id="world-workshop-tools" hidden><summary>Workshop &amp; crew</summary>
+   <div class="context-actions">
+    <button class="text-action" type="button" id="local-crew-open" aria-haspopup="dialog">Manage crew</button>
+    <button class="text-action" type="button" id="creative-open" aria-haspopup="dialog">Collaborate by file</button>
+   </div>
+  </details>
   <details id="route-studio" class="route-studio" hidden><summary>Design a walking route</summary>
    <p class="soft">Choose an existing building. Preview an approaching walk along your planet’s ridge, then save the route on this device.</p>
    <div class="route-controls">
@@ -144,6 +135,7 @@
   <section id="local-obs" class="local-obs" hidden aria-labelledby="district-title">
     <div class="district-head"><div><p class="folio">WORLD DISTRICTS</p><h2 id="district-title">What lives here</h2></div><button class="secondary" type="button" id="add-object" hidden>Add to world</button><button class="secondary" id="build-open" type="button" hidden>Design a building</button></div>
     <nav id="district-nav" aria-label="World districts"><button data-zone="0" type="button">Milestones</button><button data-zone="1" type="button">Creations</button><button data-zone="2" type="button">Shared</button><button data-zone="3" type="button">Archive</button></nav>
+    <button class="text-action" type="button" id="review-open" aria-haspopup="dialog" hidden>Review a landmark</button>
     <p id="district-summary" class="soft" aria-live="polite"></p>
     <ul id="landmark-list"></ul>
     <div class="pagination"><button id="prev-objects" type="button" class="text-action">Previous</button><span id="object-page"></span><button id="next-objects" type="button" class="text-action">Next</button></div>
@@ -181,16 +173,13 @@
  <div class="dialog-head"><p class="folio">BETWEEN WORLDS</p><button type="button" class="text-action" data-close="resident-notes">Close</button></div>
  <h2 id="resident-notes-title" tabindex="-1">Visitor notes</h2>
  <p id="visitor-notes-world" class="identity-meta"></p>
- <div class="avatar-library-options resident-note-modes" role="group" aria-label="Note action">
-  <button type="button" data-note-mode="write" aria-pressed="true">Leave a note</button>
-  <button type="button" data-note-mode="read" aria-pressed="false">Preview a received note</button>
- </div>
  <form id="visitor-compose">
-  <p class="soft">Write a short note for this world. You decide who receives it; Orbfolk does not send it.</p>
-  <label>Public landmark <select id="visitor-note-place"></select></label>
-  <label>Your public world ID <span class="soft">(optional)</span><input id="visitor-note-from" maxlength="33" placeholder="@your-world" autocomplete="off" spellcheck="false"></label>
-  <label>Your note<textarea id="visitor-note-text" rows="3" required maxlength="280" placeholder="What would you like to tell the host?"></textarea></label>
-  <button type="submit" class="primary">Prepare note</button>
+  <p class="soft">Orbfolk prepares a note for you to share. It doesn’t send it.</p>
+  <label><span id="visitor-note-label">Your note</span><textarea id="visitor-note-text" rows="3" required maxlength="280" placeholder="What would you like to tell the host?"></textarea></label>
+  <details id="visitor-note-options"><summary>Add your public world ID</summary>
+   <label>Public world ID (optional)<input id="visitor-note-from" maxlength="33" placeholder="@your-world" autocomplete="off" spellcheck="false"></label>
+  </details>
+  <button type="submit" id="visitor-note-prepare" class="primary">Prepare note</button>
   <div id="visitor-packet-box" hidden>
    <button id="visitor-note-copy" class="secondary" type="button" disabled>Copy note</button>
    <details id="visitor-note-manual"><summary>Copy manually</summary><label>Note to share<textarea id="visitor-note-packet" rows="4" readonly spellcheck="false"></textarea></label></details>
@@ -206,6 +195,7 @@
    <h3 id="visitor-note-origin" tabindex="-1"></h3>
    <p id="visitor-note-context" class="identity-meta"></p>
    <p id="visitor-note-body"></p>
+   <a id="visitor-note-source" class="text-action" target="_blank" rel="noopener noreferrer" hidden>Open the original work</a>
    <a id="visitor-note-backlink" class="text-action" hidden>Visit their world</a>
    <p class="identity-meta">The sender’s identity is not verified.</p>
    <button type="button" class="text-action" id="visitor-note-again">Preview another note</button>
@@ -220,7 +210,7 @@
  <p id="my-profile-summary" class="identity-meta"></p>
  <p id="my-profile-bio" class="identity-bio"></p>
  <nav id="my-profile-social" class="profile-social" aria-label="My social profiles"></nav>
- <div class="profile-actions profile-primary"><button id="profile-edit" type="button" class="primary">Edit profile</button><button id="profile-world" type="button" class="secondary">Enter my world</button></div>
+ <div class="profile-actions profile-primary"><button id="profile-edit" type="button" class="primary">Edit profile</button><button id="profile-world" type="button" class="secondary">Enter my world</button><button type="button" id="profile-share-open" class="profile-share-icon" aria-label="Share my public profile" title="Share my public profile" aria-haspopup="dialog"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4M7 11H5v9h14v-9h-2"/></svg></button></div>
  <p class="identity-storage soft" id="my-profile-status" role="status"></p>
  <div class="profile-recovery" id="profile-recovery" hidden>
   <h3>Already have a profile?</h3>
@@ -243,6 +233,7 @@
    <button type="button" id="profile-import-use" class="text-action" hidden>Fill in my details</button>
    <p class="soft">This only fills in the form. It doesn’t verify ownership or change the public profile.</p>
   </section>
+   <button type="button" class="text-action" data-open-avatar-library aria-haspopup="dialog">Browse avatar models</button>
   <label>Display name<input id="profile-edit-name" autocomplete="off" maxlength="44" required></label>
   <label>Bio<textarea id="profile-edit-bio" maxlength="150" rows="3"></textarea></label>
   <details class="identity-options"><summary>Social links</summary><label>X<input data-social="X" type="url" maxlength="250" placeholder="https://"></label><label>Instagram<input data-social="Instagram" type="url" maxlength="250" placeholder="https://"></label><label>YouTube<input data-social="YouTube" type="url" maxlength="250" placeholder="https://"></label><label>GitHub<input data-social="GitHub" type="url" maxlength="250" placeholder="https://"></label><label>LinkedIn<input data-social="LinkedIn" type="url" maxlength="250" placeholder="https://"></label></details>
@@ -292,6 +283,8 @@
   <div class="discovery-pages" id="discovery-pages" hidden><button class="secondary" id="discovery-prev" type="button">Previous worlds</button><button class="secondary" id="discovery-next" type="button">More worlds</button></div>
   <p id="community-empty" class="soft" hidden>No worlds match. Try a different name, ID or motion style.</p>
   <p class="soft">Only reviewed public worlds appear here. Following is saved on this device and is not a mutual friendship.</p>
+  <button class="text-action" type="button" id="seed-return" hidden>Visit Particle</button>
+  <button class="text-action" type="button" id="received-note-open" data-open-visitor-notes="read" aria-haspopup="dialog" hidden>Open a received note</button>
   <a id="contribute-guide" class="read-link" href="https://github.com/Cinsoul/Orbfolk/blob/main/CONTRIBUTING.md">How to contribute ↗</a>
 </dialog>
 <dialog id="about" class="story-dialog" aria-labelledby="journey-title"><div class="dialog-head"><p class="folio">XINDI WANG</p><button class="text-action" type="button" data-close="about">Close</button></div>
@@ -378,14 +371,91 @@
  </form></dialog>
  <dialog id="landmark-room" class="campus-dialog" aria-labelledby="campus-title">
  <div class="dialog-head"><p class="folio" id="campus-meta">2022 · London</p><button type="button" id="campus-close" class="text-action">Back to planet</button></div>
- <div class="campus-content">
+  <section id="workshop-visit" class="workshop-visit" aria-labelledby="workshop-heading" hidden>
+   <h2 id="workshop-heading" tabindex="-1">Arthera Workshop</h2>
+   <p class="folio workshop-feature-label">OFFICIAL WEBSITE</p>
+   <div id="workshop-exhibit" class="exhibit-card"></div>
+   <button type="button" class="text-action work-proposal" data-open-visitor-notes="work" data-work-key="arthera-site" aria-haspopup="dialog">Propose a collaboration on Arthera</button>
+   <div id="workshop-repository" class="exhibit-card" aria-label="Aria Code repository"></div>
+   <button type="button" class="text-action work-proposal" data-open-visitor-notes="work" data-work-key="aria-code" aria-haspopup="dialog">Propose a collaboration on Aria Code</button>
+   <div class="context-actions workshop-secondary">
+    <button type="button" id="workshop-room-open" class="text-action" aria-expanded="false" aria-controls="campus-content">Explore the building</button>
+    <button type="button" id="workshop-share" class="text-action" aria-haspopup="dialog">Share workshop</button>
+   </div>
+   <details id="workshop-tools" class="workshop-tools">
+    <summary>Work &amp; collaboration</summary>
+    <details id="workshop-crew" class="workshop-crew">
+     <summary>Workshop tasks</summary>
+     <div class="crew-people" aria-label="Workshop roles">
+      <button type="button" data-crew-worker="rivet" aria-pressed="false"><span class="job-dot rivet-dot" aria-hidden="true"></span><strong>Rivet</strong><span class="job-label">Engineering</span><span class="crew-job-state" id="crew-rivet-status">Waiting</span></button>
+      <button type="button" data-crew-worker="frame" aria-pressed="false"><span class="job-dot frame-dot" aria-hidden="true"></span><strong>Frame</strong><span class="job-label">Showcase</span><span class="crew-job-state" id="crew-frame-status">Waiting</span></button>
+     </div>
+     <p class="crew-role soft" id="crew-role" aria-live="polite" hidden></p>
+     <div class="crew-work-card">
+      <span class="folio">CURRENT WORK ORDER</span>
+      <h4 id="crew-work-title">From prototype to Demo</h4>
+      <p id="crew-work-status" class="soft" role="status">No active work order. The crew is out on the planet.</p>
+      <section id="crew-deliverable" class="crew-deliverable" hidden aria-label="Showcase draft"><p class="folio">FRAME’S SHOWCASE · STORYBOARD SAMPLE</p><ol><li id="crew-storyboard-opening">Choose a point on Particle</li><li>Walk toward and away from the camera</li><li>Open the explorer’s profile</li></ol></section>
+      <details id="crew-provenance" class="crew-provenance" hidden><summary>Source &amp; checks</summary><dl id="crew-item" hidden><div><dt>Source</dt><dd id="crew-source"></dd></div><div><dt>Revision</dt><dd id="crew-revision"></dd></div></dl>
+      <a id="crew-evidence" class="read-link" target="_blank" rel="noopener noreferrer" hidden>Open exact GitHub revision ↗</a></details>
+      <p class="soft" id="crew-revision-note" hidden></p>
+      <section id="crew-actual-delivery" class="crew-deliverable" hidden aria-label="Creative result"><p class="folio" id="crew-actual-origin">FRAME · IMPORTED DRAFT</p><h5 id="crew-actual-title" tabindex="-1"></h5><ol id="crew-actual-shots"></ol><p id="crew-actual-post"></p></section>
+      <details id="crew-creative-return" hidden><summary>Send a brief or bring back a draft</summary>
+       <p class="soft">Give the brief to your own AI or editor. Paste the result JSON here. Nothing is sent or saved by Orbfolk.</p>
+       <label>Task<select id="crew-brief-role"></select></label>
+       <label>Tool<select id="crew-brief-tool"></select></label>
+       <button type="button" class="secondary" id="crew-brief-download">Download task brief</button>
+       <label>Result JSON<textarea id="crew-creative-json" rows="4" maxlength="8192" spellcheck="false"></textarea></label>
+       <button type="button" class="secondary" id="crew-creative-import">Review result</button>
+       <p id="crew-creative-status" class="soft" role="status"></p>
+      </details>
+      <details id="crew-visual-review" hidden><summary>Review a recorded demo</summary>
+       <p class="soft">Choose the exact local clip, download a review brief, then share both with your chosen tool. Orbfolk does not upload the video.</p>
+       <label>Local demo clip<input id="crew-review-clip" type="file" accept="video/mp4,video/webm,.mp4,.webm"></label>
+       <button type="button" class="secondary" id="crew-review-brief" disabled>Download visual review brief</button>
+       <label>Visual review JSON<textarea id="crew-review-json" rows="4" maxlength="8192" spellcheck="false"></textarea></label>
+       <button type="button" class="secondary" id="crew-review-import" disabled>Check and preview notes</button>
+       <p class="soft" id="crew-review-status" role="status"></p>
+       <ol id="crew-review-notes" hidden aria-label="Unapproved visual review notes"></ol>
+      </details>
+      <label>Orbfolk pull request number<input id="crew-pr-number" type="number" min="1" max="9999999" step="1" inputmode="numeric" placeholder="e.g. 24" required></label>
+      <p class="soft" id="crew-check" role="status" hidden></p>
+      <div class="world-actions">
+       <button type="button" id="crew-live" class="primary" disabled>Check GitHub PR</button>
+       <button type="button" id="crew-approve" class="primary" hidden>Approve for preview</button>
+       <button type="button" id="crew-return" class="secondary" aria-expanded="false" aria-controls="crew-route" hidden>Request revision</button>
+       <button type="button" id="crew-exhibit" class="primary" hidden>Preview on stand</button>
+       <button type="button" id="crew-recheck" class="secondary" hidden>Recheck source</button>
+       <button type="button" id="crew-release-export" class="secondary" hidden>Download approved draft</button>
+       <button type="button" id="crew-unapprove" class="text-action" hidden>Withdraw approval</button>
+       <button type="button" id="crew-reset" class="text-action" hidden>Reset preview</button>
+      </div>
+      <fieldset id="crew-route" class="crew-route" hidden><legend>What needs to change?</legend>
+       <button type="button" class="secondary" id="crew-to-rivet"><strong>Functionality</strong><small>Return to Rivet</small></button>
+       <button type="button" class="secondary" id="crew-to-frame"><strong>Showcase</strong><small>Return to Frame</small></button>
+      </fieldset>
+      <small class="soft">Read-only source. No AI providers connected. Nothing is published or sent.</small>
+     </div>
+    </details>
+    <nav aria-label="Arthera project links" class="workshop-links">
+     <a href="https://www.youtube.com/@xindiarthera" target="_blank" rel="noopener noreferrer">YouTube channel ↗</a>
+     <a href="https://x.com/xindi_w" target="_blank" rel="noopener noreferrer">X updates ↗</a>
+    </nav>
+    <div class="world-actions">
+     <button type="button" id="workshop-collab" class="text-action" aria-haspopup="dialog">Draft a collaboration</button>
+     <button type="button" id="collaboration-desk-open" class="text-action" aria-haspopup="dialog">Collaboration desk</button>
+     <button type="button" class="text-action" data-open-visitor-notes="landmark" aria-haspopup="dialog">Leave a note</button>
+    </div>
+   </details>
+  </section>
+ <div class="campus-content" id="campus-content">
   <div class="campus-scene"><div class="campus-switch" aria-label="Building view"><button type="button" class="secondary" id="campus-inside" data-campus-view="study" aria-pressed="true">Study space</button><button type="button" class="secondary" data-campus-view="exterior" aria-pressed="false">Exterior</button></div>
   <canvas id="campus-canvas" tabindex="0" aria-label="Drysdale Building study space illustration" aria-describedby="campus-hint"></canvas><p id="campus-hint" class="soft">Drag or use the arrow keys to look around.</p></div>
   <article class="campus-copy"><img id="campus-mark" class="campus-logo" src="./assets/bayes-2021.svg" alt="Bayes Business School historical mark">
   <h2 id="campus-title">Bayes Business School</h2><p class="soft" id="campus-role"></p>
   <p id="campus-description"></p>
   <p id="campus-sources" class="campus-sources"></p>
-  <button type="button" class="secondary campus-notes" data-open-visitor-notes="landmark" aria-haspopup="dialog">Visitor notes</button>
+  <button type="button" class="secondary campus-notes" data-open-visitor-notes="landmark" aria-haspopup="dialog">Leave a note</button>
   <section id="particle-lab-journal" class="workshop-visit" aria-labelledby="particle-lab-title" hidden>
    <p class="creator-credit"><img src="./assets/o-worlds.svg" alt="" width="20" height="20">Creator of Orbfolk</p>
    <h3 id="particle-lab-title">Three stages of an experiment</h3>
@@ -395,81 +465,6 @@
     <li><span class="folio">NEXT EXPERIMENT · NOT LIVE</span><strong>Work across worlds</strong><p>Let visitors propose a shared task, and see what a read-only AI guide could do with public information.</p></li>
    </ol>
    <button type="button" id="lab-share" class="secondary" aria-haspopup="dialog">Share Orbfolk</button>
-  </section>
-  <section id="workshop-visit" class="workshop-visit" aria-labelledby="workshop-heading" hidden>
-   <p class="folio">PROJECT WORKBENCH</p><h3 id="workshop-heading">See what’s being built</h3>
-   <details id="workshop-guide" class="workshop-guide">
-    <summary>
-     <span class="guide-station" aria-hidden="true">
-      <svg class="guide-orb" width="28" height="28" viewBox="0 0 32 32" focusable="false">
-       <use href="#workshop-guide-voxel"></use>
-      </svg>
-     </span>
-     <span class="guide-label"><strong>Workshop guide</strong><small>See what’s on display</small></span>
-    </summary>
-    <div id="workshop-exhibit" class="exhibit-card"></div>
-   </details>
-   <details id="workshop-crew" class="workshop-crew">
-    <summary>Workshop tasks</summary>
-    <div class="crew-people" aria-label="Workshop roles">
-     <button type="button" data-crew-worker="rivet" aria-pressed="false"><span class="job-dot rivet-dot" aria-hidden="true"></span><strong>Rivet</strong><span class="job-label">Engineering</span><span class="crew-job-state" id="crew-rivet-status">Waiting</span></button>
-     <button type="button" data-crew-worker="frame" aria-pressed="false"><span class="job-dot frame-dot" aria-hidden="true"></span><strong>Frame</strong><span class="job-label">Showcase</span><span class="crew-job-state" id="crew-frame-status">Waiting</span></button>
-    </div>
-    <p class="crew-role soft" id="crew-role" aria-live="polite" hidden></p>
-    <div class="crew-work-card">
-     <span class="folio">CURRENT WORK ORDER</span>
-     <h4 id="crew-work-title">From prototype to Demo</h4>
-     <p id="crew-work-status" class="soft" role="status">No active work order. The crew is out on the planet.</p>
-     <section id="crew-deliverable" class="crew-deliverable" hidden aria-label="Showcase draft"><p class="folio">FRAME’S SHOWCASE · STORYBOARD SAMPLE</p><ol><li id="crew-storyboard-opening">Choose a point on Particle</li><li>Walk toward and away from the camera</li><li>Open the explorer’s profile</li></ol></section>
-     <details id="crew-provenance" class="crew-provenance" hidden><summary>Source &amp; checks</summary><dl id="crew-item" hidden><div><dt>Source</dt><dd id="crew-source"></dd></div><div><dt>Revision</dt><dd id="crew-revision"></dd></div></dl>
-     <a id="crew-evidence" class="read-link" target="_blank" rel="noopener noreferrer" hidden>Open exact GitHub revision ↗</a></details>
-     <p class="soft" id="crew-revision-note" hidden></p>
-     <section id="crew-actual-delivery" class="crew-deliverable" hidden aria-label="Creative result"><p class="folio" id="crew-actual-origin">FRAME · IMPORTED DRAFT</p><h5 id="crew-actual-title" tabindex="-1"></h5><ol id="crew-actual-shots"></ol><p id="crew-actual-post"></p></section>
-     <details id="crew-creative-return" hidden><summary>Send a brief or bring back a draft</summary>
-      <p class="soft">Give the brief to your own AI or editor. Paste the result JSON here. Nothing is sent or saved by Orbfolk.</p>
-      <label>Task<select id="crew-brief-role"></select></label>
-      <label>Tool<select id="crew-brief-tool"></select></label>
-      <button type="button" class="secondary" id="crew-brief-download">Download task brief</button>
-      <label>Result JSON<textarea id="crew-creative-json" rows="4" maxlength="8192" spellcheck="false"></textarea></label>
-      <button type="button" class="secondary" id="crew-creative-import">Review result</button>
-      <p id="crew-creative-status" class="soft" role="status"></p>
-     </details>
-     <details id="crew-visual-review" hidden><summary>Review a recorded demo</summary>
-      <p class="soft">Choose the exact local clip, download a review brief, then share both with your chosen tool. Orbfolk does not upload the video.</p>
-      <label>Local demo clip<input id="crew-review-clip" type="file" accept="video/mp4,video/webm,.mp4,.webm"></label>
-      <button type="button" class="secondary" id="crew-review-brief" disabled>Download visual review brief</button>
-      <label>Visual review JSON<textarea id="crew-review-json" rows="4" maxlength="8192" spellcheck="false"></textarea></label>
-      <button type="button" class="secondary" id="crew-review-import" disabled>Check and preview notes</button>
-      <p class="soft" id="crew-review-status" role="status"></p>
-      <ol id="crew-review-notes" hidden aria-label="Unapproved visual review notes"></ol>
-     </details>
-     <label>Orbfolk pull request number<input id="crew-pr-number" type="number" min="1" max="9999999" step="1" inputmode="numeric" placeholder="e.g. 24" required></label>
-     <p class="soft" id="crew-check" role="status" hidden></p>
-     <div class="world-actions">
-      <button type="button" id="crew-live" class="primary" disabled>Check GitHub PR</button>
-      <button type="button" id="crew-approve" class="primary" hidden>Approve for preview</button>
-      <button type="button" id="crew-return" class="secondary" aria-expanded="false" aria-controls="crew-route" hidden>Request revision</button>
-      <button type="button" id="crew-exhibit" class="primary" hidden>Preview on stand</button>
-      <button type="button" id="crew-recheck" class="secondary" hidden>Recheck source</button>
-      <button type="button" id="crew-release-export" class="secondary" hidden>Download approved draft</button>
-      <button type="button" id="crew-unapprove" class="text-action" hidden>Withdraw approval</button>
-      <button type="button" id="crew-reset" class="text-action" hidden>Reset preview</button>
-     </div>
-     <fieldset id="crew-route" class="crew-route" hidden><legend>What needs to change?</legend>
-      <button type="button" class="secondary" id="crew-to-rivet"><strong>Functionality</strong><small>Return to Rivet</small></button>
-      <button type="button" class="secondary" id="crew-to-frame"><strong>Showcase</strong><small>Return to Frame</small></button>
-     </fieldset>
-     <small class="soft">Read-only source. No AI providers connected. Nothing is published or sent.</small>
-    </div>
-   </details>
-   <nav aria-label="Arthera project links" class="workshop-links">
-    <a href="https://www.youtube.com/@xindiarthera" target="_blank" rel="noopener noreferrer">YouTube channel ↗</a>
-    <a href="https://x.com/xindi_w" target="_blank" rel="noopener noreferrer">X updates ↗</a>
-   </nav>
-   <div class="world-actions">
-    <button type="button" id="workshop-share" class="secondary" aria-haspopup="dialog">Share this workshop</button>
-    <button type="button" id="workshop-collab" class="primary" aria-haspopup="dialog">Draft a collaboration</button>
-   </div>
   </section>
   </article>
  </div>
@@ -495,14 +490,35 @@
  <h2 id="profile-name" tabindex="-1"></h2><p id="profile-handle" class="identity-meta"></p><p id="profile-bio" class="identity-bio"></p>
  <p id="profile-credit" class="creator-credit" hidden><img src="./assets/o-worlds.svg" alt="" width="20" height="20">Creator of Orbfolk</p>
  <nav id="profile-social" class="profile-social" aria-label="Explorer social profiles"></nav>
- <button id="profile-landmark" type="button" class="profile-feature" hidden><span class="feature-orbit" aria-hidden="true"><img src="./assets/o-worlds.svg" alt="" width="22" height="22"></span><span><small>FEATURED IN PARTICLE</small><strong>Arthera Workshop</strong><span>Meet Rivet &amp; Frame</span></span><svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M4 12l8-8m-6 0h6v6"/></svg></button>
- <section id="profile-journey" class="profile-journey" hidden aria-labelledby="profile-journey-title"><h3 id="profile-journey-title">Journey</h3><ol>
+ <div class="profile-actions profile-primary"><button type="button" id="profile-visit" class="primary" hidden>Enter world</button><button type="button" id="profile-follow" class="secondary">Follow</button><button type="button" id="public-link-open" class="profile-share-icon" aria-label="Share profile link" title="Share profile link" aria-haspopup="dialog" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4M7 11H5v9h14v-9h-2"/></svg></button></div>
+ <button id="profile-landmark" type="button" class="profile-feature" hidden><span class="feature-orbit" aria-hidden="true"><img src="./assets/o-worlds.svg" alt="" width="22" height="22"></span><span><small>PINNED LANDMARK</small><strong id="profile-landmark-title"></strong><span id="profile-landmark-note"></span></span><svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M4 12l8-8m-6 0h6v6"/></svg></button>
+ <details id="profile-journey" class="profile-journey profile-world-guide" hidden><summary>Journey</summary><ol>
   <li><time>2022</time><span><strong>Bayes Business School</strong><small>Business with Finance</small></span></li>
   <li><time>2024</time><span><strong>ESSEC Business School</strong><small>Global BBA exchange</small></span></li>
   <li><time>May 2025</time><span><strong>Began building software</strong></span></li>
   <li><time>Dec 2025</time><span><strong>Named the project Arthera</strong></span></li>
- </ol></section>
- <footer class="profile-actions profile-primary"><button type="button" id="profile-visit" class="primary">Back to world</button><button type="button" id="profile-follow" class="secondary">Follow</button><button type="button" id="public-to-mine" class="secondary">My world</button></footer>
+ </ol></details>
+ <details id="journey-places" class="profile-world-guide" hidden>
+  <summary>World guide</summary>
+  <div class="profile-guide-group">
+   <h3>Landmarks</h3>
+   <div class="context-actions">
+    <button type="button" class="text-action" data-landmark="bayes">Bayes</button>
+    <button type="button" class="text-action" data-landmark="essec">ESSEC</button>
+    <button type="button" class="text-action" data-landmark="arthera">Arthera Workshop</button>
+    <button type="button" class="text-action" data-landmark="particle-lab">Orbfolk</button>
+   </div>
+   <h3>Crew</h3>
+   <div class="context-actions">
+    <button type="button" class="text-action" data-find-worker="rivet">Rivet</button>
+    <button type="button" class="text-action" data-find-worker="frame">Frame</button>
+   </div>
+  </div>
+ </details>
+ <div class="context-actions" aria-label="World profile actions">
+  <button class="text-action" type="button" id="world-note-open" data-open-visitor-notes="world" aria-haspopup="dialog" hidden>Leave a note</button>
+  <button class="text-action" type="button" id="own-avatar-library" data-open-avatar-library aria-haspopup="dialog" hidden>Avatar library</button>
+ </div>
  <p id="profile-visitor-status" class="soft" role="status"></p>
  </dialog>
  <dialog id="submission-dialog" class="public-preview-dialog" aria-labelledby="submission-title"><form id="submission-form">
@@ -516,6 +532,7 @@
    <h3 id="public-preview-name"></h3>
    <p id="public-preview-handle" class="identity-meta"></p>
    <p id="public-preview-bio" class="identity-bio" hidden></p>
+   <p id="public-preview-pin" class="soft" hidden></p>
    <ul id="public-preview-exhibits" class="public-preview-links" aria-label="Selected public works" hidden></ul>
    <ul id="public-preview-links" class="public-preview-links" aria-label="Selected public links" hidden></ul>
   </section>
@@ -526,6 +543,7 @@
     <label class="checkline" id="public-bio-choice"><input type="checkbox" id="public-bio"> Bio</label>
     <div id="public-link-choices"></div>
     <div id="public-building-choices"></div>
+    <label id="public-pin-field" hidden>Pin a landmark <select id="public-pin-building"><option value="">None</option></select></label>
     <p id="public-choices-empty" class="soft" hidden>No bio or social links to include. You can add them in Edit profile.</p>
    </fieldset>
    <p class="soft">Display name, world name, ID and appearance are public. Only selected buildings share their name and layout. Photos, notes and archived objects stay private.</p>
@@ -562,19 +580,23 @@
 </dialog>
 <dialog id="public-link-dialog" aria-labelledby="public-link-title">
  <div class="dialog-head"><p class="folio">PUBLIC WORLD LINK</p><button data-close="public-link-dialog" type="button" class="text-action">Close</button></div>
- <h2 id="public-link-title">Share this world</h2><p class="soft">Anyone with this link can open this published world. It does not include local drafts or private visits.</p>
- <label>Public link<input id="public-link-value" type="url" readonly></label>
- <button id="public-link-copy" type="button" class="primary">Copy link</button><p id="public-link-status" class="soft" role="status"></p>
+ <h2 id="public-link-title" tabindex="-1">Share profile</h2>
+ <form id="public-link-lookup" hidden>
+  <p class="soft">Enter the world ID you published. This only looks up an existing public link; it does not connect an account or publish your draft.</p>
+  <label>Published world ID<input id="public-link-id" placeholder="@your-world" maxlength="33" autocapitalize="none" autocomplete="off" required></label>
+  <button class="secondary" type="submit">Find public profile</button>
+ </form>
+ <div id="public-link-result" hidden>
+  <p id="public-link-context" class="soft"></p>
+  <label>Public link<input id="public-link-value" type="url" readonly></label>
+  <div class="context-actions"><button id="public-link-copy" type="button" class="primary">Copy link</button>
+  <button id="public-link-native" type="button" class="secondary" hidden>Share…</button></div>
+ </div>
+ <p id="public-link-status" class="soft" role="status"></p>
  </dialog>
  <dialog id="file-dialog" aria-labelledby="file-title"><form id="file-form"><div class="dialog-head"><p class="folio">OFFLINE EXCHANGE</p><button data-close="file-dialog" type="button" class="text-action">Close</button></div>
- <h2 id="file-title">Open a file</h2><label>Choose an O Worlds JSON file<input id="file-input" type="file" accept=".json,application/json" required></label>
+ <h2 id="file-title">Review a landmark</h2><label>Choose a landmark contribution file<input id="file-input" type="file" accept=".json,application/json" required></label>
  <p id="file-error" class="error" role="alert"></p><button class="primary" type="submit">Open file</button></form></dialog>
- <dialog id="mark-dialog" aria-labelledby="mark-title"><form id="mark-form"><div class="dialog-head"><p class="folio">VISITOR CONTRIBUTION</p><button data-close="mark-dialog" type="button" class="text-action">Close</button></div>
- <h2 id="mark-title">Leave a landmark</h2><p class="soft">The host will see this only when you send them the file. It appears in the world after they approve it.</p>
- <label>Your name<input id="mark-name" required maxlength="44"></label><label>Landmark title<input id="mark-text" required maxlength="96"></label>
-  <label>Object shape<select id="mark-shape"><option value="beacon">Beacon</option><option value="keepsake">Keepsake</option><option value="constellation">Constellation</option></select></label>
-  <label>A short note (optional)<textarea id="mark-details" maxlength="220" rows="2"></textarea></label>
- <p id="mark-error" class="error" role="alert"></p><button type="submit" class="primary">Download contribution</button></form></dialog>
  <dialog id="local-crew-dialog" aria-labelledby="local-crew-title"><form id="local-crew-form">
   <div class="dialog-head"><p class="folio">YOUR WORLD · THIS SESSION</p><button type="button" class="text-action" data-close="local-crew-dialog">Close</button></div>
   <h2 id="local-crew-title">Your crew</h2><p class="soft">Name a worker and give it a role, then select it on the planet to assign a task. This is a local preview, not a connected AI service.</p>
@@ -659,6 +681,7 @@
   <div class="dialog-head"><p class="folio" id="exhibit-context"></p><button type="button" data-close="exhibit-dialog" class="text-action">Close</button></div>
   <h2 id="exhibit-building-title"></h2>
   <div class="exhibit-card" id="exhibit-content"></div>
+  <button id="exhibit-propose" type="button" class="text-action work-proposal" data-open-visitor-notes="work" aria-haspopup="dialog" hidden>Propose a collaboration</button>
   <p class="soft" id="exhibit-empty" hidden>No work is on display yet.</p>
   <div class="profile-actions" id="exhibit-owner-actions">
    <button class="secondary" type="button" id="exhibit-edit">Edit featured work</button>
@@ -693,18 +716,6 @@
  <button type="button" id="creative-undo" class="text-action" hidden>Undo last applied proposal</button>
  <p id="creative-status" class="soft" role="status"></p>
  </dialog>
- <dialog id="visit-share" aria-labelledby="visit-share-title"><form id="visit-share-form">
- <div class="dialog-head"><p class="folio">PRIVATE VISIT COPY</p><button data-close="visit-share" type="button" class="text-action">Close</button></div>
- <h2 id="visit-share-title">Choose what a friend sees</h2><p class="soft">The file includes your nickname, your explorer’s appearance and your world settings. Add only the objects you want to share. Exports can be forwarded and cannot be remotely revoked.</p>
- <label class="checkline"><input type="checkbox" id="visit-bio"> Include my bio</label>
- <label class="checkline"><input type="checkbox" id="visit-links"> Include my social links</label>
- <fieldset id="visit-choices"><legend>Optional objects</legend><div id="visit-items"></div></fieldset>
- <section class="visit-summary" aria-labelledby="visit-preview-title">
- <h3 id="visit-preview-title">Your friend will see</h3><ul id="visit-preview-summary" aria-live="polite"></ul>
- </section>
- <details><summary>Inspect the exact file data</summary><pre id="visit-preview" class="share-preview" aria-label="Visit file preview"></pre></details>
- <button type="submit" class="primary">Download visit file</button>
- </form></dialog>
  <dialog id="review-dialog" aria-labelledby="review-title"><div class="dialog-head"><p class="folio">HOST REVIEW</p><button data-close="review-dialog" type="button" class="text-action">Close</button></div>
  <h2 id="review-title">Add this landmark?</h2><p id="review-copy" class="review-copy"></p><p id="review-details" class="soft"></p><p class="soft" id="review-author"></p><button id="accept-mark" type="button" class="primary">Accept landmark</button></dialog>
 

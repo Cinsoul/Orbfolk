@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {exhibitSpec,exhibitSource,FEATURED_EXHIBIT} from '../src/exhibit.js';
 import WorldData from '../src/world-data.js';
-import {visitSnapshot,publicCharacter} from '../src/world-zones.js';
+import {publicCharacter} from '../src/world-zones.js';
 import {checkCharacter,communityWorld,parsePlanetPack} from '../src/registry.mjs';
 
 test('featured works distinguish source and validate plain-text, bounded HTTPS links',()=>{
@@ -25,7 +25,6 @@ test('only work explicitly attached to a selected public building is exported',(
  assert.deepEqual(w.marks[0].exhibit,FEATURED_EXHIBIT);
  assert.equal(publicCharacter(w,'example',{exhibitIds:[mid]}).world.buildings,undefined);
  assert.equal(publicCharacter(w,'example',{buildingIds:[mid]}).world.buildings[0].exhibit,undefined);
- assert.equal(visitSnapshot(w,{items:[mid]}).marks[0].exhibit,undefined);
  const pack=publicCharacter(w,'example',{buildingIds:[mid],exhibitIds:[mid]});
  assert.doesNotMatch(JSON.stringify(pack),/Private building story/);
  const checked=parsePlanetPack(JSON.stringify(pack),'example.json');
@@ -75,8 +74,13 @@ test('an authored screenshot persists but travels only with the expressly select
  const previewImage='https://raw.githubusercontent.com/example/project/main/screenshot.webp';
  const draft=WorldData.world({...w,marks:[{...w.marks[0],exhibit:{...FEATURED_EXHIBIT,previewImage}}]});
  assert.equal(draft.marks[0].exhibit.previewImage,previewImage);
- for(const source of [publicCharacter(draft,'example',{buildingIds:[mid]}),visitSnapshot(draft,{items:[mid]})])
-   assert.doesNotMatch(JSON.stringify(source),/screenshot/);
+ assert.doesNotMatch(JSON.stringify(publicCharacter(draft,'example',{buildingIds:[mid]})),/screenshot/);
  const exported=publicCharacter(draft,'example',{buildingIds:[mid],exhibitIds:[mid]});
  assert.equal(communityWorld(checkCharacter(exported)).marks[0].exhibit.previewImage,previewImage);
+});
+
+test('labels public X posts without treating other profiles or domains as posts',()=>{
+ assert.equal(exhibitSource('https://x.com/Orbfolk/status/1234').action,'View post on X');
+ assert.equal(exhibitSource('https://x.com/Orbfolk').kind,'Website');
+ assert.equal(exhibitSource('https://x.com.example.org/Orbfolk/status/1234').kind,'Website');
 });

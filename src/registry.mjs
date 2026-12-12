@@ -42,7 +42,7 @@ export function checkCharacter(item, filename) {
   if (filename && filename !== id + '.json') fail('The filename must be ' + id + '.json.');
   plain(name, 44, 'Display name'); plain(bio, 150, 'Bio', true);
   if (!outfits.includes(outfit)) fail('Pick a supported outfit.');
-  record(world, ['name', 'palette', 'rule', 'style', 'buildings'], 'World');
+  record(world, ['name', 'palette', 'rule', 'style', 'buildings', 'pinnedPlot'], 'World');
   plain(world.name, 46, 'World name');
   if (!palettes.includes(world.palette) || !behaviours.includes(world.rule)) fail('Pick a supported palette and particle rule.');
   if (!Array.isArray(links) || links.length > 5) fail('Use up to five optional social links.');
@@ -73,7 +73,9 @@ export function checkCharacter(item, filename) {
       return {name:buildingName,...spec,...(exhibit?{exhibit}:{})};
     });
   }
-  return {version,id,name,bio,outfit,...(look?{appearance:look}:{}),world:{name:world.name,palette:world.palette,rule:world.rule,...(Object.hasOwn(world,'style')?{style:planetStyle(world.style)}:{}),...(buildings?{buildings}:{})},links:links.map(({type,url})=>({type,url}))};
+  const hasPin=Object.hasOwn(world,'pinnedPlot');
+  if(hasPin&&(!Number.isInteger(world.pinnedPlot)||!buildings?.some(item=>item.plot===world.pinnedPlot)))fail('The pinned landmark must be one of the selected public buildings.');
+  return {version,id,name,bio,outfit,...(look?{appearance:look}:{}),world:{name:world.name,palette:world.palette,rule:world.rule,...(Object.hasOwn(world,'style')?{style:planetStyle(world.style)}:{}),...(buildings?{buildings}:{}),...(hasPin?{pinnedPlot:world.pinnedPlot}:{})},links:links.map(({type,url})=>({type,url}))};
 }
 
 export const PLANET_PACK_MAX_BYTES=4096;

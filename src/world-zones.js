@@ -25,21 +25,16 @@ export function pageItems(marks,zone,requested){
 export function shareAvatar(a,opt={}){
  return {name:a.name,outfit:a.outfit,appearance:appearance(a.appearance),bio:opt.bio?a.bio:'',links:opt.links?a.links.map(({type,url})=>({type,url})):[]};
 }
-export function visitSnapshot(w,opt={}){
- const chosen=new Set(opt.items??[]);
- return {id:w.id,name:w.name,theme:w.theme,rule:w.rule,...(w.style?{style:structuredClone(w.style)}:{}),avatar:shareAvatar(w.avatar,opt),marks:w.marks
-  .filter(m=>!m.archived&&chosen.has(m.id))
-  .map(({id,worldId,text,author,kind,details,shape,building})=>({id,worldId,text,author,kind,details,shape,...(building?{building:{...building}}:{})}))};
-}
 export function publicCharacter(w,id,opt={}){
  const selected=new Set(Array.isArray(opt.linkTypes)?opt.linkTypes:[]);
  const selectedBuildings=new Set(Array.isArray(opt.buildingIds)?opt.buildingIds:[]);
  const selectedExhibits=new Set(Array.isArray(opt.exhibitIds)?opt.exhibitIds:[]);
- const buildings=w.marks?.filter(m=>!m.archived&&m.building&&selectedBuildings.has(m.id))
-  .map(m=>{
+ const chosen=w.marks?.filter(m=>!m.archived&&m.building&&selectedBuildings.has(m.id))??[];
+ const pin=chosen.find(m=>m.id===opt.pinnedBuildingId)?.building.plot;
+ const buildings=chosen.map(m=>{
     const exhibit=selectedExhibits.has(m.id)?exhibitSpec(m.exhibit):null;
     return {name:m.text,...buildingSpec(m.building),...(exhibit?{exhibit}:{})};
-  })??[];
+  });
  const {name,bio,links,outfit,appearance:look}=shareAvatar(w.avatar,{bio:opt.bio===true,links:true});
- return {version:1,id,name,bio,links:links.filter(link=>selected.has(link.type)),outfit,appearance:look,world:{name:w.name,palette:w.theme,rule:w.rule,...(w.style?{style:structuredClone(w.style)}:{}),...(buildings.length?{buildings}:{})}};
+ return {version:1,id,name,bio,links:links.filter(link=>selected.has(link.type)),outfit,appearance:look,world:{name:w.name,palette:w.theme,rule:w.rule,...(w.style?{style:structuredClone(w.style)}:{}),...(buildings.length?{buildings}:{}),...(pin===undefined?{}:{pinnedPlot:pin})}};
 }

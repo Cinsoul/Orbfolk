@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import D from '../src/world-data.js';
 import {planetStyle,planetPresets,auroraStyle,importPlanetStyle,styleBrief} from '../src/planet-style.js';
 import {planetFrame,makeSurface,paintStyle} from '../src/particle-surface.js';
-import {publicCharacter,visitSnapshot} from '../src/world-zones.js';
+import {publicCharacter} from '../src/world-zones.js';
 import {checkCharacter} from '../src/registry.mjs';
 const base={id:'world-0000001',name:'First world',theme:'tide',rule:'orbit',avatar:{name:'Example',bio:'Private biography'},marks:[
  {id:'building-0001',worldId:'world-0000001',kind:'creation',text:'Workshop',building:{style:'studio',colour:'natural',floors:1,plot:1,heading:0}}
@@ -30,13 +30,10 @@ test('style changes preserve the building and avatar; old drafts still load',()=
  assert.deepEqual(undone.previousStyle,auroraStyle);
  assert.ok(!Object.hasOwn(undone,'style'));
 });
-test('visit and reviewed public export preserve appearance, never its private history',()=>{
+test('reviewed public export preserves appearance, never its private history',()=>{
  const owned=D.world({...base,style:auroraStyle,previousStyle:planetPresets.tide});
- const visit=visitSnapshot(owned);
  const pub=checkCharacter(publicCharacter(owned,'example-world'));
  assert.deepEqual(pub.world.style,auroraStyle);
- assert.deepEqual(D.file({version:1,kind:'visit',world:{...visit,previousStyle:owned.previousStyle}}).world,visit);
- assert.ok(!Object.hasOwn(visit,'previousStyle'));
  assert.ok(!Object.hasOwn(pub.world,'previousStyle'));
  assert.equal(pub.bio,'');
  assert.throws(()=>checkCharacter({...pub,world:{...pub.world,style:{...auroraStyle,script:'x'}}}),/style template/);
