@@ -1,3 +1,9 @@
+export const ARTHERA_WEBSITE=Object.freeze({
+ title:'Arthera',
+ description:'Open-source, local-first AI for coding, quantitative analysis, and operations.',
+ url:'https://arthera.xyz/'
+});
+
 export const FEATURED_EXHIBIT=Object.freeze({
  title:'Aria Code',
  description:'Explore the source for Arthera’s local-first coding assistant.',

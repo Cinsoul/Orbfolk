@@ -1,5 +1,5 @@
 import {mountCollaborationDesk} from './collaboration-desk.js';
-import {exhibitSpec,paintExhibit,FEATURED_EXHIBIT} from './exhibit.js';
+import {exhibitSpec,paintExhibit,ARTHERA_WEBSITE,FEATURED_EXHIBIT} from './exhibit.js';
 import {BUILD_KITS,buildingBlueprint,parseBuildingBlueprint} from './building-blueprint.js';
 import {crewAction,crewMember,crewTask,CREW_LIMIT} from './crew-action.js';
 import {mountSurfaceCrew,CREW_STATIONS} from './surface-crew.js';
@@ -1990,9 +1990,10 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    setCampus(LANDMARKS[landmarkId].inside?'study':'exterior');
  };
  function paintWorkshop(){
-   paintExhibit(by('workshop-exhibit'),FEATURED_EXHIBIT,{
-     image:asset('./workshop/aria-code-interface.webp'),caption:'Aria Code v0.170.0 · frame from the official project demo',showAction:true
+   paintExhibit(by('workshop-exhibit'),ARTHERA_WEBSITE,{
+     image:asset('./workshop/arthera-website-preview.webp'),caption:'Arthera — Verifiable intelligence for real work',showAction:true
    });
+   paintExhibit(by('workshop-repository'),FEATURED_EXHIBIT,{showAction:true});
  }
  roomToggle.onclick=()=>{
    if(landmarkId!=='arthera'||!campusRoom.open)return;

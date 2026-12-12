@@ -692,3 +692,8 @@ body[data-world-view="own"] .planet,body[data-world-view="own"] .planet canvas{t
  #workshop-exhibit .exhibit-screenshot img{max-height:clamp(118px,26dvh,212px)}
  #workshop-exhibit .exhibit-summary{padding:10px 12px;gap:8px}
 }
+
+#workshop-exhibit .exhibit-screenshot img{height:auto;aspect-ratio:1200/630}
+#workshop-repository{margin:8px 0 4px}
+#workshop-repository .exhibit-link{background:#141414}
+#workshop-repository .exhibit-description{display:none}
