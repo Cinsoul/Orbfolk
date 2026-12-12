@@ -45,3 +45,14 @@ test('wide personal sphere is 15% larger without moving the crown into character
   for(const p of makeSurface(1200)){const d=surfaceDot(p,wide);if(d)assert.ok(d.y<=wide.cy);}
  }
 });
+
+test('view-only drag has independent azimuth and bounded tilt with no roll',async()=>{
+ const {dragOrbit}=await import('../src/particle-surface.js');
+ const view={turn:1,tilt:.4};
+ assert.equal(dragOrbit(view,3,3),null);
+ assert.deepEqual(dragOrbit(view,100,0),{turn:1-1.3,tilt:.4});
+ assert.deepEqual(dragOrbit(view,0,900),{turn:1,tilt:1.12});
+ assert.deepEqual(dragOrbit(view,0,-900),{turn:1,tilt:-1.12});
+ assert.deepEqual(dragOrbit({...view,moved:true},0,0),view);
+ assert.equal(dragOrbit(view,NaN,0),null);
+});

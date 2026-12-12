@@ -24,7 +24,7 @@ import {mountResidentNotes,publishedWork} from './resident-notes.js';
 import {pickSurface,ridgeForward,distanceOnWalk,sampleSurfaceWalk,projectSurfacePose,surfaceAtDistance,residentPose} from './surface-walk.js';
 import {buildingFootprints,founderFootprints,doorOnGround,idleJourney,insideFootprint,makeResidentJourney,residentLeg} from './surface-navigation.js';
 import {residentWalker} from './resident-walker.js';
-import {makeSurface,planetFrame,surfaceDot,paintStyle} from './particle-surface.js';
+import {makeSurface,planetFrame,surfaceDot,paintStyle,clampOrbitTilt,dragOrbit} from './particle-surface.js';
 import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyle,sameStyle,styleBrief} from './planet-style.js';
 (() => {
  const asset=path=>new URL(path,import.meta.url).href;
@@ -47,7 +47,6 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  const TAU=2*Math.PI, unit=TAU/faces.length, norm=i=>(i%faces.length+faces.length)%faces.length;
  let welcomeTime=0;
  let turn=0, tilt=.376, phase=0, displayed=-1, size=0, last=0, grab=null, frame=0, resumeAt=0;
- const clampTilt=value=>Math.max(-1.12,Math.min(1.12,value));
  const motion=matchMedia('(prefers-reduced-motion: reduce)');
  const canHover=matchMedia('(hover: hover)');
  let spinning=!motion.matches, walkSession=null, started=false;
@@ -560,25 +559,27 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    if(walkSession&&(e.code==='Space'||['Enter','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)))endWalk(false);
    if((e.code==='Space'||e.key==='Enter')&&!e.repeat){e.preventDefault();hideGesture();toggleMotion();return;}
    if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();step(e.key==='ArrowLeft'?-1:1);}
-   if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();tilt=clampTilt(tilt+(e.key==='ArrowUp'?-.13:.13));draw();}
+   if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();pause();tilt=clampOrbitTilt(tilt+(e.key==='ArrowUp'?-.13:.13));draw();}
  });
  canvas.addEventListener('pointerdown',e=>{
    if(!started||!e.isPrimary||e.button!==0)return;
    if(walkSession)endWalk(false);
    hideGesture();
-   grab={x:e.clientX,y:e.clientY,id:e.pointerId,moved:false};canvas.setPointerCapture(e.pointerId);restart();
+   grab={x:e.clientX,y:e.clientY,turn,tilt,id:e.pointerId,moved:false};canvas.setPointerCapture(e.pointerId);restart();
  });
  canvas.addEventListener('pointermove',e=>{
    if(!grab||e.pointerId!==grab.id)return;
    const dx=e.clientX-grab.x,dy=e.clientY-grab.y;
-   if(!grab.moved&&Math.hypot(dx,dy)<7)return;
-   grab.moved=true;grab.x=e.clientX;grab.y=e.clientY;
-   turn-=dx*.013;tilt=clampTilt(tilt+dy*.010);phase-=dx*.006;
+   const camera=dragOrbit(grab,dx,dy);
+   if(!camera)return;
+   if(!grab.moved)pause();
+   grab.moved=true;
+   ({turn,tilt}=camera);
  });
  function release(e){
    if(!grab||e.pointerId!==grab.id)return;
    const moved=grab.moved;grab=null;
-   if(moved){resumeAt=performance.now()+1200;show(norm(Math.floor(turn/unit)),true);draw();}
+   if(moved){resumeAt=0;show(norm(Math.floor(turn/unit)),true);draw();}
    else if(e.type==="pointerup"){
      const rect=canvas.getBoundingClientRect();
      if(selectSurface(e.clientX-rect.left,e.clientY-rect.top)){
@@ -1142,8 +1143,8 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    by('avatar-hit').hidden=!explorerProfileEnabled(started,mode);
    if(by('avatar-hit').hidden)avatarHover=false;
    by('hint').textContent=mode==='seed'||mode==='own'
-     ?'Drag to rotate the planet. Tap a point on the surface to walk there, or use W, A, S, D. Tap the explorer to open their profile. Space pauses or resumes rotation.'
-     :'Drag the planet to explore. Tap the explorer to open their profile. Tap the planet or press Space to pause or resume. Arrow keys also work.';
+     ?'Drag sideways to orbit or up and down to tilt. The view stays where you leave it. Tap the surface to walk, or use W, A, S, D. Press Space to toggle spinning.'
+     :'Drag sideways to orbit or up and down to tilt. The view stays where you leave it. Tap the explorer to see their profile. Press Space to toggle spinning.';
  }
  const mine=by('my-profile'),editor=by('profile-editor'),editForm=by('profile-edit-form');
  const restore=by('profile-backup-dialog'),restoreForm=by('profile-backup-form');

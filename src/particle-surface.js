@@ -79,3 +79,12 @@ export function paintStyle(ctx,points,frame,style,{phase=0,rule='orbit',target=f
  }
  ctx.globalAlpha=1;
 }
+
+// Camera orientation changes only. The caller keeps all authored positions
+// and actor poses in world coordinates, and never rolls the view.
+export const clampOrbitTilt=value=>clamp(value,-1.12,1.12);
+export function dragOrbit(anchor,dx,dy){
+ if(![anchor?.turn,anchor?.tilt,dx,dy].every(Number.isFinite))return null;
+ if(Math.hypot(dx,dy)<7&&!anchor.moved)return null;
+ return {turn:anchor.turn-dx*.013,tilt:clampOrbitTilt(anchor.tilt+dy*.010)};
+}
