@@ -12,6 +12,19 @@ export function campusAnchor(angle,size,ridge){
 export function rememberSurface({turn,tilt,phase,spinning,resumeAt}){
  return {turn,tilt,phase,spinning,resumeAt};
 }
+// Reuse the painted workshop deck, not a fixed screen position. Margin is
+// half the touch target; a hidden or occluded workshop supplies no foundation.
+export function workshopGuideAnchor(foundation,size,mirror=false){
+ if(!foundation||!Number.isFinite(size)||size<160)return null;
+ const {originX,deckY,width}=foundation;
+ if(![originX,deckY,width].every(Number.isFinite)||width<=0)return null;
+ const margin=24, side=mirror?-1:1, offset=Math.max(49,width*.62);
+ const x=originX+side*offset;
+ const y=Math.max(margin,deckY-Math.max(18,width*.36));
+ const safeX=x>=margin&&x<=size-margin?x:originX-side*offset;
+ if(safeX<margin||safeX>size-margin||deckY<margin*.65||y>size/2-margin)return null;
+ return {x:safeX,y};
+}
 export function returnToSurface(snapshot,now){
  return {...snapshot,resumeAt:snapshot.spinning?Math.max(snapshot.resumeAt,now+650):snapshot.resumeAt};
 }

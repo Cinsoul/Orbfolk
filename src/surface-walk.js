@@ -8,7 +8,7 @@ const plane=(a,n)=>plus(a,times(n,-dot(a,n)));
 const smooth=t=>t*t*(3-2*t);
 const axes=[[1,0,0],[0,1,0],[0,0,1]];
 const cameraLinear=(g,v)=>{
- const p=g.project(...v);return [(p[0]-g.c)/g.r,(p[1]-g.c)/g.r,p[2]];
+ const p=g.project(...v);return [(p[0]-g.c)/g.r,(p[1]-g.cy)/g.r,p[2]];
 };
 const toWorld=(g,v)=>axes.map(axis=>dot(cameraLinear(g,axis),v));
 
@@ -16,7 +16,7 @@ const toWorld=(g,v)=>axes.map(axis=>dot(cameraLinear(g,axis),v));
 // the equator so the avatar remains readable instead of being viewed overhead.
 export function pickSurface(g,x,y){
  if(!Number.isFinite(x)||!Number.isFinite(y)||!g.r)return null;
- const u=(x-g.c)/g.r,v=(y-g.c)/g.r;
+ const u=(x-g.c)/g.r,v=(y-g.cy)/g.r;
  if(v>0||u*u+v*v>=1)return null;
  const high=Math.min(v,-.58), r2=u*u+high*high;
  if(r2>=1)return null;

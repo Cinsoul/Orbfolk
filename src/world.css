@@ -325,9 +325,14 @@ body[data-entry="active"] .world-heading{margin-bottom:clamp(18px,3.2svh,38px)}
  body[data-entry="intro"] .intro-action{margin-bottom:32px}
 }
 
-/* Personal worlds get more of the viewport; the welcome entry stays quiet. */
+/* Enlarge the stage rather than zooming the canvas. The terrain keeps its
+   headroom and projected buildings, walker, hit areas and guide stay aligned. */
 body[data-entry="active"][data-world-view="seed"] .orbital,
-body[data-entry="active"][data-world-view="own"] .orbital{width:min(955px,100%,max(490px,calc(200svh - 490px)))}
+body[data-entry="active"][data-world-view="own"] .orbital{width:min(1040px,100%,max(490px,calc(200svh - 490px)))}
+@media(max-width:690px) and (orientation:portrait){
+ body[data-entry="active"][data-world-view="seed"] .orbital,
+ body[data-entry="active"][data-world-view="own"] .orbital{width:min(100% + 24px,100vw - 8px)}
+}
 .my-profile{width:min(510px,calc(100% - 28px))}
 .profile-actions,.community-scopes,.community-card-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .community-scopes{margin:0 0 12px}
@@ -519,6 +524,33 @@ body[data-entry="active"][data-world-view="own"] .orbital{width:min(955px,100%,m
 .profile-recovery .profile-actions button{min-height:44px}
 #profile-import-status:not(:empty){margin-top:10px}
 
+/* One quiet, optional arrival. The window mark belongs to the public artifact, not worker activity. */
+.workshop-guide{margin:.75rem 0 1rem;padding:0;border-radius:8px;border:1px solid #3b3a36;background:#171716}
+.workshop-guide>summary{list-style:none;display:grid;grid-template-columns:44px minmax(0,1fr) 16px;gap:.55rem;align-items:center;min-height:56px;padding:.4rem .65rem;cursor:pointer}
+.workshop-guide>summary::-webkit-details-marker{display:none}
+.workshop-guide>summary::after{content:'›';color:#c3bba9;font-size:1.4rem;line-height:1;text-align:center}
+.workshop-guide[open]>summary::after{transform:rotate(90deg)}
+.guide-station{height:44px;display:grid;place-items:center;position:relative}
+.guide-station::before{content:'';position:absolute;inset:auto 11px 5px;height:2px;background:#9bae9a;opacity:.35}
+.guide-orb{display:block;transform:translateY(-3px)}
+@keyframes guide-arrive{from{transform:translate(-9px,7px) scale(.83);opacity:.45}64%{transform:translate(1px,-6px)}to{transform:translateY(-3px);opacity:1}}
+.guide-label>*{display:block}
+.guide-label small{font-size:.75rem;color:#c3bba9;margin-top:.16rem}
+.guide-feature{padding:.65rem .85rem .95rem;border-top:1px solid #3a3934}
+.guide-feature .guide-caption{display:flex;align-items:center;gap:.5rem;margin-bottom:.45rem}
+.guide-caption span{width:7px;height:7px;background:#d9ab6d;border-radius:1px}
+.guide-feature strong{font-size:1.02rem}
+.guide-feature p{margin:.3rem 0 .45rem}
+.guide-feature a{display:inline-flex;align-items:center;min-height:44px}
+
+
+.surface-guide{position:absolute;z-index:4;width:44px;height:44px;transform:translate(-50%,-50%);display:grid;place-items:center;background:transparent;border:0;border-radius:50%;padding:0;cursor:pointer;touch-action:manipulation}
+.surface-guide[hidden]{display:none}
+.surface-guide:focus-visible{outline:1px solid #d5e9db;outline-offset:-7px}
+.surface-guide-light{display:grid;place-items:center;filter:drop-shadow(0 0 3px #9ecdb74d)}
+.surface-guide-light svg{width:clamp(15px,3.9vw,19px);height:auto}
+.surface-guide[data-arrival=once] .surface-guide-light{animation:guide-arrive .82s cubic-bezier(.18,.7,.32,1) both}
+@media(prefers-reduced-motion:reduce){.surface-guide[data-arrival=once] .surface-guide-light{animation:none}}
 #planet-pack-open{min-height:44px}
 #planet-pack-preview{margin-top:1rem}
 #planet-pack-preview[hidden]{display:none}

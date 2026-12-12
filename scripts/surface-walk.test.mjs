@@ -43,3 +43,14 @@ test('turned camera changes the projection, not the planted surface point',()=>{
  assert.ok(near(dot(b.up,b.back),0));
  assert.ok(b.basis.every(Number.isFinite));
 });
+
+test('lowered wide sphere keeps click inversion and ridge contact aligned',()=>{
+ const f=planetFrame(390,1.3,.49,false,true), x=f.c+f.r*.22, y=f.cy-f.r*.69;
+ const point=pickSurface(f,x,y);
+ assert.ok(point);
+ const [px,py,depth]=f.project(...point);
+ assert.ok(Math.abs(px-x)<1e-8&&Math.abs(py-y)<1e-8&&depth>0);
+ const ridge=ridgeContact(f,x),[rx,ry]=f.project(...ridge);
+ assert.ok(Math.abs(rx-x)<1e-8);
+ assert.ok(Math.abs(ry-f.ridgeY(x))<.2);
+});
