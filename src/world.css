@@ -522,3 +522,12 @@ body[data-entry="active"][data-world-view="own"] .orbital{width:min(955px,100%,m
 #crew-creative-return[hidden],#crew-actual-delivery[hidden],#building-gallery-label[hidden]{display:none}
 #crew-actual-title{margin:.25rem 0;font-size:1rem}
 #crew-actual-post{white-space:normal;overflow-wrap:anywhere}
+
+.building-kits{margin:0 0 1rem;padding:0;border:0}
+.building-kits legend{font-weight:650;margin-bottom:.65rem}
+#building-kit-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem}
+#building-kit-options button{min-height:58px;padding:.45rem .55rem;border:1px solid #3e3b38;border-radius:7px;background:#171717;color:#eee6da;cursor:pointer;text-align:left}
+#building-kit-options button[aria-pressed=true]{border-color:#eee5d7;background:#29251f}
+#building-kit-options strong,#building-kit-options span{display:block}
+#building-kit-options span{font-size:.75rem;color:#c2bcb1;margin-top:.18rem}
+#building-form label[hidden]{display:none}

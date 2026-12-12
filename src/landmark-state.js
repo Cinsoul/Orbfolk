@@ -69,7 +69,16 @@ export function drawCampusOnTerrain(ctx,foundation,id="bayes",view={}){
     }
     poly(wall([[left-2,-9],[right+2,-9],[right+2,-11],[left-2,-11]]),style.roof);
    }
-   for(let floor=b.style==='gallery'?1:0;floor<b.floors;floor++){
+   if(b.style==='campus'){
+    poly(wall([[-12,0],[13,0],[13,-8],[-12,-8]]),'#3e4549');
+    poly(wall([[-15,-8],[16,-8],[16,-10],[-15,-10]]),style.roof);
+    for(const x of [-12,-2,8])poly(wall([[x,0],[x+2,0],[x+2,-9],[x,-9]]),'#d9d3c6');
+   }
+   if(b.style==='studio'){
+    poly(wall([[-17,0],[14,0],[14,-8],[-17,-8]]),'#322c28');
+    for(const y of [-6,-4,-2])poly(wall([[-15,y],[12,y],[12,y+1],[-15,y+1]]),style.glass);
+   }
+   for(let floor=['gallery','campus','studio'].includes(b.style)?1:0;floor<b.floors;floor++){
     const y=-4-floor*8;
     for(let i=0;i<4;i++){const x=left+4+i*(right-left-6)/4;
      poly(wall([[x,y],[x+5,y],[x+5,y-4],[x,y-4]]),style.glass);}
