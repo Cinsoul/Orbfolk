@@ -61,6 +61,8 @@ const SITE_UNIT=.027;
 const add=(a,b)=>a.map((x,i)=>x+b[i]);
 const mul=(a,n)=>a.map(x=>x*n);
 export const EMBEDDED_LANDMARKS={
+ bayes:{width:4.42,depth:1.9,back:-1.83,door:{x:-1.42,z:1.88,y:.85},arrival:3.30,steps:[2.30,2.71,3.17],colour:'#80654f'},
+ 'particle-lab':{radius:3.35,door:{x:0,z:3.08,y:.28},arrival:3.66,colour:'#6b7877'},
  essec:{width:4.76,depth:2.13,door:{x:0,z:2.13,y:.76},arrival:3.12,steps:[2.4,2.82,3.14],colour:'#9b998e'},
  arthera:{width:3.88,depth:2.10,door:{x:-.64,z:2.10,y:1.03},arrival:3.37,steps:[2.47,2.88,3.34],colour:'#81705c'}
 };

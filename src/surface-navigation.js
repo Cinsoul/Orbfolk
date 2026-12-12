@@ -28,7 +28,7 @@ export function founderFootprints(){
   const center=worldPoint(site);
   const front=tangent(center,landmarkGroundPoint(site,0,0,1));
   const side=tangent(center,landmarkGroundPoint(site,1,0,0));
-  const radius=id==='essec'?.151:id==='arthera'?.132:.117;
+  const radius=id==='essec'?.151:id==='arthera'?.132:id==='bayes'?.142:.113;
   return {id,center,front,side,radius,door:landmarkArrival(id)??offset(center,front,radius+.025)};
  });
 }

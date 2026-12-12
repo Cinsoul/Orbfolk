@@ -685,4 +685,4 @@ body[data-world-view="own"] .planet,body[data-world-view="own"] .planet canvas{t
 .surface-crew-summary{min-width:0}
 .surface-crew-summary #surface-crew-task{color:#f0efeb;font-weight:600;overflow-wrap:anywhere}
 
-.campus-pin:is([data-landmark=essec],[data-landmark=arthera]):not(:hover):not(:focus-visible) span{opacity:0}
+.campus-pin:is([data-landmark=bayes],[data-landmark=essec],[data-landmark=arthera],[data-landmark=particle-lab]):not(:hover):not(:focus-visible) span{opacity:0}

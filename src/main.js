@@ -2081,6 +2081,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    by('campus-meta').textContent=isWorkshop?'PARTICLE':item.meta;by('campus-title').textContent=item.title;
    by('campus-role').textContent=item.role;by('campus-description').textContent=item.description;
    by('campus-mark').src=asset('./'+item.mark);by('campus-mark').alt=item.markAlt;
+   by('campus-canvas').setAttribute('aria-label',item.title+' · interactive model');
    by('campus-inside').hidden=!item.inside;
    by('campus-inside').textContent=item.inside||'Interior';
    const sources=by('campus-sources');sources.replaceChildren();
@@ -2099,6 +2100,11 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    leaveProfile();enterCampus(e);
  };
  by('campus-close').onclick=()=>campusRoom.close();
+ let openCommunityFromPlaza=false;
+ by('plaza-community').onclick=()=>{
+   if(landmarkId!=='particle-lab'||!campusRoom.open)return;
+   openCommunityFromPlaza=true;campusRoom.close();
+ };
  campusRoom.addEventListener('close',()=>{
    crew.close();
    workshopTools.open=false;
@@ -2106,6 +2112,11 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    ({turn,tilt,phase,spinning,resumeAt}=returnToSurface(surfaceMemory,performance.now()));
    grab=null;last=0;surfaceMemory=null;
    show(norm(Math.floor(turn/unit)));draw();restart();
+   if(openCommunityFromPlaza){
+     openCommunityFromPlaza=false;campusOpener=null;
+     if(publicLandmarkAt(location.href))setPublicAddress(FIRST_WORLD);
+     openCommunity();return;
+   }
    if(campusOpener&&places.contains(campusOpener)&&mode==='seed'){
      // Return to the exact shortcut when the visit began in the guide.
      open(profile);places.open=true;campusOpener.focus({preventScroll:true});

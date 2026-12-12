@@ -38,7 +38,7 @@ test('the level deck stays above the entire footprint on either side of the plan
 });
 
 test('painted walls stay square and only the retaining skirt touches the curved ridge',()=>{
- for(const id of Object.keys(LANDMARKS)) for(const width of [320,500,760]){
+ for(const style of ['campus','studio','gallery','tower']) for(const width of [320,500,760]){
   const ridge=x=>width*.25-.6*x+.003*(x-width*.278)**2;
   const f=terrainFoundation(campusAnchor(0,width,ridge),width,ridge);
   const fills=[];
@@ -47,7 +47,7 @@ test('painted walls stay square and only the retaining skirt touches the curved 
    beginPath(){path=[];},moveTo(...p){path.push(p);},lineTo(...p){path.push(p);},
    closePath(){},fill(){fills.push(path);},stroke(){},save(){},restore(){},
   };
-  drawCampusOnTerrain(ctx,f,id);
+  drawCampusOnTerrain(ctx,f,'custom',{building:{style,colour:'natural',floors:2}});
   const [skirt,,front,side,roof]=fills;
   assert.deepEqual(skirt.slice(2).reverse(),f.contact.map(([x,y])=>[x,y+f.overlap]));
   assert.equal(front[0][1],f.deckY);
@@ -80,7 +80,7 @@ test('founder buildings never appear in owned, imported or reviewed worlds',()=>
  assert.equal(LANDMARKS.arthera.inside,'Workshop');
 });
 
-test('ESSEC and Arthera decks and entry landings sit on the curved sphere',async()=>{
+test('All four decks and entry landings sit on the curved sphere',async()=>{
  const {STARTER_BUILDINGS,EMBEDDED_LANDMARKS,landmarkArrival,landmarkGroundPoint}=await import('../src/planet-construction.js');
  const {planetFrame}=await import('../src/particle-surface.js');
  for(const size of [320,390,1024]){
@@ -98,5 +98,28 @@ test('ESSEC and Arthera decks and entry landings sit on the curved sphere',async
    assert.ok(model.surfaces.length>22);
    for(let i=1;i<model.surfaces.length;i++)assert.ok(model.surfaces[i-1].depth<=model.surfaces[i].depth);
   }
+ }
+});
+
+test('Orbfolk is a low open ring with two clear threshold edges, not another roof',async()=>{
+ const {landmarkParts,projectLandmark}=await import('../src/landmark-state.js');
+ const parts=landmarkParts('particle-lab');
+ assert.ok(parts.every(p=>p.points.every(([,y])=>y<1)));
+ const boundary=parts.filter(p=>p.points.some(([x,y,z])=>y>.42&&Math.hypot(x,z)>2.6));
+ assert.ok(boundary.length>15);
+ for(const part of boundary)for(const [x,,z] of part.points){
+  assert.ok(Math.hypot(x,z)>2.6);
+  assert.ok(z<2.2||Math.abs(x)>.88);
+ }
+ const top=projectLandmark('particle-lab',([x,y,z])=>[x,z,y]);
+ assert.ok(top.some(f=>f.colour==='#9aa69e'));
+});
+
+test('ESSEC glazing details stay behind the canopy and close to the shared wall plane',async()=>{
+ const {landmarkExterior}=await import('../src/landmark-state.js');
+ const essec=landmarkExterior.essec,wall=essec[0],edge=wall[2]+wall[5];
+ for(const pane of essec.filter(b=>['#65787b','#899c99','#37444b'].includes(b[6]))){
+  assert.ok(pane[2]>=edge-1e-9&&pane[2]+pane[5]<edge+.08);
+  assert.ok(pane[1]+pane[4]<=wall[1]+wall[4]);
  }
 });
