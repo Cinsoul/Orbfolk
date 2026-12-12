@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "id": "quiet-harbor",
+  "name": "River",
+  "bio": "A quiet place for small projects.",
+  "outfit": "moss",
+  "appearance": {"hair": "wave", "glasses": "none", "skin": "warm"},
+  "links": [],
+  "world": {
+    "name": "Quiet Harbor",
+    "palette": "tide",
+    "rule": "orbit",
+    "style": {"version": 1, "shape": "bands", "colors": ["#A9E2F7", "#4B83BD"], "seed": 41, "size": 0.9, "density": 0.94, "spread": 0, "speed": 0.49, "banding": 0.79, "brightness": 1.1},
+    "buildings": [
+      {"name": "Harbor studio", "plot": 0, "style": "studio", "colour": "sand", "floors": 2, "heading": 0},
+      {"name": "Signal tower", "plot": 3, "style": "tower", "colour": "ice", "floors": 3, "heading": 1}
+    ]
+  }
+}

@@ -221,6 +221,7 @@
   <p class="soft">This browser has no saved profile. Bring in your published details or restore a private backup.</p>
   <div class="profile-actions"><button type="button" class="text-action" id="profile-import">Use my public details</button><button type="button" class="text-action" id="profile-restore-empty">Restore a backup</button></div>
  </div>
+ <button type="button" class="text-action" id="planet-pack-open">Preview a planet pack</button>
  <details class="identity-options" id="profile-sharing"><summary>Backup and sharing</summary>
   <div class="profile-actions"><button type="button" class="text-action" id="profile-publish">Preview public version</button><button type="button" class="text-action" id="profile-backup">Download private backup</button><button type="button" class="text-action" id="profile-restore">Restore a backup</button></div>
  </details>
@@ -414,25 +415,38 @@
      <span class="crew-phase" id="crew-phase">01 · Idle</span>
     </div>
     <div class="crew-people" aria-label="Workshop roles">
-     <button type="button" data-crew-worker="rivet" aria-pressed="false"><span class="job-dot rivet-dot" aria-hidden="true"></span><strong>Rivet</strong><span class="job-label">Engineering</span></button>
-     <button type="button" data-crew-worker="frame" aria-pressed="false"><span class="job-dot frame-dot" aria-hidden="true"></span><strong>Frame</strong><span class="job-label">Showcase</span></button>
+     <button type="button" data-crew-worker="rivet" aria-pressed="false"><span class="job-dot rivet-dot" aria-hidden="true"></span><strong>Rivet</strong><span class="job-label">Engineering</span><span class="crew-job-state" id="crew-rivet-status">Waiting</span></button>
+     <button type="button" data-crew-worker="frame" aria-pressed="false"><span class="job-dot frame-dot" aria-hidden="true"></span><strong>Frame</strong><span class="job-label">Showcase</span><span class="crew-job-state" id="crew-frame-status">Waiting</span></button>
     </div>
     <p class="crew-role soft" id="crew-role" aria-live="polite" hidden></p>
     <div class="crew-work-card">
      <span class="folio">HANDOFF PREVIEW</span>
      <h4 id="crew-work-title">From prototype to Demo</h4>
      <p id="crew-work-status" class="soft" role="status">Nothing has arrived. Both workers are waiting.</p>
-     <section id="crew-deliverable" class="crew-deliverable" hidden aria-label="Showcase draft"><p class="folio">FRAME’S SHOWCASE · STORYBOARD SAMPLE</p><ol><li>Choose a point on Particle</li><li>Walk toward and away from the camera</li><li>Open the explorer’s profile</li></ol></section>
+     <section id="crew-deliverable" class="crew-deliverable" hidden aria-label="Showcase draft"><p class="folio">FRAME’S SHOWCASE · STORYBOARD SAMPLE</p><ol><li id="crew-storyboard-opening">Choose a point on Particle</li><li>Walk toward and away from the camera</li><li>Open the explorer’s profile</li></ol></section>
      <details id="crew-provenance" class="crew-provenance" hidden><summary>Source &amp; checks</summary><dl id="crew-item" hidden><div><dt>Source</dt><dd id="crew-source"></dd></div><div><dt>Revision</dt><dd id="crew-revision"></dd></div></dl>
      <a id="crew-evidence" class="read-link" target="_blank" rel="noopener noreferrer" hidden>Open exact GitHub revision ↗</a></details>
+     <p class="soft" id="crew-revision-note" hidden></p>
+     <section id="crew-actual-delivery" class="crew-deliverable" hidden aria-label="Imported creative result"><p class="folio">FRAME · IMPORTED DRAFT</p><h5 id="crew-actual-title" tabindex="-1"></h5><ol id="crew-actual-shots"></ol><p id="crew-actual-post"></p></section>
+     <details id="crew-creative-return" hidden><summary>Send a brief or bring back a draft</summary>
+      <p class="soft">Give the brief to your own AI or editor. Paste the result JSON here. Nothing is sent or saved by Orbfolk.</p>
+      <button type="button" class="secondary" id="crew-brief-download">Download creative brief</button>
+      <label>Result JSON<textarea id="crew-creative-json" rows="4" maxlength="8192" spellcheck="false"></textarea></label>
+      <button type="button" class="secondary" id="crew-creative-import">Review result</button>
+      <p id="crew-creative-status" class="soft" role="status"></p>
+     </details>
+     <label>Orbfolk pull request number<input id="crew-pr-number" type="number" min="1" max="9999999" step="1" value="14" required></label>
      <p class="soft" id="crew-check" role="status" hidden></p>
      <div class="world-actions">
-      <button type="button" id="crew-live" class="primary" disabled>Check GitHub PR #14</button>
+      <button type="button" id="crew-live" class="primary" disabled>Check GitHub PR</button>
       <button type="button" id="crew-receive" class="secondary" disabled>Try a sample</button>
       <button type="button" id="crew-approve" class="primary" hidden>Approve for preview</button>
       <button type="button" id="crew-return" class="secondary" aria-expanded="false" aria-controls="crew-route" hidden>Request revision</button>
       <button type="button" id="crew-exhibit" class="primary" hidden>Preview on stand</button>
       <button type="button" id="crew-recheck" class="secondary" hidden>Recheck source</button>
+      <button type="button" id="crew-resume" class="primary" hidden>Review a revised sample</button>
+      <button type="button" id="crew-release-export" class="secondary" hidden>Download approved draft</button>
+      <button type="button" id="crew-unapprove" class="text-action" hidden>Withdraw approval</button>
       <button type="button" id="crew-reset" class="text-action" hidden>Reset preview</button>
      </div>
      <fieldset id="crew-route" class="crew-route" hidden><legend>What needs to change?</legend>
@@ -504,15 +518,42 @@
    <fieldset id="public-choices"><legend>Optional on your public card</legend>
     <label class="checkline" id="public-bio-choice"><input type="checkbox" id="public-bio"> Bio</label>
     <div id="public-link-choices"></div>
+    <div id="public-building-choices"></div>
     <p id="public-choices-empty" class="soft" hidden>No bio or social links to include. You can add them in Edit profile.</p>
    </fieldset>
-   <p class="soft">Display name, world name, ID and appearance are public. Your original photo, private notes and landmarks stay out of this file.</p>
+   <p class="soft">Display name, world name, ID and appearance are public. Only selected buildings share their name and layout. Photos, notes and archived objects stay private.</p>
   </div>
  </div>
  <p id="submission-error" class="error" role="status"></p>
  <button class="primary" id="public-download" type="submit" disabled>Download public profile file</button>
  </form></dialog>
- <dialog id="public-link-dialog" aria-labelledby="public-link-title">
+ <dialog id="planet-pack-dialog" class="public-preview-dialog" aria-labelledby="planet-pack-title">
+ <div class="dialog-head"><p class="folio">PLANET PACK · LOCAL PREVIEW</p><button type="button" class="text-action" data-close="planet-pack-dialog">Close</button></div>
+ <h2 id="planet-pack-title">Preview a planet pack</h2>
+ <p class="soft">Use the starter, paste your JSON, or open a file. Previewing does not save or upload anything. Only submit details you want anyone to see.</p>
+ <details id="planet-pack-published" class="identity-options">
+   <summary>Revise a published planet</summary>
+   <p class="soft">Load the current public copy of your planet. This does not prove ownership or change the published world.</p>
+   <label>Published world ID<input id="planet-pack-id" placeholder="@your-id" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="33"></label>
+   <button type="button" class="secondary" id="planet-pack-load">Load published copy</button>
+ </details>
+ <label>Open JSON file<input id="planet-pack-file" type="file" accept=".json,application/json"></label>
+ <label>Planet pack JSON<textarea id="planet-pack-json" rows="5" maxlength="4096" spellcheck="false" autocapitalize="none"></textarea></label>
+ <p class="soft" id="planet-pack-source" hidden></p>
+ <div class="profile-actions"><button type="button" id="planet-pack-clear" class="text-action" hidden>Clear editor</button><button type="button" class="secondary" id="planet-pack-example">Load starter</button><button type="button" class="primary" id="planet-pack-check">Preview</button></div>
+ <p id="planet-pack-status" class="soft" role="status"></p>
+ <section id="planet-pack-preview" class="public-card-preview" hidden aria-label="Validated planet preview">
+   <div class="identity-cover" aria-hidden="true"><canvas width="640" height="288"></canvas><div class="identity-avatar"></div></div>
+   <h3 id="planet-pack-name"></h3><p id="planet-pack-bio"></p>
+   <nav class="profile-social" id="planet-pack-links" aria-label="Public links"></nav>
+   <p class="folio">BUILDING PLOTS</p><canvas id="planet-pack-map" width="220" height="220" aria-hidden="true"></canvas><ol id="planet-pack-plots"></ol><p class="soft" id="planet-pack-empty" hidden>No buildings included.</p>
+   <p id="planet-pack-target" class="soft"></p>
+   <div class="profile-actions"><button type="button" class="secondary" id="planet-pack-download">Download review file</button>
+   <a id="planet-pack-github" target="_blank" rel="noopener noreferrer" hidden>Open existing GitHub file ↗</a>
+   <a href="https://github.com/Cinsoul/Orbfolk/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Submit on GitHub ↗</a></div>
+ </section>
+</dialog>
+<dialog id="public-link-dialog" aria-labelledby="public-link-title">
  <div class="dialog-head"><p class="folio">PUBLIC WORLD LINK</p><button data-close="public-link-dialog" type="button" class="text-action">Close</button></div>
  <h2 id="public-link-title">Share this world</h2><p class="soft">Anyone with this link can open this published world. It does not include local drafts or private visits.</p>
  <label>Public link<input id="public-link-value" type="url" readonly></label>
@@ -529,14 +570,16 @@
  <p id="mark-error" class="error" role="alert"></p><button type="submit" class="primary">Download contribution</button></form></dialog>
  <dialog id="building-dialog" aria-labelledby="building-title"><form id="building-form">
  <div class="dialog-head"><p class="folio">LOCAL BUILDING STUDIO</p><button data-close="building-dialog" type="button" class="text-action">Close</button></div>
- <h2 id="building-title">Design a building</h2><p class="soft">Choose a design and an empty plot. The foundation snaps to the surface, and the structure stays upright.</p>
+ <h2 id="building-title">Design a building</h2><p class="soft">Start with a template, make it yours and choose where it sits. Nothing is added until you place it.</p>
+ <fieldset class="building-kits"><legend>1. Choose a starting design</legend><div id="building-kit-options"></div></fieldset>
  <div class="building-studio"><canvas id="building-preview" width="240" height="140" role="img" aria-label="Building design preview"></canvas>
- <div><label>Building name<input id="building-name" maxlength="64" required></label>
- <label>Template<select id="building-style"><option value="studio">Workshop</option><option value="campus">Campus</option><option value="tower">Tower</option></select></label>
+ <div><p class="folio">2. MAKE IT YOURS</p><label>Building name<input id="building-name" maxlength="64" required></label>
+ <label>Building story <span class="studio-optional">Local only</span><textarea id="building-gallery-note" maxlength="220" rows="2" placeholder="What happened here, or what belongs on display?"></textarea></label>
+ <label hidden>Template<select id="building-style"><option value="studio">Workshop</option><option value="campus">Campus</option><option value="tower">Tower</option><option value="gallery">Showcase gallery</option></select></label>
  <label>Floors<select id="building-floors"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option></select></label>
  <label>Material colour<select id="building-colour"><option value="natural">Original</option><option value="sand">Sandstone</option><option value="moss">Moss</option><option value="ice">Glacier</option></select></label>
  <label>Facing<select id="building-heading"><option value="-2">Far left</option><option value="-1">Left</option><option value="0" selected>Front</option><option value="1">Right</option><option value="2">Far right</option></select></label></div></div>
- <fieldset class="plot-picker"><legend>Choose a plot around your planet</legend>
+ <fieldset class="plot-picker"><legend>3. Choose a plot around your planet</legend>
  <div class="plot-layout">
   <canvas id="building-map" width="320" height="320" aria-hidden="true"></canvas>
   <div><p class="soft" id="building-map-help">Tap a dot or drag across the map to preview that plot. Occupied plots don’t move your selection.</p>
@@ -544,8 +587,14 @@
   <p id="building-placement" class="soft" role="status"></p></div>
  </div>
  </fieldset>
+ <details class="identity-options" id="building-blueprint"><summary>Use or share a blueprint</summary>
+  <p class="soft">A blueprint transfers the design only: no building name, story, or site on your planet.</p>
+  <label>Blueprint JSON<textarea id="building-blueprint-data" maxlength="1024" rows="4" spellcheck="false"></textarea></label>
+  <div class="profile-actions"><button type="button" id="building-blueprint-apply" class="secondary">Preview blueprint</button><button type="button" id="building-blueprint-download" class="text-action">Download current design</button></div>
+  <p id="building-blueprint-status" class="soft" role="status"></p>
+ </details>
  <p id="building-error" class="error" role="alert"></p>
- <button type="submit" class="primary">Place building</button>
+ <button type="submit" class="primary" id="building-save">Place building</button>
  </form></dialog>
  <dialog id="object-editor" aria-labelledby="object-title"><form id="object-form">
  <div class="dialog-head"><p class="folio">LOCAL DRAFT</p><button data-close="object-editor" type="button" class="text-action">Close</button></div>

@@ -2,7 +2,7 @@ import {cp, mkdir, readFile, readdir, rm, writeFile} from 'node:fs/promises';
 import {publishAssetRevision} from './site-assets.mjs';
 import {fileURLToPath} from 'node:url';
 import {join, resolve} from 'node:path';
-import {checkCharacter} from '../src/registry.mjs';
+import {parsePlanetPack,PLANET_PACK_MAX_BYTES} from '../src/registry.mjs';
 import {FIRST_WORLD} from '../src/world-directory.js';
 import {worldNameConflict,worldNameKey} from '../src/world-names.js';
 import {makeSurface,planetFrame,surfaceDot} from '../src/particle-surface.js';
@@ -18,8 +18,8 @@ for (const entry of files.sort((a,b)=>a.name.localeCompare(b.name,'en'))) {
   if (!entry.isFile() || !entry.name.endsWith('.json')) throw new Error(entry.name+': only regular JSON files are accepted.');
   try {
     const raw = await readFile(join(input,entry.name));
-    if(raw.length>4096)throw new Error('Limit character files to 4 KiB.');
-    const c=checkCharacter(JSON.parse(raw),entry.name);
+    if(raw.length>PLANET_PACK_MAX_BYTES)throw new Error('Limit character files to 4 KiB.');
+    const c=parsePlanetPack(raw.toString('utf8'),entry.name);
     if(seen.has(c.id))throw new Error('Duplicate character ID.');
     const duplicate=worldNameConflict(c.world.name,[FIRST_WORLD,...characters]);
     if(duplicate)throw new Error('World name already in the public directory: '+duplicate.world.name);
@@ -32,7 +32,7 @@ if(!process.argv.includes('--check')){
   await rm(dist,{recursive:true,force:true});
   await mkdir(join(dist,'assets'),{recursive:true});
   const html=await readFile(join(root,'index.html'),'utf8');
-  for(const file of ['world.css','world-data.js','profile-data.js','main.js','registry.mjs','world-zones.js','world-directory.js','landmark-state.js','landmark-route.js','planet-construction.js','explorer-route.js','creative-workspace.js','bayes-viewer.js','particle-surface.js','planet-style.js','founder-world.js','world-names.js','walker-motion.js','particle-avatar.js','avatar-library.js','resident-notes.js','surface-walk.js','workshop-handoff.js','workshop-source.js','workshop-crew.js','worker-stage.js']) await cp(join(root,'src',file),join(dist,'assets',file));
+  for(const file of ['world.css','world-data.js','profile-data.js','main.js','registry.mjs','world-zones.js','world-directory.js','landmark-state.js','landmark-route.js','planet-construction.js','building-blueprint.js','explorer-route.js','creative-workspace.js','bayes-viewer.js','particle-surface.js','planet-style.js','founder-world.js','world-names.js','walker-motion.js','particle-avatar.js','avatar-library.js','resident-notes.js','surface-walk.js','workshop-handoff.js','workshop-source.js','workshop-crew.js','workshop-delivery.js','worker-stage.js']) await cp(join(root,'src',file),join(dist,'assets',file));
   for(const file of ['bayes-2021.svg','essec.svg','arthera.svg','o-worlds.svg','github-mark.svg']) await cp(join(root,'src','assets',file),join(dist,'assets',file));
   const founderDir=join(root,'src','assets','founder'), builtFounder=join(dist,'assets','founder');
   await cp(founderDir,builtFounder,{recursive:true,filter:path=>!path.endsWith('.pvox')});

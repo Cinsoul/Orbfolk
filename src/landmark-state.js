@@ -69,12 +69,29 @@ export function drawCampusOnTerrain(ctx,foundation,id="bayes",view={}){
  ctx.beginPath();contact.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.lineWidth=Math.max(.8,unit);ctx.strokeStyle='#a89477';ctx.stroke();
  poly(wall([[-43,0],[26,0],[44,-9],[-25,-9]]),'#7e6851');
  if(view.building){
-   const b=view.building,style=BUILDING_STYLES[b.style],wide=b.style==='campus'?36:b.style==='tower'?23:31;
+   const b=view.building,style=BUILDING_STYLES[b.style],wide=(b.style==='campus'||b.style==='gallery')?36:b.style==='tower'?23:31;
    const h=b.floors*8+6, left=-wide,right=wide-11,side=12;
    poly(wall([[left,0],[right,0],[right,-h],[left,-h]]),BUILDING_COLOURS[b.colour]??style.wall,'#232427');
    poly(wall([[right,0],[right+side,-7],[right+side,-h-7],[right,-h]]),'#434348');
    poly(wall([[left,-h],[right,-h],[right+side,-h-7],[left+side,-h-7]]),style.roof);
-   for(let floor=0;floor<b.floors;floor++){
+   if(b.style==='gallery'){
+    poly(wall([[left+3,-1],[right-3,-1],[right-3,-9],[left+3,-9]]),'#242d2b');
+    for(const x of [left+7,left+20,left+33,left+46]){
+      poly(wall([[x,-2],[x+10,-2],[x+10,-8],[x,-8]]),style.glass);
+      poly(wall([[x+3,-4],[x+7,-4],[x+7,-6],[x+3,-6]]),'#a77b58');
+    }
+    poly(wall([[left-2,-9],[right+2,-9],[right+2,-11],[left-2,-11]]),style.roof);
+   }
+   if(b.style==='campus'){
+    poly(wall([[-12,0],[13,0],[13,-8],[-12,-8]]),'#3e4549');
+    poly(wall([[-15,-8],[16,-8],[16,-10],[-15,-10]]),style.roof);
+    for(const x of [-12,-2,8])poly(wall([[x,0],[x+2,0],[x+2,-9],[x,-9]]),'#d9d3c6');
+   }
+   if(b.style==='studio'){
+    poly(wall([[-17,0],[14,0],[14,-8],[-17,-8]]),'#322c28');
+    for(const y of [-6,-4,-2])poly(wall([[-15,y],[12,y],[12,y+1],[-15,y+1]]),style.glass);
+   }
+   for(let floor=['gallery','campus','studio'].includes(b.style)?1:0;floor<b.floors;floor++){
     const y=-4-floor*8;
     for(let i=0;i<4;i++){const x=left+4+i*(right-left-6)/4;
      poly(wall([[x,y],[x+5,y],[x+5,y-4],[x,y-4]]),style.glass);}
