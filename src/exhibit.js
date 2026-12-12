@@ -102,7 +102,7 @@ function icon(type){
 }
 let nextCard=0;
 
-export function paintExhibit(container,exhibit,{image='',caption=''}={}){
+export function paintExhibit(container,exhibit,{image='',caption='',showAction=false}={}){
  container.replaceChildren();
  if(!exhibit)return;
  const {kind,host,action}=exhibitSource(exhibit.url);
@@ -136,7 +136,9 @@ export function paintExhibit(container,exhibit,{image='',caption=''}={}){
  const row=document.createElement('span'),body=document.createElement('span'),title=document.createElement('strong'),meta=document.createElement('span');
  const outward=document.createElement('span'),source=document.createElement('span');
  row.className='exhibit-summary';body.className='exhibit-copy';title.className='exhibit-title';
- outward.className='exhibit-outward';outward.append(icon('external'));
+ outward.className='exhibit-outward';
+ if(showAction){outward.classList.add('exhibit-outward-labeled');outward.textContent=action;}
+ outward.append(icon('external'));
  meta.className='exhibit-meta';meta.id='exhibit-source-'+(++nextCard);source.className='exhibit-host';
  link.setAttribute('aria-describedby',meta.id);
  title.textContent=exhibit.title;

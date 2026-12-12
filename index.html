@@ -370,7 +370,81 @@
  </form></dialog>
  <dialog id="landmark-room" class="campus-dialog" aria-labelledby="campus-title">
  <div class="dialog-head"><p class="folio" id="campus-meta">2022 · London</p><button type="button" id="campus-close" class="text-action">Back to planet</button></div>
- <div class="campus-content">
+  <section id="workshop-visit" class="workshop-visit" aria-labelledby="workshop-heading" hidden>
+   <h2 id="workshop-heading" tabindex="-1">Arthera Workshop</h2>
+   <p class="folio workshop-feature-label">FEATURED WORK</p>
+   <div id="workshop-exhibit" class="exhibit-card"></div>
+   <div class="context-actions workshop-secondary">
+    <button type="button" id="workshop-room-open" class="text-action" aria-expanded="false" aria-controls="campus-content">Explore the building</button>
+    <button type="button" id="workshop-share" class="text-action" aria-haspopup="dialog">Share workshop</button>
+   </div>
+   <details id="workshop-tools" class="workshop-tools">
+    <summary>Work &amp; collaboration</summary>
+    <details id="workshop-crew" class="workshop-crew">
+     <summary>Workshop tasks</summary>
+     <div class="crew-people" aria-label="Workshop roles">
+      <button type="button" data-crew-worker="rivet" aria-pressed="false"><span class="job-dot rivet-dot" aria-hidden="true"></span><strong>Rivet</strong><span class="job-label">Engineering</span><span class="crew-job-state" id="crew-rivet-status">Waiting</span></button>
+      <button type="button" data-crew-worker="frame" aria-pressed="false"><span class="job-dot frame-dot" aria-hidden="true"></span><strong>Frame</strong><span class="job-label">Showcase</span><span class="crew-job-state" id="crew-frame-status">Waiting</span></button>
+     </div>
+     <p class="crew-role soft" id="crew-role" aria-live="polite" hidden></p>
+     <div class="crew-work-card">
+      <span class="folio">CURRENT WORK ORDER</span>
+      <h4 id="crew-work-title">From prototype to Demo</h4>
+      <p id="crew-work-status" class="soft" role="status">No active work order. The crew is out on the planet.</p>
+      <section id="crew-deliverable" class="crew-deliverable" hidden aria-label="Showcase draft"><p class="folio">FRAME’S SHOWCASE · STORYBOARD SAMPLE</p><ol><li id="crew-storyboard-opening">Choose a point on Particle</li><li>Walk toward and away from the camera</li><li>Open the explorer’s profile</li></ol></section>
+      <details id="crew-provenance" class="crew-provenance" hidden><summary>Source &amp; checks</summary><dl id="crew-item" hidden><div><dt>Source</dt><dd id="crew-source"></dd></div><div><dt>Revision</dt><dd id="crew-revision"></dd></div></dl>
+      <a id="crew-evidence" class="read-link" target="_blank" rel="noopener noreferrer" hidden>Open exact GitHub revision ↗</a></details>
+      <p class="soft" id="crew-revision-note" hidden></p>
+      <section id="crew-actual-delivery" class="crew-deliverable" hidden aria-label="Creative result"><p class="folio" id="crew-actual-origin">FRAME · IMPORTED DRAFT</p><h5 id="crew-actual-title" tabindex="-1"></h5><ol id="crew-actual-shots"></ol><p id="crew-actual-post"></p></section>
+      <details id="crew-creative-return" hidden><summary>Send a brief or bring back a draft</summary>
+       <p class="soft">Give the brief to your own AI or editor. Paste the result JSON here. Nothing is sent or saved by Orbfolk.</p>
+       <label>Task<select id="crew-brief-role"></select></label>
+       <label>Tool<select id="crew-brief-tool"></select></label>
+       <button type="button" class="secondary" id="crew-brief-download">Download task brief</button>
+       <label>Result JSON<textarea id="crew-creative-json" rows="4" maxlength="8192" spellcheck="false"></textarea></label>
+       <button type="button" class="secondary" id="crew-creative-import">Review result</button>
+       <p id="crew-creative-status" class="soft" role="status"></p>
+      </details>
+      <details id="crew-visual-review" hidden><summary>Review a recorded demo</summary>
+       <p class="soft">Choose the exact local clip, download a review brief, then share both with your chosen tool. Orbfolk does not upload the video.</p>
+       <label>Local demo clip<input id="crew-review-clip" type="file" accept="video/mp4,video/webm,.mp4,.webm"></label>
+       <button type="button" class="secondary" id="crew-review-brief" disabled>Download visual review brief</button>
+       <label>Visual review JSON<textarea id="crew-review-json" rows="4" maxlength="8192" spellcheck="false"></textarea></label>
+       <button type="button" class="secondary" id="crew-review-import" disabled>Check and preview notes</button>
+       <p class="soft" id="crew-review-status" role="status"></p>
+       <ol id="crew-review-notes" hidden aria-label="Unapproved visual review notes"></ol>
+      </details>
+      <label>Orbfolk pull request number<input id="crew-pr-number" type="number" min="1" max="9999999" step="1" inputmode="numeric" placeholder="e.g. 24" required></label>
+      <p class="soft" id="crew-check" role="status" hidden></p>
+      <div class="world-actions">
+       <button type="button" id="crew-live" class="primary" disabled>Check GitHub PR</button>
+       <button type="button" id="crew-approve" class="primary" hidden>Approve for preview</button>
+       <button type="button" id="crew-return" class="secondary" aria-expanded="false" aria-controls="crew-route" hidden>Request revision</button>
+       <button type="button" id="crew-exhibit" class="primary" hidden>Preview on stand</button>
+       <button type="button" id="crew-recheck" class="secondary" hidden>Recheck source</button>
+       <button type="button" id="crew-release-export" class="secondary" hidden>Download approved draft</button>
+       <button type="button" id="crew-unapprove" class="text-action" hidden>Withdraw approval</button>
+       <button type="button" id="crew-reset" class="text-action" hidden>Reset preview</button>
+      </div>
+      <fieldset id="crew-route" class="crew-route" hidden><legend>What needs to change?</legend>
+       <button type="button" class="secondary" id="crew-to-rivet"><strong>Functionality</strong><small>Return to Rivet</small></button>
+       <button type="button" class="secondary" id="crew-to-frame"><strong>Showcase</strong><small>Return to Frame</small></button>
+      </fieldset>
+      <small class="soft">Read-only source. No AI providers connected. Nothing is published or sent.</small>
+     </div>
+    </details>
+    <nav aria-label="Arthera project links" class="workshop-links">
+     <a href="https://www.youtube.com/@xindiarthera" target="_blank" rel="noopener noreferrer">YouTube channel ↗</a>
+     <a href="https://x.com/xindi_w" target="_blank" rel="noopener noreferrer">X updates ↗</a>
+    </nav>
+    <div class="world-actions">
+     <button type="button" id="workshop-collab" class="text-action" aria-haspopup="dialog">Draft a collaboration</button>
+     <button type="button" id="collaboration-desk-open" class="text-action" aria-haspopup="dialog">Collaboration desk</button>
+     <button type="button" class="text-action" data-open-visitor-notes="landmark" aria-haspopup="dialog">Leave a note</button>
+    </div>
+   </details>
+  </section>
+ <div class="campus-content" id="campus-content">
   <div class="campus-scene"><div class="campus-switch" aria-label="Building view"><button type="button" class="secondary" id="campus-inside" data-campus-view="study" aria-pressed="true">Study space</button><button type="button" class="secondary" data-campus-view="exterior" aria-pressed="false">Exterior</button></div>
   <canvas id="campus-canvas" tabindex="0" aria-label="Drysdale Building study space illustration" aria-describedby="campus-hint"></canvas><p id="campus-hint" class="soft">Drag or use the arrow keys to look around.</p></div>
   <article class="campus-copy"><img id="campus-mark" class="campus-logo" src="./assets/bayes-2021.svg" alt="Bayes Business School historical mark">
@@ -387,82 +461,6 @@
     <li><span class="folio">NEXT EXPERIMENT · NOT LIVE</span><strong>Work across worlds</strong><p>Let visitors propose a shared task, and see what a read-only AI guide could do with public information.</p></li>
    </ol>
    <button type="button" id="lab-share" class="secondary" aria-haspopup="dialog">Share Orbfolk</button>
-  </section>
-  <section id="workshop-visit" class="workshop-visit" aria-labelledby="workshop-heading" hidden>
-   <p class="folio">PROJECT WORKBENCH</p><h3 id="workshop-heading">See what’s being built</h3>
-   <details id="workshop-guide" class="workshop-guide">
-    <summary>
-     <span class="guide-station" aria-hidden="true">
-      <svg class="guide-orb" width="28" height="28" viewBox="0 0 32 32" focusable="false">
-       <use href="#workshop-guide-voxel"></use>
-      </svg>
-     </span>
-     <span class="guide-label"><strong>Workshop guide</strong><small>See what’s on display</small></span>
-    </summary>
-    <div id="workshop-exhibit" class="exhibit-card"></div>
-   </details>
-   <details id="workshop-crew" class="workshop-crew">
-    <summary>Workshop tasks</summary>
-    <div class="crew-people" aria-label="Workshop roles">
-     <button type="button" data-crew-worker="rivet" aria-pressed="false"><span class="job-dot rivet-dot" aria-hidden="true"></span><strong>Rivet</strong><span class="job-label">Engineering</span><span class="crew-job-state" id="crew-rivet-status">Waiting</span></button>
-     <button type="button" data-crew-worker="frame" aria-pressed="false"><span class="job-dot frame-dot" aria-hidden="true"></span><strong>Frame</strong><span class="job-label">Showcase</span><span class="crew-job-state" id="crew-frame-status">Waiting</span></button>
-    </div>
-    <p class="crew-role soft" id="crew-role" aria-live="polite" hidden></p>
-    <div class="crew-work-card">
-     <span class="folio">CURRENT WORK ORDER</span>
-     <h4 id="crew-work-title">From prototype to Demo</h4>
-     <p id="crew-work-status" class="soft" role="status">No active work order. The crew is out on the planet.</p>
-     <section id="crew-deliverable" class="crew-deliverable" hidden aria-label="Showcase draft"><p class="folio">FRAME’S SHOWCASE · STORYBOARD SAMPLE</p><ol><li id="crew-storyboard-opening">Choose a point on Particle</li><li>Walk toward and away from the camera</li><li>Open the explorer’s profile</li></ol></section>
-     <details id="crew-provenance" class="crew-provenance" hidden><summary>Source &amp; checks</summary><dl id="crew-item" hidden><div><dt>Source</dt><dd id="crew-source"></dd></div><div><dt>Revision</dt><dd id="crew-revision"></dd></div></dl>
-     <a id="crew-evidence" class="read-link" target="_blank" rel="noopener noreferrer" hidden>Open exact GitHub revision ↗</a></details>
-     <p class="soft" id="crew-revision-note" hidden></p>
-     <section id="crew-actual-delivery" class="crew-deliverable" hidden aria-label="Creative result"><p class="folio" id="crew-actual-origin">FRAME · IMPORTED DRAFT</p><h5 id="crew-actual-title" tabindex="-1"></h5><ol id="crew-actual-shots"></ol><p id="crew-actual-post"></p></section>
-     <details id="crew-creative-return" hidden><summary>Send a brief or bring back a draft</summary>
-      <p class="soft">Give the brief to your own AI or editor. Paste the result JSON here. Nothing is sent or saved by Orbfolk.</p>
-      <label>Task<select id="crew-brief-role"></select></label>
-      <label>Tool<select id="crew-brief-tool"></select></label>
-      <button type="button" class="secondary" id="crew-brief-download">Download task brief</button>
-      <label>Result JSON<textarea id="crew-creative-json" rows="4" maxlength="8192" spellcheck="false"></textarea></label>
-      <button type="button" class="secondary" id="crew-creative-import">Review result</button>
-      <p id="crew-creative-status" class="soft" role="status"></p>
-     </details>
-     <details id="crew-visual-review" hidden><summary>Review a recorded demo</summary>
-      <p class="soft">Choose the exact local clip, download a review brief, then share both with your chosen tool. Orbfolk does not upload the video.</p>
-      <label>Local demo clip<input id="crew-review-clip" type="file" accept="video/mp4,video/webm,.mp4,.webm"></label>
-      <button type="button" class="secondary" id="crew-review-brief" disabled>Download visual review brief</button>
-      <label>Visual review JSON<textarea id="crew-review-json" rows="4" maxlength="8192" spellcheck="false"></textarea></label>
-      <button type="button" class="secondary" id="crew-review-import" disabled>Check and preview notes</button>
-      <p class="soft" id="crew-review-status" role="status"></p>
-      <ol id="crew-review-notes" hidden aria-label="Unapproved visual review notes"></ol>
-     </details>
-     <label>Orbfolk pull request number<input id="crew-pr-number" type="number" min="1" max="9999999" step="1" inputmode="numeric" placeholder="e.g. 24" required></label>
-     <p class="soft" id="crew-check" role="status" hidden></p>
-     <div class="world-actions">
-      <button type="button" id="crew-live" class="primary" disabled>Check GitHub PR</button>
-      <button type="button" id="crew-approve" class="primary" hidden>Approve for preview</button>
-      <button type="button" id="crew-return" class="secondary" aria-expanded="false" aria-controls="crew-route" hidden>Request revision</button>
-      <button type="button" id="crew-exhibit" class="primary" hidden>Preview on stand</button>
-      <button type="button" id="crew-recheck" class="secondary" hidden>Recheck source</button>
-      <button type="button" id="crew-release-export" class="secondary" hidden>Download approved draft</button>
-      <button type="button" id="crew-unapprove" class="text-action" hidden>Withdraw approval</button>
-      <button type="button" id="crew-reset" class="text-action" hidden>Reset preview</button>
-     </div>
-     <fieldset id="crew-route" class="crew-route" hidden><legend>What needs to change?</legend>
-      <button type="button" class="secondary" id="crew-to-rivet"><strong>Functionality</strong><small>Return to Rivet</small></button>
-      <button type="button" class="secondary" id="crew-to-frame"><strong>Showcase</strong><small>Return to Frame</small></button>
-     </fieldset>
-     <small class="soft">Read-only source. No AI providers connected. Nothing is published or sent.</small>
-    </div>
-   </details>
-   <nav aria-label="Arthera project links" class="workshop-links">
-    <a href="https://www.youtube.com/@xindiarthera" target="_blank" rel="noopener noreferrer">YouTube channel ↗</a>
-    <a href="https://x.com/xindi_w" target="_blank" rel="noopener noreferrer">X updates ↗</a>
-   </nav>
-   <div class="world-actions">
-    <button type="button" id="workshop-share" class="secondary" aria-haspopup="dialog">Share this workshop</button>
-    <button type="button" id="workshop-collab" class="primary" aria-haspopup="dialog">Draft a collaboration</button>
-    <button type="button" id="collaboration-desk-open" class="text-action" aria-haspopup="dialog">Collaboration desk</button>
-   </div>
   </section>
   </article>
  </div>
@@ -488,7 +486,7 @@
  <h2 id="profile-name" tabindex="-1"></h2><p id="profile-handle" class="identity-meta"></p><p id="profile-bio" class="identity-bio"></p>
  <p id="profile-credit" class="creator-credit" hidden><img src="./assets/o-worlds.svg" alt="" width="20" height="20">Creator of Orbfolk</p>
  <nav id="profile-social" class="profile-social" aria-label="Explorer social profiles"></nav>
- <button id="profile-landmark" type="button" class="profile-feature" hidden><span class="feature-orbit" aria-hidden="true"><img src="./assets/o-worlds.svg" alt="" width="22" height="22"></span><span><small>FEATURED IN PARTICLE</small><strong>Arthera Workshop</strong><span>Meet Rivet &amp; Frame</span></span><svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M4 12l8-8m-6 0h6v6"/></svg></button>
+ <button id="profile-landmark" type="button" class="profile-feature" hidden><span class="feature-orbit" aria-hidden="true"><img src="./assets/o-worlds.svg" alt="" width="22" height="22"></span><span><small>FEATURED IN PARTICLE</small><strong>Arthera Workshop</strong><span>See the featured work</span></span><svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M4 12l8-8m-6 0h6v6"/></svg></button>
  <section id="profile-journey" class="profile-journey" hidden aria-labelledby="profile-journey-title"><h3 id="profile-journey-title">Journey</h3><ol>
   <li><time>2022</time><span><strong>Bayes Business School</strong><small>Business with Finance</small></span></li>
   <li><time>2024</time><span><strong>ESSEC Business School</strong><small>Global BBA exchange</small></span></li>

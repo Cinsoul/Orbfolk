@@ -537,23 +537,7 @@ body[data-entry="active"][data-world-view="own"] .orbital{width:min(1040px,100%,
 #profile-import-status:not(:empty){margin-top:10px}
 
 /* One quiet, optional arrival. The window mark belongs to the public artifact, not worker activity. */
-.workshop-guide{margin:.75rem 0 1rem;padding:0;border-radius:8px;border:1px solid #3b3a36;background:#171716}
-.workshop-guide>summary{list-style:none;display:grid;grid-template-columns:44px minmax(0,1fr) 16px;gap:.55rem;align-items:center;min-height:56px;padding:.4rem .65rem;cursor:pointer}
-.workshop-guide>summary::-webkit-details-marker{display:none}
-.workshop-guide>summary::after{content:'›';color:#c3bba9;font-size:1.4rem;line-height:1;text-align:center}
-.workshop-guide[open]>summary::after{transform:rotate(90deg)}
-.guide-station{height:44px;display:grid;place-items:center;position:relative}
-.guide-station::before{content:'';position:absolute;inset:auto 11px 5px;height:2px;background:#9bae9a;opacity:.35}
-.guide-orb{display:block;transform:translateY(-3px)}
 @keyframes guide-arrive{from{transform:translate(-9px,7px) scale(.83);opacity:.45}64%{transform:translate(1px,-6px)}to{transform:translateY(-3px);opacity:1}}
-.guide-label>*{display:block}
-.guide-label small{font-size:.75rem;color:#c3bba9;margin-top:.16rem}
-.guide-feature{padding:.65rem .85rem .95rem;border-top:1px solid #3a3934}
-.guide-feature .guide-caption{display:flex;align-items:center;gap:.5rem;margin-bottom:.45rem}
-.guide-caption span{width:7px;height:7px;background:#d9ab6d;border-radius:1px}
-.guide-feature strong{font-size:1.02rem}
-.guide-feature p{margin:.3rem 0 .45rem}
-.guide-feature a{display:inline-flex;align-items:center;min-height:44px}
 
 
 .surface-guide{position:absolute;z-index:4;width:44px;height:44px;transform:translate(-50%,-50%);display:grid;place-items:center;background:transparent;border:0;border-radius:50%;padding:0;cursor:pointer;touch-action:manipulation}
@@ -684,3 +668,27 @@ body[data-world-view="own"] .planet,body[data-world-view="own"] .planet canvas{t
 .profile-world-guide summary:focus-visible{outline:2px solid #f7f6f2;outline-offset:2px}
 .profile-guide-group{padding-bottom:6px}
 .profile-guide-group h3{margin:4px 0 0;font-size:12px;font-weight:600;color:#b9b9b9}
+
+.campus-content[hidden]{display:none}
+.is-workshop #campus-close{white-space:nowrap}
+.campus-dialog.is-workshop{width:min(660px,calc(100% - 28px));background:#111;border-color:#3d3d3d}
+#workshop-visit{margin:4px 0 0;padding:0;border:0}
+#workshop-heading{font-size:clamp(26px,5vw,38px);margin:4px 0 16px}
+#workshop-heading:focus{outline:none}
+.workshop-feature-label{margin:0 0 8px}
+#workshop-exhibit{margin:0 0 6px}
+#workshop-exhibit .exhibit-summary{padding:14px 16px}
+#workshop-exhibit .exhibit-title{font-size:clamp(1.05rem,3vw,1.3rem)}
+#workshop-exhibit .exhibit-description{white-space:normal;overflow:visible}
+#workshop-exhibit .exhibit-screenshot img{max-height:285px}
+.exhibit-outward.exhibit-outward-labeled{display:inline-flex;align-items:center;gap:5px;width:auto;height:auto;color:#f3f2ee;font-size:.74rem;white-space:nowrap}
+.workshop-secondary{margin-bottom:4px}
+.workshop-tools{border-top:1px solid #353535}
+.workshop-tools>summary{cursor:pointer;min-height:44px;align-content:center}
+.workshop-tools>summary:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.is-workshop .campus-content{border-top:1px solid #353535;margin-top:8px}
+@media(max-width:600px){
+ .campus-dialog.is-workshop{position:fixed;inset:auto 0 0;width:100%;max-width:none;max-height:85dvh;margin:0;border-radius:18px 18px 0 0;padding:12px 16px calc(10px + env(safe-area-inset-bottom));}
+ #workshop-exhibit .exhibit-screenshot img{max-height:clamp(118px,26dvh,212px)}
+ #workshop-exhibit .exhibit-summary{padding:10px 12px;gap:8px}
+}
