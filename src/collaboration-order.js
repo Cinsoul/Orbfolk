@@ -1,3 +1,4 @@
+import {selectedReleaseLink} from './collaboration-release.js';
 // Offline coordination, not identity verification, messaging or a contract.
 export const MAX_ORDER_BYTES=16*1024;
 export const STAGES=Object.freeze(['brief','proposal','offer','acceptance','delivery','receipt']);
@@ -35,9 +36,17 @@ function publicLink(v,required=false){
 function content(kind,data){
  const exact=(fields)=>{if(!keys(data,fields))throw Error('This stage contains unexpected or missing fields.');};
  if(kind==='brief'){
-  exact(['company','title','audience','deliverables','due','budget','source']);
-  return {company:point(data.company,56),title:point(data.title,80),audience:point(data.audience,100),
+  const optional=Object.hasOwn(data??{},'release');
+  exact(['company','title','audience','deliverables','due','budget','source',...(optional?['release']:[])]);
+  const core={company:point(data.company,56),title:point(data.title,80),audience:point(data.audience,100),
    deliverables:point(data.deliverables,240),due:date(data.due),budget:point(data.budget,70),source:publicLink(data.source)};
+  if(!optional)return core;
+  const release=data.release,selected=selectedReleaseLink(core.source);
+  if(!keys(release,['tag','publishedDay','prerelease','excerpt'])||release.tag!==selected.tag||typeof release.prerelease!=='boolean')
+   throw Error('Release evidence must match the linked tag.');
+  return {...core,source:selected.url,release:{tag:selected.tag,publishedDay:date(release.publishedDay),
+   prerelease:release.prerelease,excerpt:release.excerpt===''?'':point(release.excerpt,220)}};
+
  }
  if(kind==='proposal'){
   exact(['team','approach','portfolio']);

@@ -1,3 +1,4 @@
+import {readPublicRelease} from './collaboration-release.js';
 import {advanceOrder,readOrder,extendsOrder,MAX_ORDER_BYTES,STAGES,STAGE_LABELS} from './collaboration-order.js';
 
 const model={
@@ -26,6 +27,41 @@ export function mountCollaborationDesk(dialog,{open,close}){
  const by=id=>dialog.querySelector('#collab-'+id);
  const form=by('form'),fields=by('fields'),status=by('status'),importer=by('import'),download=by('download');
  let order=null,busy=false;
+ const releasePanel=by('release-panel'),releaseURL=by('release-url'),lookUp=by('release-lookup'),apply=by('release-apply');
+ const preview=by('release-preview'),lookupStatus=by('release-status');
+ let sourcePreview=null,applied=null,lookup=null;
+ function clearLookup(){
+  lookup?.abort();lookup=null;sourcePreview=null;preview.hidden=true;lookUp.disabled=false;lookupStatus.textContent='';
+ }
+ releaseURL.oninput=()=>clearLookup();
+ lookUp.onclick=async()=>{
+  clearLookup();
+  const controller=new AbortController();lookup=controller;lookUp.disabled=true;lookupStatus.textContent='Reading the selected public release…';
+  let timedOut=false;
+  const timer=setTimeout(()=>{timedOut=true;controller.abort();},8500);
+  try{
+   const info=await readPublicRelease(releaseURL.value,{signal:controller.signal});
+   if(lookup!==controller||order)return;
+   sourcePreview=info;
+   by('release-title').textContent=info.title;
+   by('release-date').textContent=info.release.tag+' · '+info.release.publishedDay+(info.release.prerelease?' · Pre-release':'');
+   by('release-notes').textContent=info.release.excerpt||'No release notes were supplied.';
+   const go=by('release-source');go.href=info.url;go.textContent='Open original GitHub release ↗';
+   preview.hidden=false;lookupStatus.textContent='Preview only. No draft fields have changed.';
+  }catch(e){
+   if(lookup===controller)lookupStatus.textContent=timedOut?'GitHub did not respond. You can enter the link manually.':e.message;
+  }finally{clearTimeout(timer);if(lookup===controller){lookup=null;lookUp.disabled=false;}}
+ };
+ apply.onclick=()=>{
+  if(!sourcePreview||order||busy)return;
+  const title=fields.querySelector('[name="title"]'),source=fields.querySelector('[name="source"]');
+  if(!title||!source)return;
+  // Never replace a title the company already wrote.
+  if(!title.value.trim())title.value=sourcePreview.title;
+  source.value=sourcePreview.url;applied=sourcePreview;
+  lookupStatus.textContent='Release added to the draft. Enter the audience, deliverables, date and budget yourself.';
+ };
+
  const message=s=>status.textContent=s;
  const node=(tag,text)=>{const e=document.createElement(tag);if(text)e.textContent=text;return e;};
  function field([key,text,type='text',required=true]){
@@ -57,6 +93,11 @@ export function mountCollaborationDesk(dialog,{open,close}){
    detail.open=stage===last;detail.append(sum,data);
    for(const [key,value] of Object.entries(stage.data)){
     if(value===''||typeof value==='boolean')continue;
+    if(key==='release'){
+     data.append(node('dt','GitHub release'),node('dd',value.tag+' · '+value.publishedDay+(value.prerelease?' · Pre-release':'')));
+     if(value.excerpt)data.append(node('dt','Release excerpt'),node('dd',value.excerpt));
+     continue;
+    }
     const dd=node('dd');
     if(['source','portfolio','result'].includes(key)){
      const a=node('a','Open '+captions[key].toLowerCase()+' ↗');a.href=value;a.title=value;a.target='_blank';a.rel='noopener noreferrer';dd.append(a);
@@ -65,6 +106,8 @@ export function mountCollaborationDesk(dialog,{open,close}){
    }
    history.append(detail);
   }
+  releasePanel.hidden=next!=='brief';
+  if(next!=='brief'){clearLookup();releasePanel.open=false;applied=null;}
   fields.replaceChildren();form.hidden=!next;
   if(next){for(const definition of model[next].fields)field(definition);by('submit').textContent=model[next].action;}
   by('clear').hidden=!order;download.hidden=!order;
@@ -73,6 +116,7 @@ export function mountCollaborationDesk(dialog,{open,close}){
  form.onsubmit=async e=>{
   e.preventDefault();if(busy)return;
   const patch={};for(const el of fields.elements)if(el.name)patch[el.name]=el.type==='checkbox'?el.checked:el.value;
+  if(!order&&applied&&patch.source===applied.url)patch.release=applied.release;
   busy=true;by('submit').disabled=importer.disabled=download.disabled=true;
   try{
    const next=await advanceOrder(order,patch);
@@ -96,7 +140,8 @@ export function mountCollaborationDesk(dialog,{open,close}){
   dialog.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);
   message('Downloaded locally. Nothing was sent, paid or published.');
  };
- by('clear').onclick=()=>{if(busy)return;order=null;paint();message('Preview cleared. Downloaded files are unchanged.');by('state').focus();};
+ by('clear').onclick=()=>{if(busy)return;order=null;applied=null;releaseURL.value='';clearLookup();paint();message('Preview cleared. Downloaded files are unchanged.');by('state').focus();};
+ dialog.addEventListener('close',()=>{applied=null;clearLookup();});
  by('close').onclick=()=>close(dialog);
  return {show(){paint();message('');open(dialog);by('state').focus();}};
 }
