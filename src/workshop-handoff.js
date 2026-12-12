@@ -12,8 +12,20 @@ export const HANDOFF_LABELS = Object.freeze({
   stale:['Source needs a new review','The previous review is cleared. Check the source again.'],
 });
 
+// Status describes the local handoff, never an AI worker running in the background.
+export function workerStatus({phase,item,returnedTo},checking=false) {
+  if(checking)return ['Checking source','Waiting for source'];
+  if(phase==='stale')return ['Source needs recheck','Paused'];
+  if(phase==='returned')return returnedTo==='rivet'?['Revision requested','Waiting for Rivet']:returnedTo==='frame'?['Evidence unchanged','Revision requested']:['Paused','Paused'];
+  if(phase==='review')return [item?.sha?'Checks passed':'Sample ready','Needs your review'];
+  if(phase==='accepted')return ['Handoff complete','Ready for stand'];
+  if(phase==='exhibit')return ['Handoff complete','On the stand'];
+  if(['eyes','turn','confirm'].includes(phase)||item)return ['Handing off','Inspecting handoff'];
+  return ['Waiting','Waiting'];
+}
+
 export function workshopHandoff() {
-  let phase='idle', item=null, played=false, returnedTo=null;
+  let phase='idle', item=null, played=false, returnedTo=null, revision=1, engineering=1;
   return {
     get phase(){return phase;},
     get item(){return item;},
@@ -27,6 +39,14 @@ export function workshopHandoff() {
     beginReal(receipt){
       if (played || phase!=='idle' || !/^[0-9a-f]{40}$/.test(receipt?.sha??'') || !Number.isInteger(receipt.count) || receipt.count<1) return false;
       item=receipt;played=true;return true;
+    },
+    resumeSample(){
+      if(phase!=='returned'||item?.id!==DEMO_VERSION||!returnedTo)return false;
+      const revisedBy=returnedTo;
+      if(revisedBy==='rivet')engineering++;
+      item=Object.freeze({...item, revision:'Demo v'+(++revision),
+        revisedBy, engineeringRevision:engineering});
+      phase='idle';returnedTo=null;return true;
     },
     invalidate(){phase='stale';},
     exhibit(){
@@ -48,7 +68,7 @@ export function workshopHandoff() {
       returnedTo=worker;phase='returned';return true;
     },
     reset(){
-      phase='idle';item=null;played=false;returnedTo=null;
+      phase='idle';item=null;played=false;returnedTo=null;revision=engineering=1;
     },
   };
 }
