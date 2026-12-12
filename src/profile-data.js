@@ -1,4 +1,5 @@
 import WorldData from './world-data.js';
+import {FIRST_WORLD,directoryWorldId} from './world-directory.js';
 
 export const BACKUP_LIMIT=256*1024;
 
@@ -28,4 +29,15 @@ export function restoreProfileBackup(file){
    throw Error('Choose a private Orbfolk backup, not a visit or public profile file.');
  }
  return WorldData.world(file.world);
+}
+
+// Browsing a world is not a claim of ownership. Only an exact ID explicitly
+// entered in the recovery form can supply these editable, public text fields.
+export function findPublicProfileDraft(value,reviewed,founderProfile){
+ const id=String(value).trim().toLowerCase().replace(/^@/,'');
+ if(id.length<3||id.length>32||!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id))return null;
+ const entry=[FIRST_WORLD,...reviewed].find(item=>directoryWorldId(item)===id);
+ if(!entry)return null;
+ const {name,bio,links}=entry===FIRST_WORLD?founderProfile:entry;
+ return {id,worldName:entry.world.name,profile:localProfile({name,bio:bio??'',links})};
 }
