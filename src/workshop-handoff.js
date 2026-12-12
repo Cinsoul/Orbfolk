@@ -13,10 +13,11 @@ export const HANDOFF_LABELS = Object.freeze({
 });
 
 export function workshopHandoff() {
-  let phase='idle', item=null, played=false;
+  let phase='idle', item=null, played=false, returnedTo=null;
   return {
     get phase(){return phase;},
     get item(){return item;},
+    get returnedTo(){return returnedTo;},
     // IDs will come from validated work receipts when a real data source is added.
     beginSample(){
       if (played || phase!=='idle') return false;
@@ -42,8 +43,12 @@ export function workshopHandoff() {
       if(phase!=='review' || typeof accept!=='boolean')return false;
       phase=accept?'accepted':'returned';return true;
     },
+    returnTo(worker){
+      if(phase!=='review'||!['rivet','frame'].includes(worker))return false;
+      returnedTo=worker;phase='returned';return true;
+    },
     reset(){
-      phase='idle';item=null;played=false;
+      phase='idle';item=null;played=false;returnedTo=null;
     },
   };
 }

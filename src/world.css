@@ -465,3 +465,48 @@ body[data-entry="active"][data-world-view="own"] .orbital{width:min(955px,100%,m
 .crew-work-card dd{margin:.25rem 0;font-size:.82rem}
 .crew-work-card .world-actions{padding-bottom:.6rem}
 .crew-work-card a[hidden],.crew-work-card p[hidden]{display:none}
+
+/* Profile first, world second; no floating dashboard controls. */
+.profile-sheet{width:min(492px,calc(100% - 30px));background:#101010;padding:17px 23px 20px;border-color:#303030}
+.profile-sheet .dialog-head{align-items:center;margin-bottom:9px}
+.profile-sheet .dialog-head button{min-height:40px}
+.profile-sheet .identity-cover{height:clamp(120px,32vw,158px);margin:0 0 34px;background:radial-gradient(ellipse at 64% 105%,#262626,#080808 67%)}
+.profile-sheet .identity-avatar{left:8px;bottom:-24px}
+.profile-sheet h2{font-size:clamp(29px,7vw,39px)}
+.profile-sheet .identity-bio{font-size:15px;max-width:42ch}
+.profile-sheet .profile-social{column-gap:1px;margin:-4px 0 11px}
+.profile-sheet .profile-social a{padding:0;min-width:44px}
+.profile-sheet .profile-primary{padding-top:10px}
+.profile-sheet .profile-primary button{min-height:44px}
+.profile-sheet .profile-feature{display:grid;grid-template-columns:32px minmax(0,1fr) 18px;gap:12px;align-items:center;text-align:left;width:100%;padding:12px 0;margin-top:15px;background:none;border:0;border-block:1px solid #363636;color:inherit;cursor:pointer}
+.profile-sheet .profile-feature[hidden]{display:none}
+.profile-feature:hover strong,.profile-feature:focus-visible strong{text-decoration:underline;text-underline-offset:3px}
+.profile-feature small,.profile-feature strong,.profile-feature span span{display:block}
+.profile-feature small,.profile-feature span span{color:#c0c0c0;font-size:11px}
+.profile-feature strong{font-size:16px;margin:3px 0}
+.feature-orbit{font-size:29px;color:#f1f1f1;text-align:center}
+.profile-journey h3{margin:17px 0 3px;font-size:15px}
+.profile-journey ol{list-style:none;padding:0;margin:0}
+.profile-journey li{display:grid;grid-template-columns:81px minmax(0,1fr);min-height:41px;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid #292929;font-size:13px}
+.profile-journey :is(time,small){color:#b9b9b9;font-size:12px}
+.profile-journey small{display:block;margin-top:2px}
+.profile-public .profile-primary{background:#101010;position:sticky;bottom:-20px;padding:8px 0 4px;margin-top:8px}
+@media(max-width:600px){
+ .profile-sheet{width:100%;max-width:100%;margin:0;max-height:100dvh;min-height:100dvh;border:0;border-radius:0;padding:calc(12px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));}
+ .profile-public .profile-primary{bottom:0;margin-inline:-20px;padding-inline:20px;padding-bottom:calc(8px + env(safe-area-inset-bottom));}
+}
+.crew-people button{display:grid;grid-template-columns:8px 1fr;column-gap:8px;align-items:center;padding:8px 3px}
+.crew-people button .job-label{grid-column:2;margin-left:0}
+.crew-people .job-dot{width:6px;height:6px;border-radius:50%;margin:0}
+.rivet-dot{background:#c58264}.frame-dot{background:#91aacc}
+.crew-deliverable{padding:11px 12px;margin:11px 0;background:#171717;border-left:1px solid #666}
+.crew-deliverable ol{margin:7px 0 0;padding-left:19px;font-size:13px;line-height:1.6}
+.crew-provenance{border-top:1px solid #393939}
+.crew-provenance summary{font-size:13px}
+.crew-route{border:1px solid #484848;border-radius:8px;padding:8px;margin:0 0 9px}
+.crew-route legend{padding:0 6px;font-size:13px}
+.crew-route button{margin:3px 2px;padding:6px 10px;text-align:left}
+.crew-route small{display:block;margin-top:2px}
+.profile-sheet h2[tabindex="-1"]:focus{outline:none}
+
+.feature-orbit{display:grid;place-items:center}

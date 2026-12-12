@@ -7,7 +7,7 @@ import {FIRST_WORLD,WORLD_FLOWS,directoryPage,findPublicWorlds,publicWorldAt,pub
 import {PROPOSAL_LIMIT,makeWorkspace,planMoves,undoMoves} from './creative-workspace.js';
 import {routeSpec,routeLane,routeX,arrivalFrame} from './explorer-route.js';
 import WorldData from './world-data.js';
-import {BACKUP_LIMIT,updateProfile,profileBackup,restoreProfileBackup} from './profile-data.js';
+import {BACKUP_LIMIT,localProfile,updateProfile,profileBackup,restoreProfileBackup} from './profile-data.js';
 import {STARTER_BUILDINGS,PLOTS,buildingSpec,occupant,customSite,projectedSite,PLOT_MAP_POINTS,snapPlot} from './planet-construction.js';
 import community from './community.mjs';
 import {checkCharacter} from './registry.mjs';
@@ -386,6 +386,14 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  const seedSocial=socialAssets.map(a=>({type:a.getAttribute('aria-label'),url:a.href}));
  const socialIcons=new Map(socialAssets.map(a=>[a.getAttribute('aria-label'),a.querySelector('img')]));
  try{const raw=localStorage.getItem(key);if(raw)owned=D.world(JSON.parse(raw));}catch{disk=false;}
+ const profileDraftKey=key+':profile';
+ let profileDraft=null,profileOnDisk=true;
+ if(!owned)try{const draft=localStorage.getItem(profileDraftKey);if(draft)profileDraft=localProfile(JSON.parse(draft));}catch{profileOnDisk=false;}
+ function saveProfileDraft(data){
+   profileDraft=localProfile(data);
+   try{localStorage.setItem(profileDraftKey,JSON.stringify(profileDraft));profileOnDisk=true;}catch{profileOnDisk=false;}
+ }
+
  const studio=by('studio'),fileDialog=by('file-dialog'),profile=by('profile'),markDialog=by('mark-dialog'),reviewDialog=by('review-dialog'),studioForm=by('studio-form');
  const notice=s=>by('world-status').textContent=s;
  function persist(w){owned=D.world(w);try{localStorage.setItem(key,JSON.stringify(owned));disk=true;}catch{disk=false;}}
@@ -799,7 +807,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
   for(const panel of studio.querySelectorAll('details'))panel.open=false;
   by('world-input').value=owned?.name??'';by('rule-input').value=owned?.rule??'orbit';
   by('studio-initial-name').hidden=Boolean(owned);
-  by('avatar-name').value=owned?.avatar.name??'';by('outfit-input').value=owned?.avatar.outfit??'sand';
+  by('avatar-name').value=owned?.avatar.name??profileDraft?.name??'';by('outfit-input').value=owned?.avatar.outfit??'sand';
   const look=appearance(owned?.avatar.appearance);for(const k of Object.keys(look))by(k+'-input').value=look[k];previewLook();
   initialStyle=owned?(owned.style??null):planetStyle(planetPresets.quiet);previewPhase=0;
   by('style-json').value='';by('style-brief-value').value='';by('style-brief-label').hidden=true;
@@ -817,7 +825,8 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
   const nameMatch=updateWorldNameCheck();
   const history=owned&&!sameStyle(draftStyle,initialStyle)?{previousStyle:initialStyle}:owned&&Object.hasOwn(owned,'previousStyle')?{previousStyle:owned.previousStyle}:{};
   persist({...history,style:draftStyle,id:owned?.id??D.id(),name:by('world-input').value,theme:owned?.theme??'snow',rule:by('rule-input').value,marks:owned?.marks??[],route:owned?.route,
-    avatar:{...owned?.avatar,name:owned?.avatar.name??by('avatar-name').value,outfit:by('outfit-input').value,appearance:readLook()}});
+    avatar:{...(owned?.avatar??profileDraft),name:owned?.avatar.name??by('avatar-name').value,outfit:by('outfit-input').value,appearance:readLook()}});
+  if(profileDraft&&disk){profileDraft=null;try{localStorage.removeItem(profileDraftKey);}catch{}}
   close(studio);render('own',owned);notice(disk?(nameMatch?'Draft saved locally. Choose a different name before publishing.':'Draft saved on this device.'):'Storage unavailable here. Export a copy before closing.');
  }catch(err){by('studio-error').textContent=err.message;}};
  function syncExplorerAccess(){
@@ -867,13 +876,14 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
   const a=active?.avatar??{name:'Xindi Wang',bio:'Founder of Arthera. I want to build a world out of particles.',links:seedSocial};
   paintIdentity(profile,active,a,mode==='seed');
   by('profile-name').textContent=a.name;by('profile-bio').textContent=a.bio;by('profile-bio').hidden=!a.bio;
-  by('profile-handle').textContent=published?'@'+directoryWorldId(published)+' · '+published.world.name:active.name;
+  by('profile-handle').textContent=mode==='seed'?'@xindi · Particle':published?'@'+directoryWorldId(published)+' · '+published.world.name:active.name;
   paintSocial(by('profile-social'),a.links);by('profile-credit').hidden=mode!=='seed';
   const follow=by('profile-follow');follow.hidden=!published;
   const update=()=>{if(published){const saved=following.has(directoryWorldId(published));follow.textContent=saved?'Unfollow':'Follow';follow.setAttribute('aria-pressed',String(saved));}};
   update();by('profile-visitor-status').textContent='';
   follow.onclick=()=>{if(published)by('profile-visitor-status').textContent=toggleFollowing(directoryWorldId(published));update();};
   by('profile-landmark').hidden=mode!=='seed';
+  by('profile-journey').hidden=mode!=='seed';
   by('profile-visit').onclick=()=>{close(profile);by('world-name').focus({preventScroll:true});};
   open(profile);by('profile-name').focus({preventScroll:true});
  }
@@ -885,32 +895,35 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
   showProfile();
  };
  function drawMine(message=''){
-   paintIdentity(mine,owned,owned?.avatar);
-   by('my-profile-title').textContent=owned?.avatar.name??'Make this world yours';
-   by('my-profile-summary').textContent=owned?.name??'No personal world on this device yet.';
-   by('my-profile-bio').textContent=owned?.avatar.bio??'';by('my-profile-bio').hidden=!owned?.avatar.bio;
-   paintSocial(by('my-profile-social'),owned?.avatar.links??[]);
+   mine.querySelector('.identity-cover').hidden=!owned;
+   if(owned)paintIdentity(mine,owned,owned.avatar);
+   const identity=owned?.avatar??profileDraft;
+   by('my-profile-title').textContent=identity?.name??'My profile';
+   by('my-profile-summary').textContent=owned?.name??(identity?'Profile on this device · no planet yet':'Add your name, bio and links. A planet is optional.');
+   by('my-profile-bio').textContent=identity?.bio??'';by('my-profile-bio').hidden=!identity?.bio;
+   paintSocial(by('my-profile-social'),identity?.links??[]);
    by('profile-world').textContent=owned?'Enter my world':'Create my world';
-   for(const id of ['profile-edit','profile-backup','profile-publish'])by(id).hidden=!owned;
-   by('my-profile-status').textContent=message||(owned?(disk?'Saved on this device only.':'Changes are in this session only. Download a backup.'):'Your changes stay on this device unless you choose to share.');
+   by('profile-edit').textContent=identity?'Edit profile':'Set up profile';
+   for(const id of ['profile-backup','profile-publish'])by(id).hidden=!owned;
+   by('my-profile-status').textContent=message||(owned?(disk?'Saved on this device only.':'Changes are in this session only. Download a backup.'):(identity&&!profileOnDisk?'Profile available for this session only.':'Your changes stay on this device unless you choose to share.'));
  }
- by('header-profile').onclick=()=>{
+ function showMine(){
    drawMine();mine.querySelector('details').open=false;
-   by('view-particle-profile').hidden=mode!=='seed'||!started;
    open(mine);by('my-profile-title').focus({preventScroll:true});
- };
- by('view-particle-profile').onclick=()=>{if(mode==='seed'&&started){close(mine);showProfile();}};
+ }
+ by('header-profile').onclick=showMine;
+ by('public-to-mine').onclick=()=>{close(profile);showMine();};
  by('profile-world').onclick=()=>{close(mine);openMine();};
  by('profile-edit').onclick=()=>{
-   if(!owned)return;
-   by('profile-edit-name').value=owned.avatar.name;by('profile-edit-bio').value=owned.avatar.bio;
-   for(const input of editForm.querySelectorAll('[data-social]'))input.value=owned.avatar.links.find(x=>x.type===input.dataset.social)?.url??'';
+   const identity=owned?.avatar??profileDraft;
+   by('profile-edit-name').value=identity?.name??'';by('profile-edit-bio').value=identity?.bio??'';
+   for(const input of editForm.querySelectorAll('[data-social]'))input.value=identity?.links?.find(x=>x.type===input.dataset.social)?.url??'';
    editForm.querySelector('details').open=false;by('profile-edit-error').textContent='';
    open(editor);by('profile-edit-name').focus();
  };
  editForm.addEventListener('invalid',e=>{if(e.target.matches('[data-social]'))editForm.querySelector('details').open=true;},true);
  editForm.onsubmit=e=>{
-   e.preventDefault();if(!owned)return;
+   e.preventDefault();
    try{
      const links=[];
      for(const input of editForm.querySelectorAll('[data-social]')){
@@ -919,12 +932,13 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
        if(!url){editForm.querySelector('details').open=true;input.focus();throw Error('Use an HTTPS profile address on '+input.dataset.social+'.');}
        links.push({type:input.dataset.social,url});
      }
-     persist(updateProfile(owned,{name:by('profile-edit-name').value,bio:by('profile-edit-bio').value,links}));
+     const data={name:by('profile-edit-name').value,bio:by('profile-edit-bio').value,links};
+     if(owned)persist(updateProfile(owned,data));else saveProfileDraft(data);
      if(mode==='own'){
        active=owned;faces.splice(0,faces.length,...optionsForWorld(active));show(norm(Math.floor(turn/unit)),true);
        by('avatar-hit').setAttribute('aria-label','Open '+active.avatar.name+'’s profile');
      }
-     close(editor);drawMine(disk?'Profile saved on this device. Nothing was published.':'Profile updated for this session only. Download a backup before leaving.');
+     close(editor);drawMine((owned?disk:profileOnDisk)?'Profile saved on this device. Nothing was published.':'Profile updated for this session only.');
    }catch(err){by('profile-edit-error').textContent=err.message;}
  };
  by('profile-backup').onclick=()=>{if(owned)writeFile(profileBackup(owned),'orbfolk-private-backup.json');};
@@ -1400,7 +1414,12 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  }
  for(const pin of landmarkPins.values())pin.onclick=enterCampus;
  by('profile-landmark').dataset.landmark='arthera';
- by('profile-landmark').onclick=()=>{close(profile);enterCampus({currentTarget:by('profile-landmark')});};
+ by('profile-landmark').onclick=()=>{
+   close(profile);enterCampus({currentTarget:by('profile-landmark')});
+   if(!campusRoom.open)return;
+   const panel=by('workshop-crew');panel.open=true;
+   const entry=panel.querySelector('summary');entry.focus({preventScroll:true});entry.scrollIntoView({block:'nearest'});
+ };
  by('journey-enter').onclick=enterCampus;
  for(const b of places.querySelectorAll('[data-landmark]'))b.onclick=enterCampus;
  by('campus-close').onclick=()=>campusRoom.close();
