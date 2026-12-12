@@ -21,7 +21,7 @@ From **Profile → Preview a planet pack**, open a JSON file, paste JSON or load
 - Use up to eight buildings, one per plot. Plots in JSON are **0–7**; the visible map labels them **1–8**. Use `studio`, `campus`, or `tower`; `natural`, `sand`, `moss`, or `ice`; 1–4 floors; and an integer facing from −2 to 2.
 - From your local world, **Contribute explorer** also exports selected building names and layouts. Buildings, bio and social links are opt-in. The JSON never contains original images, archived landmarks, notes, private positions or a whole-world backup.
 - A preview is not a submission. When you’re ready, put just the reviewed JSON in `community/characters/<id>.json` in your fork and open a pull request. GitHub PRs and their diffs are public. Automatic publication happens after a maintainer merges and Pages succeeds, not when the file is previewed or when the PR is opened.
-- If your published design isn't right, change your **existing** file and keep its filename and `id`. Preview the updated file, then submit the change in another PR; the same public URL will show the new design after publication. For removal, ask a maintainer or submit a PR removing your own file. Don't edit another person's profile.
+- If your published design isn't right, go to **Preview a planet pack → Revise a published planet**, enter its exact ID and load the public copy. Edit locally and preview again. The editor shows the exact existing GitHub file to replace; keep both its filename and `id`. Review your changes against the latest GitHub file, then submit another PR; the same public URL will show the new design after publication. For removal, ask a maintainer or submit a PR removing your own file. Don't edit another person's profile.
 
 ### Rename a reviewed world
 

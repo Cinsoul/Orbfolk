@@ -91,3 +91,17 @@ export function communityWorld(character){
       shape:'beacon',archived:false,details:'',building:buildingSpec(item)
     }))};
 }
+
+// The directory is a static public snapshot, not an ownership service.
+export function publishedPack(rawId,catalogue){
+  const id=String(rawId).trim().toLowerCase().replace(/^@/,'');
+  if(!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id)||id.length<3||id.length>32)return null;
+  const row=catalogue.find(entry=>entry.id===id);
+  return row?checkCharacter(row,id+'.json'):null;
+}
+export function packSubmissionTarget(candidate,sourceId,catalogue){
+  const pack=checkCharacter(candidate);
+  if(sourceId&&sourceId!==pack.id)fail('Keep the original ID when updating. Clear the editor to start a new pack.');
+  const path='community/characters/'+pack.id+'.json';
+  return {path,existing:catalogue.some(row=>row.id===pack.id)};
+}

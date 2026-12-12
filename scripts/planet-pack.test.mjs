@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {parsePlanetPack,communityWorld} from '../src/registry.mjs';
+import {parsePlanetPack,communityWorld,publishedPack,packSubmissionTarget} from '../src/registry.mjs';
 import {publicCharacter} from '../src/world-zones.js';
 import {publicWorldLink} from '../src/world-directory.js';
 const sample=readFileSync(new URL('../community/examples/diy-planet.json',import.meta.url),'utf8');
@@ -36,4 +36,14 @@ test('public export never selects private notes, archived buildings or unselecte
  assert.deepEqual(exported.world.buildings,[p.world.buildings[0]]);
  assert.doesNotMatch(JSON.stringify(exported),/private note|private owner|Signal tower/);
  assert.doesNotThrow(()=>parsePlanetPack(JSON.stringify(exported)));
+});
+
+test('loads only an exact public ID and binds the edit to its GitHub filename',()=>{
+ const current=parsePlanetPack(sample);
+ assert.equal(publishedPack('@QUIET-HARBOR',[current]).id,current.id);
+ for(const value of ['quiet','xindi','quiet-harbor/..','Quiet Harbor'])assert.equal(publishedPack(value,[current]),null);
+ assert.deepEqual(packSubmissionTarget({...current,world:{...current.world,name:'New Harbor'}},current.id,[current]),
+   {path:'community/characters/quiet-harbor.json',existing:true});
+ assert.throws(()=>packSubmissionTarget({...current,id:'another-world'},current.id,[current]),/Keep the original ID/);
+ assert.deepEqual(packSubmissionTarget({...current,id:'another-world'},null,[current]),{path:'community/characters/another-world.json',existing:false});
 });

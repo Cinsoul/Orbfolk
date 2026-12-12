@@ -10,7 +10,7 @@ import WorldData from './world-data.js';
 import {BACKUP_LIMIT,localProfile,updateProfile,profileBackup,restoreProfileBackup,findPublicProfileDraft} from './profile-data.js';
 import {STARTER_BUILDINGS,PLOTS,buildingSpec,occupant,customSite,projectedSite,PLOT_MAP_POINTS,snapPlot} from './planet-construction.js';
 import community from './community.mjs';
-import {parsePlanetPack,communityWorld,PLANET_PACK_MAX_BYTES} from './registry.mjs';
+import {parsePlanetPack,communityWorld,PLANET_PACK_MAX_BYTES,publishedPack,packSubmissionTarget} from './registry.mjs';
 import {worldNameConflict,worldNameKey} from './world-names.js';
 import {DEFAULT_EXPLORER_SCALE,explorerProfileEnabled,HOST_WALK,hostArmArt,hostHeading,hostLegArt,publicWalker,surfaceStride} from './walker-motion.js';
 import {createParticleAvatar,particleYaw} from './particle-avatar.js';
@@ -1274,14 +1274,43 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    by('public-preview-bio').textContent='';by('public-download').disabled=true;
  });
  const pack=by('planet-pack-dialog'),packJSON=by('planet-pack-json'),packFile=by('planet-pack-file'),packStatus=by('planet-pack-status'),packPreview=by('planet-pack-preview');
- let checkedPack=null,packRead=0;
+ const packId=by('planet-pack-id'),packSourceLabel=by('planet-pack-source'),packClear=by('planet-pack-clear'),packGit=by('planet-pack-github');
+ let checkedPack=null,packRead=0,packSource=null;
+ function packEditorState(){
+   packSourceLabel.hidden=!packSource;
+   packSourceLabel.textContent=packSource?'Updating @'+packSource+' · keep this ID to preserve the link.':'';
+   packClear.hidden=!packJSON.value;
+   by('planet-pack-example').disabled=Boolean(packSource);
+   packFile.disabled=Boolean(packSource);
+ }
  function resetPack(){
    packRead++;checkedPack=null;packPreview.hidden=true;packStatus.textContent='';
    by('planet-pack-links').replaceChildren();by('planet-pack-plots').replaceChildren();
+   packGit.hidden=true;packGit.removeAttribute('href');by('planet-pack-target').textContent='';
  }
- by('planet-pack-open').onclick=()=>{resetPack();packJSON.value='';packFile.value='';open(pack);};
- pack.addEventListener('close',()=>{resetPack();packJSON.value='';packFile.value='';});
- packJSON.addEventListener('input',resetPack);
+ function clearPackEditor(){
+   resetPack();packSource=null;packId.value='';packJSON.value='';packFile.value='';packEditorState();
+ }
+ by('planet-pack-open').onclick=()=>{clearPackEditor();by('planet-pack-published').open=false;open(pack);};
+ pack.addEventListener('close',clearPackEditor);
+ packJSON.addEventListener('input',()=>{resetPack();packEditorState();});
+ packClear.onclick=()=>{clearPackEditor();packStatus.textContent='Editor cleared. No changes were published.';packJSON.focus();};
+ function loadPublishedPack(){
+   if(packJSON.value.trim()||packSource){
+     packStatus.textContent='Copy or download any in-progress work, then clear the editor before loading another copy.';return;
+   }
+   const c=publishedPack(packId.value,community);
+   if(!c){
+     resetPack();packStatus.textContent=packId.value.trim().toLowerCase().replace(/^@/,'')==='xindi'?
+       'Particle is the featured world and does not have a community pack.':
+       'Enter the exact ID of a published community planet.';return;
+   }
+   packSource=c.id;const formatted=JSON.stringify(c,null,2);
+   packJSON.value=new TextEncoder().encode(formatted).length<=PLANET_PACK_MAX_BYTES?formatted:JSON.stringify(c);
+   packEditorState();validatePack();packJSON.focus();
+ }
+ by('planet-pack-load').onclick=loadPublishedPack;
+ packId.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();loadPublishedPack();}});
  const samplePack={version:1,id:'quiet-harbor',name:'River',bio:'A quiet place for small projects.',outfit:'moss',
    appearance:{hair:'wave',glasses:'none',skin:'warm'},links:[],world:{name:'Quiet Harbor',palette:'tide',rule:'orbit',style:planetPresets.tide,buildings:[
      {name:'Harbor studio',style:'studio',colour:'sand',floors:2,plot:0,heading:0},
@@ -1291,6 +1320,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    resetPack();
    try{
      const c=parsePlanetPack(packJSON.value);
+     const target=packSubmissionTarget(c,packSource,community);
      if(worldNameConflict(c.world.name,[FIRST_WORLD,...community.filter(other=>other.id!==c.id)]))
        throw Error('Another published world already uses that name.');
      checkedPack=c;
@@ -1317,13 +1347,15 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
        }
      }
      plots.hidden=!w.marks.length;by('planet-pack-empty').hidden=Boolean(w.marks.length);
-     packStatus.textContent=community.some(other=>other.id===c.id)?
+     by('planet-pack-target').textContent=(target.existing?'Replace your existing file: ':'Add a new file: ')+target.path;
+     if(target.existing){packGit.href='https://github.com/Cinsoul/Orbfolk/blob/main/'+target.path;packGit.hidden=false;}
+     packStatus.textContent=target.existing?
        'Update preview. Only submit changes to your own existing file. Keep this ID to preserve the public link.':
        'New world preview. Nothing has been uploaded.';
      packPreview.hidden=false;
    }catch(e){packStatus.textContent=e.message;}
  }
- by('planet-pack-example').onclick=()=>{packJSON.value=JSON.stringify(samplePack,null,2);validatePack();};
+ by('planet-pack-example').onclick=()=>{if(packSource)return;packJSON.value=JSON.stringify(samplePack,null,2);packEditorState();validatePack();};
  by('planet-pack-check').onclick=validatePack;
  packFile.addEventListener('change',async()=>{
    resetPack();const token=packRead,file=packFile.files[0];
@@ -1331,7 +1363,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    if(file.size>PLANET_PACK_MAX_BYTES){packStatus.textContent='Keep the planet pack to 4 KiB or less.';return;}
    try{
      const value=await file.text();
-     if(token===packRead&&pack.open){packJSON.value=value;validatePack();}
+     if(token===packRead&&pack.open){packJSON.value=value;packEditorState();validatePack();}
    }catch{if(token===packRead&&pack.open)packStatus.textContent='Could not open this file.';}
  });
  by('planet-pack-download').onclick=()=>{if(checkedPack)writeFile(checkedPack,checkedPack.id+'.json',true);};

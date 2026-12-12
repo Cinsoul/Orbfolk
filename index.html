@@ -493,16 +493,25 @@
  <div class="dialog-head"><p class="folio">PLANET PACK · LOCAL PREVIEW</p><button type="button" class="text-action" data-close="planet-pack-dialog">Close</button></div>
  <h2 id="planet-pack-title">Preview a planet pack</h2>
  <p class="soft">Use the starter, paste your JSON, or open a file. Previewing does not save or upload anything. Only submit details you want anyone to see.</p>
+ <details id="planet-pack-published" class="identity-options">
+   <summary>Revise a published planet</summary>
+   <p class="soft">Load the current public copy of your planet. This does not prove ownership or change the published world.</p>
+   <label>Published world ID<input id="planet-pack-id" placeholder="@your-id" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="33"></label>
+   <button type="button" class="secondary" id="planet-pack-load">Load published copy</button>
+ </details>
  <label>Open JSON file<input id="planet-pack-file" type="file" accept=".json,application/json"></label>
  <label>Planet pack JSON<textarea id="planet-pack-json" rows="5" maxlength="4096" spellcheck="false" autocapitalize="none"></textarea></label>
- <div class="profile-actions"><button type="button" class="secondary" id="planet-pack-example">Load starter</button><button type="button" class="primary" id="planet-pack-check">Preview</button></div>
+ <p class="soft" id="planet-pack-source" hidden></p>
+ <div class="profile-actions"><button type="button" id="planet-pack-clear" class="text-action" hidden>Clear editor</button><button type="button" class="secondary" id="planet-pack-example">Load starter</button><button type="button" class="primary" id="planet-pack-check">Preview</button></div>
  <p id="planet-pack-status" class="soft" role="status"></p>
  <section id="planet-pack-preview" class="public-card-preview" hidden aria-label="Validated planet preview">
    <div class="identity-cover" aria-hidden="true"><canvas width="640" height="288"></canvas><div class="identity-avatar"></div></div>
    <h3 id="planet-pack-name"></h3><p id="planet-pack-bio"></p>
    <nav class="profile-social" id="planet-pack-links" aria-label="Public links"></nav>
    <p class="folio">BUILDING PLOTS</p><canvas id="planet-pack-map" width="220" height="220" aria-hidden="true"></canvas><ol id="planet-pack-plots"></ol><p class="soft" id="planet-pack-empty" hidden>No buildings included.</p>
+   <p id="planet-pack-target" class="soft"></p>
    <div class="profile-actions"><button type="button" class="secondary" id="planet-pack-download">Download review file</button>
+   <a id="planet-pack-github" target="_blank" rel="noopener noreferrer" hidden>Open existing GitHub file ↗</a>
    <a href="https://github.com/Cinsoul/Orbfolk/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Submit on GitHub ↗</a></div>
  </section>
 </dialog>
