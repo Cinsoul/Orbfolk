@@ -1430,6 +1430,8 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  }
  by('workshop-share').onclick=()=>shareLandmark('arthera');
  by('lab-share').onclick=()=>shareLandmark('particle-lab');
+ const workshopGuide=by('workshop-guide');
+ let guideArrived=false;
  function enterCampus(e){showPublicLandmark(e.currentTarget.dataset.landmark,e.currentTarget);}
  function showPublicLandmark(id,opener){
    if(mode!=='seed'||campusRoom.open||!Object.hasOwn(LANDMARKS,id))return;
@@ -1449,6 +1451,9 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
      const link=document.createElement('a');link.textContent=label;link.href=url;sources.append(link);
    }
    campusRoom.showModal();
+   if(id==='arthera'&&!guideArrived){
+     guideArrived=true;workshopGuide.dataset.arrival='once';
+   }
    if(!viewer)viewer=bayesViewer(by('campus-canvas'));
    setCampus(item.inside?'study':'exterior');by('campus-close').focus();
  }
@@ -1465,6 +1470,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  by('campus-close').onclick=()=>campusRoom.close();
  campusRoom.addEventListener('close',()=>{
    crew.close();
+   workshopGuide.open=false;delete workshopGuide.dataset.arrival;
    if(!surfaceMemory)return;
    ({turn,tilt,phase,spinning,resumeAt}=returnToSurface(surfaceMemory,performance.now()));
    grab=null;last=0;surfaceMemory=null;

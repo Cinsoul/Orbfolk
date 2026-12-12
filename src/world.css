@@ -516,3 +516,24 @@ body[data-entry="active"][data-world-view="own"] .orbital{width:min(955px,100%,m
 .profile-recovery .soft{margin:0 0 8px}
 .profile-recovery .profile-actions button{min-height:44px}
 #profile-import-status:not(:empty){margin-top:10px}
+
+/* One quiet, optional arrival. The window mark belongs to the public artifact, not worker activity. */
+.workshop-guide{margin:.75rem 0 1rem;padding:0;border-radius:8px;border:1px solid #3b3a36;background:#171716}
+.workshop-guide>summary{list-style:none;display:grid;grid-template-columns:44px minmax(0,1fr) 16px;gap:.55rem;align-items:center;min-height:56px;padding:.4rem .65rem;cursor:pointer}
+.workshop-guide>summary::-webkit-details-marker{display:none}
+.workshop-guide>summary::after{content:'›';color:#c3bba9;font-size:1.4rem;line-height:1;text-align:center}
+.workshop-guide[open]>summary::after{transform:rotate(90deg)}
+.guide-station{height:44px;display:grid;place-items:center;position:relative}
+.guide-station::before{content:'';position:absolute;inset:auto 11px 5px;height:2px;background:#9bae9a;opacity:.35}
+.guide-orb{display:block;transform:translateY(-3px)}
+.workshop-guide[data-arrival=once] .guide-orb{animation:guide-arrive .82s cubic-bezier(.18,.7,.32,1) both}
+@keyframes guide-arrive{from{transform:translate(-9px,7px) scale(.83);opacity:.45}64%{transform:translate(1px,-6px)}to{transform:translateY(-3px);opacity:1}}
+.guide-label>*{display:block}
+.guide-label small{font-size:.75rem;color:#c3bba9;margin-top:.16rem}
+.guide-feature{padding:.65rem .85rem .95rem;border-top:1px solid #3a3934}
+.guide-feature .guide-caption{display:flex;align-items:center;gap:.5rem;margin-bottom:.45rem}
+.guide-caption span{width:7px;height:7px;background:#d9ab6d;border-radius:1px}
+.guide-feature strong{font-size:1.02rem}
+.guide-feature p{margin:.3rem 0 .45rem}
+.guide-feature a{display:inline-flex;align-items:center;min-height:44px}
+@media(prefers-reduced-motion:reduce){.workshop-guide[data-arrival=once] .guide-orb{animation:none}}
