@@ -60,3 +60,50 @@ export function hostHeading(walkingAngle){
  const v=Math.cos(walkingAngle),turning=Math.abs(v)<.135;
  return {facing:turning?1:v<0?-1:1,view:turning?'front':'side'};
 }
+
+// A camera-aligned great circle viewed as a downward arc on the welcome globe.
+// The hidden part accelerates behind the crop; the visible part never reverses.
+const WELCOME_VISIBLE=6.4,WELCOME_HIDDEN=1.17,WELCOME_OFFSET=.76;
+const WELCOME_START=.26,WELCOME_END=1.60,WELCOME_RATE=1.80,WELCOME_HOLD=.62;
+export const WELCOME_WALK_PERIOD=WELCOME_VISIBLE+WELCOME_HIDDEN;
+const phaseWrap=(t,len)=>((t%len)+len)%len;
+const ease=(a,b,x)=>{const q=clamp((x-a)/(b-a),0,1);return q*q*(3-2*q);};
+export function welcomeDescentPoint(seconds){
+ const age=phaseWrap(seconds+WELCOME_OFFSET,WELCOME_WALK_PERIOD);
+ const a=age<WELCOME_VISIBLE?
+   WELCOME_START+(WELCOME_END-WELCOME_START)*age/WELCOME_VISIBLE:
+   WELCOME_END+(WELCOME_START+TAU-WELCOME_END)*(age-WELCOME_VISIBLE)/WELCOME_HIDDEN;
+ const h=Math.sin(.28),v=Math.cos(.28),across=.52,front=Math.sqrt(1-across*across);
+ const c=Math.cos(a),s=Math.sin(a);
+ return {x:-h*c+v*across*s,y:-v*c-h*across*s,z:front*s,
+   alpha:age<WELCOME_VISIBLE?ease(0,.32,age)*(1-ease(5.60,WELCOME_VISIBLE,age)):0};
+}
+
+export function welcomeDescentPose(seconds,globe,still=false){
+ const t=still?0:seconds,scale=DEFAULT_EXPLORER_SCALE,unit=500/(globe.c*2);
+ const render=p=>({x:(globe.c+globe.r*p.x)*unit,y:(globe.cy+globe.r*p.y)*unit});
+ const point=welcomeDescentPoint(t),base=render(point);
+ const bob=still?0:.45*Math.cos(t*WELCOME_RATE*TAU*2);
+ const hip={x:0,y:-12.3+bob},shoulder={x:2.65,y:-22.1+bob};
+ function leg(offset,side){
+  const phase=t*WELCOME_RATE+offset,whole=Math.floor(phase),part=phase-whole;
+  const contact=(whole-offset+WELCOME_HOLD*.5)/WELCOME_RATE;
+  const swing=still?0:clamp((part-WELCOME_HOLD)/(1-WELCOME_HOLD),0,1);
+  const easeSwing=ease(0,1,swing);
+  const a=still?base:render(welcomeDescentPoint(contact));
+  const b=swing>0?render(welcomeDescentPoint(contact+1/WELCOME_RATE)):a;
+  const local={x:(a.x+(b.x-a.x)*easeSwing-base.x)/scale+side*1.45,
+    y:(a.y+(b.y-a.y)*easeSwing-base.y)/scale-Math.sin(swing*Math.PI)*2.35};
+  const anchor={x:hip.x+side*.75,y:hip.y};
+  const {knee}=hostLeg(anchor,local,8.25,8.15);
+  return {anchor,knee,ankle:local,ground:{x:base.x+local.x*scale,y:base.y+local.y*scale},swing};
+ }
+ const rhythm=still?0:Math.sin(t*WELCOME_RATE*TAU);
+ function arm(side){
+   const a={x:shoulder.x-side*.55,y:shoulder.y+.65};
+   const d=side*rhythm;
+   return [a,{x:a.x+d*3.45-side*.8,y:a.y+4.8},{x:a.x+d*5.05+1.15,y:a.y+8.5-Math.abs(d)*1.05}];
+ }
+ return {...base,alpha:point.alpha,hip,shoulder,head:{x:4.25,y:-28.1+bob},
+   front:leg(0,1),back:leg(.5,-1),arm:arm(1),rearArm:arm(-1)};
+}

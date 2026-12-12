@@ -77,3 +77,34 @@ test('host turns front-on before mirroring the entire figure',async()=>{
  assert.deepEqual(hostHeading(Math.PI/2),{facing:1,view:'front'});
  assert.deepEqual(hostHeading(Math.PI/2+.2),{facing:-1,view:'side'});
 });
+
+test('the welcome loop descends in one direction and wraps only while hidden',async()=>{
+ const {welcomeDescentPoint:at,WELCOME_WALK_PERIOD:period}=await import('../src/walker-motion.js');
+ let last=null,visible=0;
+ // This interval begins with a hidden lead-in and covers exactly one visible arc.
+ for(let t=-.80;t<period-.80;t+=.02){
+   const p=at(t);
+   assert.ok(Math.abs(Math.hypot(p.x,p.y,p.z)-1)<1e-10);
+   if(p.alpha>.02){
+     assert.ok(p.z>0);
+     if(last){assert.ok(p.y>last.y);assert.ok(p.x>last.x);}
+     last=p;visible++;
+   }
+ }
+ assert.ok(visible>240);
+ const near=at(period-.77),after=at(period-.75);
+ assert.ok(near.alpha<.02&&after.alpha<.02);
+ assert.deepEqual(at(0),at(period));
+});
+
+test('the down-slope pose plants stance feet while the body moves and respects reduced motion',async()=>{
+ const {welcomeDescentPose:pose}=await import('../src/walker-motion.js');
+ const {planetFrame}=await import('../src/particle-surface.js');
+ const g=planetFrame(390,0,.376,true),a=pose(.05,g),b=pose(.22,g);
+ assert.ok(b.y>a.y);assert.ok(b.head.x>b.shoulder.x);
+ assert.equal(a.front.swing,0);assert.equal(b.front.swing,0);
+ assert.ok(Math.abs(a.front.ground.x-b.front.ground.x)<1e-9);
+ assert.ok(Math.abs(a.front.ground.y-b.front.ground.y)<1e-9);
+ assert.notDeepEqual(a.arm,b.arm);
+ assert.deepEqual(pose(.1,g,true),pose(8,g,true));
+});
