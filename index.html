@@ -400,6 +400,19 @@
        <button type="button" class="secondary" id="crew-creative-import">Review result</button>
        <p id="crew-creative-status" class="soft" role="status"></p>
       </details>
+      <details id="crew-local-validation" hidden><summary>Local validation</summary>
+       <p class="soft">Send an exact revision to Aria Code and bring back reported tests and an actual browser screenshot. Nothing is uploaded or published.</p>
+       <button type="button" class="secondary" id="crew-validation-brief">Download Aria Code validation brief</button>
+       <label>Local screenshot<input id="crew-validation-image" type="file" accept="image/png,.png"></label>
+       <label>Validation JSON<textarea id="crew-validation-json" rows="4" maxlength="4096" spellcheck="false"></textarea></label>
+       <button type="button" class="secondary" id="crew-validation-import">Preview local evidence</button>
+       <p id="crew-validation-status" class="soft" role="status"></p>
+       <section id="crew-validation-result" hidden aria-label="Local validation evidence">
+        <h5>Reported local checks</h5>
+        <p id="crew-validation-tests"></p><p id="crew-validation-observation"></p>
+        <img id="crew-validation-preview" alt="Browser screenshot supplied with the local validation receipt">
+       </section>
+      </details>
       <details id="crew-visual-review" hidden><summary>Review a recorded demo</summary>
        <p class="soft">Choose the exact local clip, download a review brief, then share both with your chosen tool. Orbfolk does not upload the video.</p>
        <label>Local demo clip<input id="crew-review-clip" type="file" accept="video/mp4,video/webm,.mp4,.webm"></label>

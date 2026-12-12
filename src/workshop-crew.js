@@ -1,3 +1,4 @@
+import {validationBrief,parseValidation,validateWorkshopImage} from './workshop-validation.js';
 import {workspaceTaskBrief,approvedReleaseText,frameStarterDraft,TASK_ROLES,TASK_TOOLS} from './workshop-delivery.js';
 import {durationFromLocalVideo,identifyReviewClip,parseVisualReview,visualReviewBrief} from './workshop-visual.js';
 import {HANDOFF_LABELS, workerStatus, workshopHandoff} from './workshop-handoff.js';
@@ -20,6 +21,53 @@ export function initWorkshopCrew(panel,{sendWorker=(_id,_station,_label,work,aft
  const people=[...panel.querySelectorAll('[data-crew-worker]')];
  const handoff=workshopHandoff();
  let request=null,queued=false,timer=0;
+ const validation=by('local-validation'),validationJson=by('validation-json'),validationImage=by('validation-image');
+ const validationStatus=by('validation-status'),validationResult=by('validation-result');
+ let evidenceUrl='',validationSource='',validationAttempt=0,validating=false;
+ function clearEvidence(clearForm=false){
+  validationAttempt++;validating=false;
+  if(evidenceUrl)URL.revokeObjectURL(evidenceUrl);
+  evidenceUrl='';validationResult.hidden=true;by('validation-preview').removeAttribute('src');
+  validationStatus.textContent='';
+  if(clearForm){validationSource='';validationJson.value='';validationImage.value='';}
+ }
+ function paintValidation(item,phase){
+  const usable=Boolean(item?.sha)&&['review','accepted','exhibit'].includes(phase);
+  if(validationSource&&(!usable||validationSource!==item?.sha))clearEvidence(true);
+  validation.hidden=!usable;if(!usable)validation.open=false;
+  by('validation-brief').disabled=by('validation-import').disabled=Boolean(request||queued||validating);
+ }
+ validationJson.oninput=validationImage.onchange=()=>{clearEvidence();paintValidation(handoff.item,handoff.phase);};
+ by('validation-brief').onclick=()=>{
+  if(validation.hidden||request||queued||validating)return;
+  const brief=validationBrief(handoff.item);
+  downloadWorkshop(JSON.stringify(brief,null,2),'orbfolk-validation-pr-'+brief.source.pull+'.json','application/json');
+ };
+ by('validation-import').onclick=async()=>{
+  if(validation.hidden||request||queued||validating)return;
+  clearEvidence();
+  const item=handoff.item,attempt=validationAttempt;
+  validationSource=item.sha;validating=true;paintValidation(item,handoff.phase);
+  validationStatus.textContent='Checking the screenshot locally and rechecking the public revision…';
+  const current=()=>attempt===validationAttempt&&item.sha===handoff.item?.sha;
+  try{
+   const result=parseValidation(validationJson.value,item);
+   const image=await validateWorkshopImage(validationImage.files?.[0],result.pngSha256);
+   if(!current())return;
+   if(!await verify('recheck',true)){
+    if(current())validationStatus.textContent='Could not recheck the public revision. No local evidence was accepted.';
+    return;
+   }
+   if(!current())return;
+   evidenceUrl=URL.createObjectURL(image);
+   by('validation-preview').src=evidenceUrl;
+   by('validation-tests').textContent=result.tests.passed+' passed · '+result.tests.failed+' failed · '+item.revision;
+   by('validation-observation').textContent=result.browser.environment+' · '+result.browser.observation;
+   validationResult.hidden=false;
+   validationStatus.textContent='Revision and screenshot checksum match. Observations are supplied by the local reviewer, not by GitHub CI.';
+  }catch(e){if(current())validationStatus.textContent=e.message;}
+  finally{if(current()){validating=false;paintValidation(handoff.item,handoff.phase);}}
+ };
  const visual=by('visual-review'),clipInput=by('review-clip'),reviewBrief=by('review-brief'),reviewImport=by('review-import');
  const reviewText=by('review-json'),reviewStatus=by('review-status'),reviewList=by('review-notes');
  let clip=null,clipVersion=0,clipSource='',reviewing=false;
@@ -121,10 +169,10 @@ export function initWorkshopCrew(panel,{sendWorker=(_id,_station,_label,work,aft
   reset.hidden=!item;
   for(const b of [accept,revise,exhibit,recheck,release,unapprove,reset])b.disabled=Boolean(request||queued);
   live.disabled=Boolean(request||queued);
-  paintVisual(item,phase);onChange();
+  paintVisual(item,phase);paintValidation(item,phase);onChange();
  }
  function resetWork(){
-  provenance.open=false;request?.abort();request=null;queued=false;clearTimeout(timer);clearVisual();handoff.reset();setNote();paint();
+  provenance.open=false;request?.abort();request=null;queued=false;clearTimeout(timer);clearVisual();clearEvidence(true);handoff.reset();setNote();paint();
  }
  function dispatch(id,station,label,action){
   if(request||queued)return false;
