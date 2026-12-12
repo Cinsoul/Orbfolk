@@ -92,3 +92,26 @@ test('landmark card edits can keep a private story separately from a verified pu
  assert.throws(()=>landmarkCopy(note,{url:'javascript:void(0)',title:'Demo'}),/HTTPS/);
  assert.throws(()=>landmarkCopy(note,{url:'https://example.org/'}),/work title/);
 });
+
+test('optional demo links use the same HTTPS policy and do not duplicate the project',()=>{
+ const demoUrl='https://www.youtube.com/watch?v=wPhA0imjvVs';
+ assert.equal(exhibitSpec({...FEATURED_EXHIBIT,demoUrl}).demoUrl,demoUrl);
+ assert.equal(exhibitSpec({...FEATURED_EXHIBIT,demoUrl:FEATURED_EXHIBIT.url}).demoUrl,undefined);
+ for(const invalid of [null,'','javascript:void(0)','http://example.org/a','https://usr:pw@example.org/demo','https://example.org:8000/video'])
+   assert.equal(exhibitSpec({...FEATURED_EXHIBIT,demoUrl:invalid}),null);
+ assert.throws(()=>landmarkCopy('',{...FEATURED_EXHIBIT,demoUrl:'bad'}),/public HTTPS link for the demo/);
+ assert.equal(landmarkCopy('',{...FEATURED_EXHIBIT,demoUrl:' '+demoUrl+' '}).exhibit.demoUrl,demoUrl);
+});
+
+test('demo remains private unless its work is selected, and a public round trip retains both links',()=>{
+ const demoUrl='https://www.youtube.com/watch?v=wPhA0imjvVs';
+ const draft=WorldData.world({...w,marks:[{...w.marks[0],exhibit:{...FEATURED_EXHIBIT,demoUrl}}]});
+ assert.equal(draft.marks[0].exhibit.demoUrl,demoUrl);
+ assert.equal(publicCharacter(draft,'example',{buildingIds:[mid]}).world.buildings[0].exhibit,undefined);
+ const candidate=publicCharacter(draft,'example',{buildingIds:[mid],exhibitIds:[mid]});
+ assert.doesNotMatch(JSON.stringify(candidate),/Private building story/);
+ const exported=communityWorld(parsePlanetPack(JSON.stringify(candidate),'example.json'));
+ assert.deepEqual(exported.marks[0].exhibit,{...FEATURED_EXHIBIT,demoUrl});
+ candidate.world.buildings[0].exhibit.demoUrl='http://example.org/demo';
+ assert.throws(()=>checkCharacter(candidate),/valid HTTPS/);
+});

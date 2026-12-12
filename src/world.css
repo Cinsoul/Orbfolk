@@ -769,7 +769,7 @@ dialog.create-world{width:min(930px,calc(100% - 24px));overflow:hidden;border-ra
 #exhibit-dialog::backdrop,.campus-dialog.is-workshop::backdrop{background:#0007}
 .landmark-heading{display:flex;align-items:baseline;justify-content:space-between;gap:16px}
 .landmark-heading h2{margin:4px 0 18px}
-.landmark-heading h2:focus:not(:focus-visible){outline:none}
+#exhibit-building-title:focus,#workshop-work-title:focus{outline:none}
 .landmark-heading .text-action{flex:none}
 #exhibit-display,#exhibit-content-form{border-top:1px solid #333;padding-top:12px}
 #exhibit-display[hidden],#exhibit-content-form[hidden]{display:none}
@@ -854,3 +854,37 @@ dialog.create-world{width:min(930px,calc(100% - 24px));overflow:hidden;border-ra
 
 #exhibit-public-actions[hidden]{display:none}
 #workshop-share-work,#workshop-share-website,#exhibit-share-work{color:#cfcfcf}
+
+/* Quiet visitor cards: one action per work, with the share hit target beside it. */
+.work-title-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#workshop-visit .work-feature-title{margin:0;font:600 1rem/1.3 system-ui,sans-serif}
+.work-demo-link{display:flex;align-items:center;gap:12px;min-height:64px;padding:6px 12px 6px 6px;border-radius:8px;border:1px solid #666259;background:#22211f;color:#fff;text-decoration:none}
+.work-demo-link:hover{text-decoration:none;background:#302e2a}
+.work-demo-link strong,.work-demo-link small{display:block}
+.work-demo-link strong{font-weight:680}
+.work-demo-link small{margin-top:2px;color:#c3c0ba;font-size:.78rem}
+.work-demo-art{position:relative;flex:none;display:grid;place-items:center;width:82px;height:52px;isolation:isolate;border-radius:5px;overflow:hidden;background:#080808;color:#fff}
+.work-demo-art img{position:absolute;width:100%;height:100%;object-fit:cover;inset:0;z-index:-1;opacity:.55}
+.work-demo-art svg{background:#0009;border-radius:50%;padding:3px;width:26px;height:26px}
+.work-secondary-links{color:#c9c9c9;gap:0 11px;align-items:center}
+.work-secondary-links .text-action{font-size:.76rem;font-weight:500;color:inherit;min-height:44px;margin:0;padding-inline:0}
+#workshop-repository{margin:0}
+#workshop-repository .exhibit-link{min-height:44px;display:flex;align-items:center;padding:0;border:0;border-radius:3px;background:transparent;color:inherit;text-decoration:none;}
+#workshop-repository .exhibit-link:hover .exhibit-host{text-decoration:underline}
+#workshop-repository .exhibit-summary{padding:0;gap:0}
+#workshop-repository .exhibit-meta{margin:0;font-size:.76rem}
+#workshop-repository :is(.exhibit-mark,.exhibit-title,.exhibit-description,.exhibit-outward){display:none}
+#workshop-about #workshop-site{padding-left:10px;border-left:1px solid #343434}
+#workshop-site>summary{min-height:44px;align-content:center;cursor:pointer}
+#exhibit-work-frame{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:4px}
+#exhibit-work-frame[hidden],#exhibit-share-work[hidden]{display:none}
+#exhibit-work-frame:not(:has(button:not([hidden])))>.exhibit-card{grid-column:1/-1}
+#exhibit-share-work{margin:6px 0 0}
+#exhibit-public-actions .text-action{padding-inline:0}
+:where(#landmark-room,#exhibit-dialog) :is(a,button,summary){-webkit-tap-highlight-color:transparent}
+
+.exhibit-demo-source{display:inline-flex;align-items:center;min-height:40px;padding-inline:4px;font-size:.78rem;color:#c8c8c8;text-decoration:underline;text-underline-offset:3px}
+.exhibit-live-panel{margin:9px 0 12px}
+.exhibit-live-panel[hidden]{display:none}
+.exhibit-live-panel>p{margin:0 0 6px}
+#exhibit-content .exhibit-screenshot img{max-height:132px}

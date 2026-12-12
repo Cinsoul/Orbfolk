@@ -1,6 +1,6 @@
 import {paintStudioExplorer,paintPlanetExplorer} from './studio-explorer.js';
 import {mountCollaborationDesk} from './collaboration-desk.js';
-import {exhibitSpec,paintExhibit,landmarkCopy,ARTHERA_WEBSITE,FEATURED_EXHIBIT} from './exhibit.js';
+import {paintExhibit,landmarkCopy,ARTHERA_WEBSITE,FEATURED_EXHIBIT} from './exhibit.js';
 import {BUILD_KITS,buildingBlueprint,parseBuildingBlueprint} from './building-blueprint.js';
 import {crewAction,crewMember,crewTask,CREW_LIMIT} from './crew-action.js';
 import {mountSurfaceCrew,CREW_STATIONS} from './surface-crew.js';
@@ -1052,6 +1052,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    by('building-name').value=part?.text??'';by('building-gallery-note').value=part?.details??'';
    for(const key of ['title','description','url'])by('building-exhibit-'+key).value=part?.exhibit?.[key]??'';
    by('building-exhibit-image').value=part?.exhibit?.previewImage??'';
+   by('building-exhibit-demoUrl').value=part?.exhibit?.demoUrl??'';
    by('building-exhibit-fields').open=Boolean(part?.exhibit);
    const b=part?.building??(first?BUILD_KITS.studio:null);
    for(const key of ['style','colour','floors','heading'])if(b)by('building-'+key).value=String(b[key]);
@@ -1077,16 +1078,16 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
      const b=buildingInput(),text=D.str(by('building-name').value,64);
      if(!b||!text||occupant(owned.marks,b.plot,editingBuilding?.id))throw Error('Choose a name and an available plot.');
      if(!editingBuilding&&owned.marks.length>=CAPACITY)throw Error('Your world is full. Remove an archived object first.');
-     const values=Object.fromEntries(['title','description','url'].map(key=>[key,by('building-exhibit-'+key).value.trim()]));
-     const image=by('building-exhibit-image').value.trim();
-     if(image)values.previewImage=image;
-     const exhibit=Object.values(values).some(Boolean)?exhibitSpec(values):null;
-     if(Object.values(values).some(Boolean)&&!exhibit){
+     const values=Object.fromEntries(['title','description','url','demoUrl'].map(key=>[key,by('building-exhibit-'+key).value]));
+     values.previewImage=by('building-exhibit-image').value;
+     let copy;
+     try{copy=landmarkCopy(by('building-gallery-note').value,values);}
+     catch(error){
        by('building-more').open=true;by('building-exhibit-fields').open=true;
-       by('building-exhibit-title').focus();
-       throw Error('Add a work title and HTTPS link. Screenshot links must point to a public PNG, JPEG or WebP file on GitHub.');
+       throw error;
      }
-     const mark={...(exhibit?{exhibit}:{}),id:editingBuilding?.id??D.id(),worldId:owned.id,text,author:owned.avatar.name,kind:'creation',shape:'beacon',archived:false,details:D.str(by('building-gallery-note').value,220),building:b};
+     const {details,exhibit}=copy;
+     const mark={...(exhibit?{exhibit}:{}),id:editingBuilding?.id??D.id(),worldId:owned.id,text,author:owned.avatar.name,kind:'creation',shape:'beacon',archived:false,details,building:b};
      persist({...owned,marks:editingBuilding?owned.marks.map(m=>m.id===mark.id?mark:m):[...owned.marks,mark]});
      const fromLandmark=Boolean(returnToLandmark);returnToLandmark=null;
      close(buildDialog);render('own',owned);focusBuilding(b);
@@ -1099,11 +1100,22 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  const collaborationDesk=mountCollaborationDesk(by('collaboration-desk'),{open,close});
  by('collaboration-desk-open').onclick=()=>collaborationDesk.show();
  const exhibitDialog=by('exhibit-dialog'),exhibitForm=by('exhibit-content-form');
- const exhibitKeys=['title','url','description','previewImage'];
+ const exhibitKeys=['title','url','demoUrl','description','previewImage'];
  const exhibitValues=()=>Object.fromEntries(exhibitKeys.map(key=>[key,by('exhibit-work-'+key).value]));
  let exhibitPart=null,exhibitOwner=false,directExhibit=null;
+ const exhibitLive=by('exhibit-live-preview');
+ function previewExhibitEditor(){
+   let work=null;
+   try{work=landmarkCopy('',exhibitValues()).exhibit;}catch{}
+   paintExhibit(exhibitLive,work,{loadMetadata:false});
+   by('exhibit-live-panel').hidden=!work;
+ }
+ exhibitForm.addEventListener('input',e=>{
+   if(e.target.id.startsWith('exhibit-work-'))previewExhibitEditor();
+ });
  function hideExhibitEditor(){
    exhibitForm.hidden=true;exhibitForm.reset();by('exhibit-edit').setAttribute('aria-expanded','false');
+   exhibitLive.replaceChildren();by('exhibit-live-panel').hidden=true;
    for(const panel of exhibitForm.querySelectorAll('details'))panel.open=false;
    by('exhibit-edit-error').textContent='';
  }
@@ -1118,11 +1130,14 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    by('exhibit-display').hidden=false;
    by('exhibit-empty').textContent=exhibitOwner?'Add one work for visitors to explore.':'No work on display yet.';
    by('exhibit-empty').hidden=Boolean(present.exhibit);
-   by('exhibit-content').hidden=!present.exhibit;
+   by('exhibit-work-frame').hidden=!present.exhibit;
    paintExhibit(by('exhibit-content'),present.exhibit);
    by('exhibit-edit').hidden=!exhibitOwner;
    by('exhibit-return').hidden=!visitor;
-   by('exhibit-public-actions').hidden=mode!=='community'||!published||!present.exhibit;
+   const shareable=mode==='community'&&Boolean(published&&present.exhibit);
+   by('exhibit-public-actions').hidden=!shareable;
+   by('exhibit-share-work').hidden=!shareable;
+   by('exhibit-share-work').setAttribute('aria-label',shareable?'Share '+present.exhibit.title:'Share work');
    exhibitDialog.querySelector('[data-close="exhibit-dialog"]').textContent=mode==='community'?'Back to planet':'Close';
    open(exhibitDialog);
    exhibitDialog.scrollTop=0;
@@ -1137,7 +1152,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    by('exhibit-save-status').textContent='';
    by('exhibit-display').hidden=true;
    by('exhibit-edit').setAttribute('aria-expanded','true');by('exhibit-edit').hidden=true;
-   exhibitForm.hidden=false;
+   exhibitForm.hidden=false;previewExhibitEditor();
    by('exhibit-name').focus({preventScroll:true});
  }
  function exhibitHasUnsavedChanges(){
@@ -2298,7 +2313,8 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    paintExhibit(by('workshop-exhibit'),ARTHERA_WEBSITE,{
      image:asset('./workshop/arthera-website-preview.webp'),caption:'Arthera — Verifiable intelligence for real work',showAction:true
    });
-   paintExhibit(by('workshop-repository'),FEATURED_EXHIBIT,{showAction:true});
+   by('workshop-demo-still').src=asset('./workshop/aria-code-interface.webp');
+   paintExhibit(by('workshop-repository'),FEATURED_EXHIBIT,{sourceLabel:'GitHub source'});
  }
  roomToggle.onclick=()=>{
    if(landmarkId!=='arthera'||!campusRoom.open)return;
@@ -2311,6 +2327,12 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
      campusContent.scrollIntoView({block:'nearest'});
    }
  };
+ by('workshop-about').addEventListener('toggle',()=>{
+   if(landmarkId==='arthera'&&campusRoom.open&&!by('workshop-about').open&&!campusContent.hidden){
+     campusContent.hidden=true;
+     roomToggle.setAttribute('aria-expanded','false');roomToggle.textContent='Explore the building';
+   }
+ });
  function enterCampus(e){showPublicLandmark(e.currentTarget.dataset.landmark,e.currentTarget);}
  by('work-flower').onclick=()=>showPublicLandmark('arthera',by('work-flower'),{workKey:'aria-code'});
  function showPublicLandmark(id,opener,{workKey}={}){
@@ -2321,7 +2343,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    by('workshop-visit').hidden=!isWorkshop;
    campusRoom.classList.toggle('is-workshop',isWorkshop);
    campusRoom.setAttribute('aria-labelledby',isWorkshop?'workshop-heading':'campus-title');
-   campusContent.hidden=isWorkshop;workshopTools.open=false;by('workshop-site').open=false;
+   campusContent.hidden=isWorkshop;workshopTools.open=false;by('workshop-about').open=false;by('workshop-site').open=false;
    roomToggle.setAttribute('aria-expanded','false');roomToggle.textContent='Explore the building';
    if(isWorkshop)paintWorkshop();
    by('particle-lab-journal').hidden=id!=='particle-lab';
@@ -2340,9 +2362,9 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    interruptIdle();campusRoom.showModal();
    campusRoom.scrollTop=0;
    if(isWorkshop){
-     if(workKey==='arthera-site')by('workshop-site').open=true;
+     if(workKey==='arthera-site'){by('workshop-about').open=true;by('workshop-site').open=true;}
      const featured=workKey==='arthera-site'?by('workshop-exhibit').querySelector('a'):
-       workKey&&flowerWork?.key===workKey?by('workshop-repository').querySelector('a'):null;
+       workKey&&flowerWork?.key===workKey?by('workshop-work-title'):null;
      if(featured){featured.focus({preventScroll:true});featured.scrollIntoView({block:'nearest'});}
      else by('workshop-heading').focus({preventScroll:true});
    }else{showCampusView();by('campus-close').focus();}
