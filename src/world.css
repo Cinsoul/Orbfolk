@@ -661,5 +661,3 @@ body[data-entry="active"][data-world-view="own"] .orbital{width:min(1040px,100%,
 
 /* On a private planet, a drag rotates in both axes, including on touch. */
 body[data-world-view="own"] .planet,body[data-world-view="own"] .planet canvas{touch-action:none}
-
-#exhibit-walk-status:empty{display:none}

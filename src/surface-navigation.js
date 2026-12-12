@@ -1,5 +1,5 @@
 import {customSite,worldPoint} from './planet-construction.js';
-import {planSurfaceWalk,sampleSurfaceWalk} from './surface-walk.js';
+import {pickSurface,planSurfaceWalk,sampleSurfaceWalk,surfaceAtDistance} from './surface-walk.js';
 
 const dot=(a,b)=>a.reduce((sum,x,i)=>sum+x*b[i],0);
 const scale=(a,k)=>a.map(x=>x*k);
@@ -13,14 +13,14 @@ const RING_STEPS=16;
 
 // A world-space footprint with enough clearance for the resident's shoulders.
 export function buildingFootprints(marks){
- return (marks??[]).filter(m=>m.building&&!m.archived).map(({id,building})=>{
+ return (marks??[]).filter(m=>m.building&&!m.archived).map(({id,text,building})=>{
   const site=customSite(building),center=worldPoint(site);
   const a=site.longitude,b=site.latitude;
   const front=[Math.cos(b)*Math.cos(a),Math.sin(b),Math.cos(b)*Math.sin(a)];
   const side=[-Math.sin(a),0,Math.cos(a)];
   const facing=add(scale(front,Math.cos(site.heading)),scale(side,Math.sin(site.heading)));
   const radius=building.style==='tower'?.151:.174;
-  return {id,center,radius,door:offset(center,facing,radius+.036),front,side};
+  return {id,label:text,center,radius,door:offset(center,facing,radius+.036),front,side};
  });
 }
 export function insideFootprint(point,obstacles){
@@ -98,4 +98,32 @@ export function makeResidentJourney(start,goal,obstacles){
 export function residentLeg(journey,elapsed){
  const leg=journey.legs.find(l=>elapsed<l.start+l.plan.duration)??journey.legs.at(-1);
  return leg?{plan:leg.plan,elapsed:elapsed-leg.start}:null;
+}
+
+export function doorOnGround(point,lots){
+ return lots.find(lot=>angle(point,lot.door)<=.06)??null;
+}
+
+// Prefer short, unbroken paths. A new candidate is cheaper and more natural
+// than detouring several steps merely to fill an idle moment.
+export function idleJourney(frame,height,start,lots,random=Math.random){
+ const visible=point=>{
+  const [x,y,d]=frame.project(...point), margin=frame.c*.027;
+  return x>margin&&x<frame.c*2-margin&&y>margin&&y<height-margin&&d>.10;
+ };
+ if(!visible(start.point)||doorOnGround(start.point,lots))return null;
+ const [x,y]=frame.project(...start.point);
+ const heading=random()*Math.PI*2, stride=.12+random()*.055;
+ for(let i=0;i<12;i++){
+  const a=heading+i*2.39996323;
+  const target=pickSurface(frame,x+frame.r*stride*Math.cos(a),y+frame.r*stride*Math.sin(a),{guided:false});
+  if(!target||!visible(target)||doorOnGround(target,lots))continue;
+  const d=angle(start.point,target);
+  if(d<.10||d>.29||!clearGroundSegment(start.point,target,lots))continue;
+  const walk=makeResidentJourney(start,target,lots);
+  if(!walk?.duration||walk.legs.length!==1)continue;
+  const {plan}=walk.legs[0];
+  if([.2,.4,.6,.8].every(t=>visible(surfaceAtDistance(plan,plan.angle*t).point)))return walk;
+ }
+ return null;
 }
