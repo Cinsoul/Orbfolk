@@ -39,6 +39,8 @@ In your own world, click a building and select **Edit**. Give one project, demo 
 
 For a public submission, select the building and separately select **Include work**. Confirm the title, description and link in the public preview. A reviewed building in a planet pack can contain one optional `exhibit` with `title`, `description` and `url`. Optionally add a public GitHub PNG, JPEG, or WebP screenshot as `previewImage` (GitHub file or raw link). Approved cards show the actual interface as an image, not an embedded site. GitHub project cards pull public star counts when opened. A supported YouTube video link shows its thumbnail when there is no custom image; website links without an image stay text-only. Private building stories are never sent in public submissions.
 
+A published work offers **Share work**, which opens that work on its planet instead of sending visitors to the homepage. Closing the card keeps visitors on the same planet. Local drafts never get these links. If the published work link is removed or replaced, the old Orbfolk address opens the planet with a notice instead of opening a different work.
+
 The Arthera Workshop example uses a still from the [Aria Code v0.170.0 repository demo](https://github.com/artheras/aria-code/blob/main/docs/assets/demo-coding.gif).
 
 To pin one landmark on the public profile, select the building in **Prepare to publish**, then choose it under **Pin a landmark**. The optional `world.pinnedPlot` must match a plot in the submitted public buildings. No selection means no pinned card.
