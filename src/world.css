@@ -574,3 +574,13 @@ body[data-entry="active"][data-world-view="own"] .orbital{width:min(1040px,100%,
 #building-kit-options strong,#building-kit-options span{display:block}
 #building-kit-options span{font-size:.75rem;color:#c2bcb1;margin-top:.18rem}
 #building-form label[hidden]{display:none}
+
+/* On the welcome screen, browsing and starting a private world are peer paths. */
+.welcome-actions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+.welcome-actions #start-create{padding:12px 20px;border-radius:999px}
+.welcome-note{margin:10px 0 0;font-size:12px;color:#bcb7ad}
+.first-building{width:min(580px,100%);margin:14px auto 0;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:12px;border:1px solid #35312e;border-radius:9px;background:#141413;text-align:left}
+.first-building strong{font-size:14px}
+.first-building p{margin:3px 0 0;font-size:12px;color:#c4beb3;line-height:1.4}
+.first-building button{flex:none}
+@media(max-width:460px){.first-building{align-items:flex-start;flex-direction:column}}
