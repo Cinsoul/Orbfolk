@@ -24,6 +24,25 @@ export function parseWorkshopDelivery(raw,item){
  return Object.freeze({...d,title:plain(d.title,100),shots:Object.freeze(d.shots.map(s=>plain(s,180))),post:plain(d.post,280)});
 }
 
+// A starter outline built solely from Rivet's public receipt. It does not
+// claim that the demo was recorded or that anything shipped.
+export function frameStarterDraft(item){
+ const brief=workshopBriefFile(item);
+ if(!Number.isSafeInteger(item.count)||item.count<1)throw Error('The source needs passing checks.');
+ const clean=String(item.title??'').replace(/[<>\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/gu,' ').replace(/\s+/gu,' ').trim();
+ const clipped=limit=>Array.from(clean).reduce((out,c)=>out.length+c.length<=limit?out+c:out,'').trim()||'Orbfolk update';
+ const headline=clipped(80);
+ return parseWorkshopDelivery(JSON.stringify({
+  ...brief.returnShape,title:headline+' · Demo outline',
+  shots:[
+   'Set the scene in the running build. Show the starting view for: '+clipped(100)+'.',
+   'Perform the changed interaction once at normal speed. Hold on the visible result; do not imply a release.',
+   'End on PR #'+item.number+' at '+item.sha.slice(0,7)+' and show its passing checks as evidence.'
+  ],
+  post:'Orbfolk development preview: '+clipped(110)+'. PR #'+item.number+' has passing checks at '+item.sha.slice(0,7)+'. Demo outline for review; not a release announcement.'
+ }),item);
+}
+
 // Plain text makes this downloadable without rendering untrusted creative markup.
 export function approvedReleaseText(handoff,receipt){
  const {phase,item,delivery}=handoff;

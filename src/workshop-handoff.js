@@ -26,15 +26,16 @@ export function workerStatus({phase,item,returnedTo,delivery},checking=false) {
 }
 
 export function workshopHandoff() {
-  let phase='idle', item=null, played=false, returnedTo=null, delivery=null, revision=1, engineering=1;
+  let phase='idle', item=null, played=false, returnedTo=null, delivery=null, origin=null, revision=1, engineering=1;
   return {
     get phase(){return phase;},
     get item(){return item;},
     get returnedTo(){return returnedTo;},
     get delivery(){return delivery;},
-    attachDelivery(raw){
+    get origin(){return origin;},
+    attachDelivery(raw,source='import'){
       if(!item?.sha||!(phase==='review'||(phase==='returned'&&returnedTo==='frame')))throw Error('Bring back a result during creative review.');
-      delivery=parseWorkshopDelivery(raw,item);phase='review';returnedTo=null;return delivery;
+      delivery=parseWorkshopDelivery(raw,item);origin=source==='starter'?'starter':'import';phase='review';returnedTo=null;return delivery;
     },
     // IDs will come from validated work receipts when a real data source is added.
     beginSample(){
@@ -54,7 +55,7 @@ export function workshopHandoff() {
         revisedBy, engineeringRevision:engineering});
       phase='idle';returnedTo=null;return true;
     },
-    invalidate(){phase='stale';delivery=null;},
+    invalidate(){phase='stale';delivery=null;origin=null;},
     reopenReview(){
       if(phase!=='accepted'&&phase!=='exhibit')return false;
       phase='review';return true;
@@ -75,10 +76,10 @@ export function workshopHandoff() {
     },
     returnTo(worker){
       if(phase!=='review'||!['rivet','frame'].includes(worker))return false;
-      returnedTo=worker;delivery=null;phase='returned';return true;
+      returnedTo=worker;delivery=null;origin=null;phase='returned';return true;
     },
     reset(){
-      phase='idle';item=null;played=false;returnedTo=null;delivery=null;revision=engineering=1;
+      phase='idle';item=null;played=false;returnedTo=null;delivery=null;origin=null;revision=engineering=1;
     },
   };
 }
