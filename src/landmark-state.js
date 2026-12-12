@@ -226,7 +226,7 @@ export function entrancePlanting(id){
   const inner=i?site.steps[i-1]:site.depth,w=1.11+i*.24;
   return [0,1].map(j=>({x:site.door.x+side*(w+.39+j*.56),z:inner+(outer-inner)*(.28+j*.35),h:.43+i*.12+j*.11,kind:'grass'}));
  }));
- if(id==='arthera')return [{x:site.door.x-11.8,z:site.arrival-.52,h:1.8,kind:'flower'}];
+ if(id==='arthera')return [{x:site.door.x-2.92,z:site.depth+.64,h:1.66,kind:'flower'}];
  return [];
 }
 export function landmarkGarden(globe,site,id,publicWork){
@@ -237,6 +237,10 @@ export function landmarkGarden(globe,site,id,publicWork){
   const {x,z,h,kind}=p,root=project(x,0,z);
   if(root[2]<.045)continue;
   const leaf=(points,colour)=>strokes.push({points:points.map(([a,b,c])=>project(x+a,b,z+c)),colour});
+  if(kind==='flower'){
+   leaf([[-.60,.06,-.40],[.60,.06,-.40],[.60,.06,.40],[-.60,.06,.40]],'#84786a');
+   leaf([[-.60,0,.40],[.60,0,.40],[.60,.06,.40],[-.60,.06,.40]],'#514b42');
+  }
   leaf([[-.18,0,0],[.15,0,0],[.33,h*.78,.10],[.12,h*.55,.08]],'#626e50');
   leaf([[.08,0,0],[-.23,0,0],[-.53,h*.69,-.20],[-.36,h*.58,-.14]],'#869077');
   leaf([[-.08,0,0],[.11,0,0],[.06,h,-.07],[-.09,h*.82,0]],'#9aa38b');
@@ -259,4 +263,17 @@ export function paintLandmarkGarden(ctx,{strokes,flower},scale){
   }
   ctx.fillStyle='#8d703f';ctx.fillRect(flower.x-d*.40,flower.y-d*.40,d*.8,d*.8);
  }
+}
+
+// Split two 44 px hit boxes away from each other, while keeping each
+// visible feature inside its own target. The mesh does not move.
+export function adjacentGardenTargets(flower,door){
+ if(!flower||!door)return null;
+ const first={x:door.left,y:door.top},second={x:flower.x,y:flower.y};
+ const dx=second.x-first.x,dy=second.y-first.y;
+ const axis=Math.abs(dx)>=Math.abs(dy)?'x':'y',delta=second[axis]-first[axis];
+ if(Math.abs(delta)<9)return null;
+ const shift=Math.max(0,(44.5-Math.abs(delta))/2)*Math.sign(delta);
+ first[axis]-=shift;second[axis]+=shift;
+ return {door:first,flower:second};
 }

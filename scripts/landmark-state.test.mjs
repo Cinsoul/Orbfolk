@@ -152,3 +152,20 @@ test('only an explicitly published work gets a flower',async()=>{
  const flower=landmarkGarden(globe,site,'arthera',publishedWork(FIRST_WORLD,'aria-code')).flower;
  assert.equal(flower.work.exhibit.url,'https://github.com/artheras/aria-code');
 });
+
+test('workshop planter stays beside the stair and both controls keep their visual center clickable',async()=>{
+ const {entrancePlanting,adjacentGardenTargets}=await import('../src/landmark-state.js');
+ const {EMBEDDED_LANDMARKS}=await import('../src/planet-construction.js');
+ const {door,depth}=EMBEDDED_LANDMARKS.arthera;
+ const [plant]=entrancePlanting('arthera');
+ assert.ok(Math.abs(plant.x-door.x)<3.1&&plant.z-depth<.75);
+ for(const flower of [{x:117,y:103},{x:99,y:89},{x:88,y:105}]){
+  const result=adjacentGardenTargets(flower,{left:100,top:100});
+  assert.ok(result);
+  const {door,flower:f}=result;
+  assert.ok(Math.max(Math.abs(door.x-f.x),Math.abs(door.y-f.y))>44);
+  assert.ok(Math.max(Math.abs(100-door.x),Math.abs(100-door.y))<22);
+  assert.ok(Math.max(Math.abs(flower.x-f.x),Math.abs(flower.y-f.y))<22);
+ }
+ assert.equal(adjacentGardenTargets({x:101,y:101},{left:100,top:100}),null);
+});

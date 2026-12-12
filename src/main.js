@@ -5,7 +5,7 @@ import {crewAction,crewMember,crewTask,CREW_LIMIT} from './crew-action.js';
 import {mountSurfaceCrew,CREW_STATIONS} from './surface-crew.js';
 import {initWorkshopCrew} from './workshop-crew.js';
 import {TASK_ROLES,TASK_TOOLS} from './workshop-delivery.js';
-import {rememberSurface,returnToSurface,terrainFoundation,drawCampusOnTerrain,sphericalLandmarkGeometry,paintSphericalLandmark,landmarkGarden,paintLandmarkGarden} from './landmark-state.js';
+import {rememberSurface,returnToSurface,terrainFoundation,drawCampusOnTerrain,sphericalLandmarkGeometry,paintSphericalLandmark,landmarkGarden,paintLandmarkGarden,adjacentGardenTargets} from './landmark-state.js';
 import {LANDMARKS,CHAPTER_LANDMARKS,publicLandmarkAt,publicLandmarkLink,workshopBrief} from './landmark-route.js';
 import {bayesViewer} from './bayes-viewer.js';
 import {ZONES,CAPACITY,surfaceItems,pageItems,appearance,publicCharacter} from './world-zones.js';
@@ -304,20 +304,27 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    }else hit.style.top=(200*(bodyY-size*(role==='host'?.045:.040))/size).toFixed(2)+'%';
    hit.style.setProperty('--hit-height',role==='host'?(size*.102).toFixed(1)+'px':'46px');
    hit.style.setProperty('--hit-width',role==='host'?(size*.068).toFixed(1)+'px':'46px');
-   const blossom=by('work-flower'), edge=23;
-   // Keep the flower's second entry point independent of the doors and the
-   // avatar at this angle; the work remains in the workshop if it is crowded.
-   const safeFlower=flower&&flower.x>=edge&&flower.x<=size-edge&&flower.y>=edge&&flower.y<=size/2-edge&&
-     !painted.some(({id,pinPoint:p})=>p&&Math.abs(flower.x-p.left)<(id==="arthera"?44:69)&&Math.abs(flower.y-p.top)<44)&&
-     !(tracked&&!occluded&&Math.abs(flower.x-tracked.x)<39&&Math.abs(flower.y-tracked.y)<44)&&
-     !surfaceTeam.workers.some(w=>visibleWorker(w)&&!w.el.hidden&&
-       Math.abs(flower.x-parseFloat(w.el.style.left)*size/100)<41&&
-       Math.abs(flower.y-parseFloat(w.el.style.top)*size/200+14)<42);
+   const blossom=by('work-flower'), edge=22.5;
+   const doorPoint=painted.find(({id})=>id==='arthera')?.pinPoint;
+   const targets=adjacentGardenTargets(flower,doorPoint);
+   const fits=p=>p.x>=edge&&p.x<=size-edge&&p.y>=edge&&p.y<=size/2-edge;
+   const overlaps=(a,b,w,h)=>Math.abs(a.x-b.x)<w&&Math.abs(a.y-b.y)<h;
+   const safeFlower=targets&&fits(targets.flower)&&fits(targets.door)&&
+     !painted.some(({id,pinPoint:p})=>id!=='arthera'&&p&&overlaps(targets.flower,{x:p.left,y:p.top},69,44))&&
+     !(tracked&&!occluded&&overlaps(targets.flower,{x:tracked.x,y:tracked.y},39,44))&&
+     !surfaceTeam.workers.some(w=>visibleWorker(w)&&!w.el.hidden&&overlaps(targets.flower,{
+       x:parseFloat(w.el.style.left)*size/100,y:parseFloat(w.el.style.top)*size/200-22
+     },44,44));
    blossom.hidden=!safeFlower;
    if(safeFlower){
      paintLandmarkGarden(ctx,{strokes:[],flower},r*.027);
-     blossom.style.left=(100*flower.x/size).toFixed(2)+'%';
-     blossom.style.top=(200*flower.y/size).toFixed(2)+'%';
+     const door=landmarkPins.get('arthera');
+     door.style.left=(targets.door.x*100/size).toFixed(2)+'%';
+     door.style.top=(targets.door.y*200/size).toFixed(2)+'%';
+     blossom.style.left=(targets.flower.x*100/size).toFixed(2)+'%';
+     blossom.style.top=(targets.flower.y*200/size).toFixed(2)+'%';
+     blossom.style.setProperty('--bloom-x',(flower.x-targets.flower.x).toFixed(2)+'px');
+     blossom.style.setProperty('--bloom-y',(flower.y-targets.flower.y).toFixed(2)+'px');
    }
    const stride=walking?.done?0:Math.sin(walkTime*gait*gaitSpeed*Math.PI*2);
    const bodyOffset=.75*Math.abs(stride);
