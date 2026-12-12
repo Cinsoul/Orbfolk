@@ -7,7 +7,7 @@ import {mountSurfaceCrew,CREW_STATIONS} from './surface-crew.js';
 import {initWorkshopCrew} from './workshop-crew.js';
 import {TASK_ROLES,TASK_TOOLS} from './workshop-delivery.js';
 import {rememberSurface,returnToSurface,terrainFoundation,drawCampusOnTerrain,sphericalLandmarkGeometry,paintSphericalLandmark,landmarkGarden,paintLandmarkGarden,adjacentGardenTargets} from './landmark-state.js';
-import {LANDMARKS,CHAPTER_LANDMARKS,publicLandmarkAt,publicLandmarkLink,workshopBrief} from './landmark-route.js';
+import {LANDMARKS,CHAPTER_LANDMARKS,publicLandmarkAt,publicLandmarkLink,publicWorkAt,publicWorkLink,workshopBrief} from './landmark-route.js';
 import {bayesViewer} from './bayes-viewer.js';
 import {ZONES,CAPACITY,surfaceItems,pageItems,appearance,publicCharacter} from './world-zones.js';
 import {FIRST_WORLD,WORLD_FLOWS,directoryPage,findPublicWorlds,publicWorldAt,publicWorldLink,discoveryVisibility,directoryWorldId,readWorldFollowing} from './world-directory.js';
@@ -937,11 +937,12 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
      by('building-blueprint-status').textContent='Design downloaded without name, story or plot.';
    }catch(e){by('building-blueprint-status').textContent=e.message;}
  };
- function focusBuilding(spec){
+ function faceSite(site,chapter=1){
    endWalk(false);pause();if(frame){clearTimeout(frame);frame=0;}
-   turn=customSite(spec).longitude-Math.PI/2;tilt=.376;phase=0;
-   show(1,true);draw();restart();by('world-name').focus();
+   turn=site.longitude-Math.PI/2;tilt=.376;phase=0;
+   show(chapter,true);draw();restart();by('world-name').focus({preventScroll:true});
  }
+ function focusBuilding(spec){faceSite(customSite(spec));}
  function plotAt(e){
    const b=plotMap.getBoundingClientRect();
    return snapPlot((e.clientX-b.left)/b.width,(e.clientY-b.top)/b.height,owned?.marks??[],editingBuilding?.id);
@@ -1100,7 +1101,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  const exhibitDialog=by('exhibit-dialog'),exhibitForm=by('exhibit-content-form');
  const exhibitKeys=['title','url','description','previewImage'];
  const exhibitValues=()=>Object.fromEntries(exhibitKeys.map(key=>[key,by('exhibit-work-'+key).value]));
- let exhibitPart=null,exhibitOwner=false;
+ let exhibitPart=null,exhibitOwner=false,directExhibit=null;
  function hideExhibitEditor(){
    exhibitForm.hidden=true;exhibitForm.reset();by('exhibit-edit').setAttribute('aria-expanded','false');
    for(const panel of exhibitForm.querySelectorAll('details'))panel.open=false;
@@ -1121,7 +1122,8 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    paintExhibit(by('exhibit-content'),present.exhibit);
    by('exhibit-edit').hidden=!exhibitOwner;
    by('exhibit-return').hidden=!visitor;
-   by('exhibit-propose').hidden=mode!=='community'||!published||!present.exhibit;
+   by('exhibit-public-actions').hidden=mode!=='community'||!published||!present.exhibit;
+   exhibitDialog.querySelector('[data-close="exhibit-dialog"]').textContent=mode==='community'?'Back to planet':'Close';
    open(exhibitDialog);
    exhibitDialog.scrollTop=0;
    by('exhibit-building-title').focus({preventScroll:true});
@@ -1185,7 +1187,22 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  exhibitDialog.addEventListener('cancel',e=>{
    if(exhibitHasUnsavedChanges()){e.preventDefault();readyToLeaveExhibitEditor();}
  });
- exhibitDialog.addEventListener('close',()=>{if(!exhibitDialog.open)hideExhibitEditor();});
+ exhibitDialog.addEventListener('close',()=>{
+   if(exhibitDialog.open)return;
+   hideExhibitEditor();
+   if(directExhibit){
+     const {world,id}=directExhibit;directExhibit=null;
+     if(published===world){
+       setPublicAddress(world);
+       const pin=exhibitPins.get(id);
+       (pin&&!pin.hidden?pin:by('world-name')).focus({preventScroll:true});
+     }
+   }
+ });
+ by('exhibit-share-work').onclick=()=>{
+   if(mode==='community'&&published&&exhibitPart?.exhibit)
+     sharePublishedWork('plot-'+exhibitPart.building.plot,exhibitPart.exhibit.title);
+ };
  by('exhibit-visitor').onclick=()=>{if(readyToLeaveExhibitEditor())showExhibit(exhibitPart,true);};
  by('exhibit-return').onclick=()=>{if(exhibitPart){showExhibit(exhibitPart);startExhibitEditor();}};
  function syncExhibitPins(){
@@ -1438,7 +1455,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  };
  function setPublicAddress(item){
    const next=new URL(location.href);
-   next.searchParams.delete('place');
+   next.searchParams.delete('place');next.searchParams.delete('work');
    if(item)next.searchParams.set('world',item===FIRST_WORLD?'xindi':item.id);
    else next.searchParams.delete('world');
    if(next.href!==location.href)history.replaceState(history.state,'',next.href);
@@ -2264,6 +2281,12 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  function shareLandmark(id){
    showShareLink({url:publicLandmarkLink(location.href,id),title:'Share landmark',context:LANDMARKS[id].title});
  }
+ function sharePublishedWork(key,title){
+   const url=publicWorkLink(location.href,published,community,key);
+   if(url)showShareLink({url,context:published.world.name+' · '+title,title:'Share work'});
+ }
+ by('workshop-share-work').onclick=()=>sharePublishedWork('aria-code',FEATURED_EXHIBIT.title);
+ by('workshop-share-website').onclick=()=>sharePublishedWork('arthera-site',ARTHERA_WEBSITE.title);
  by('workshop-share').onclick=()=>shareLandmark('arthera');
  by('lab-share').onclick=()=>shareLandmark('particle-lab');
  const workshopTools=by('workshop-tools'),campusContent=by('campus-content'),roomToggle=by('workshop-room-open');
@@ -2317,8 +2340,9 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    interruptIdle();campusRoom.showModal();
    campusRoom.scrollTop=0;
    if(isWorkshop){
-     const featured=workKey&&flowerWork?.key===workKey
-       ?by('workshop-repository').querySelector('a'):null;
+     if(workKey==='arthera-site')by('workshop-site').open=true;
+     const featured=workKey==='arthera-site'?by('workshop-exhibit').querySelector('a'):
+       workKey&&flowerWork?.key===workKey?by('workshop-repository').querySelector('a'):null;
      if(featured){featured.focus({preventScroll:true});featured.scrollIntoView({block:'nearest'});}
      else by('workshop-heading').focus({preventScroll:true});
    }else{showCampusView();by('campus-close').focus();}
@@ -2365,9 +2389,22 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  mountResidentNotes({reviewed:community,getWorld:()=>published,getPlace:()=>landmarkId,
    getWork:b=>b.dataset.workKey??(mode==='community'&&exhibitPart?.exhibit?'plot-'+exhibitPart.building.plot:null),href:()=>location.href});
  const fromLink=publicWorldAt(location.href,community),fromPlace=publicLandmarkAt(location.href);
+ const fromWork=publicWorkAt(location.href,community);
  if(fromLink){
    visitPublished(fromLink);
-   if(fromLink===FIRST_WORLD&&fromPlace){
+   if(fromWork?.world===fromLink){
+     const href=publicWorkLink(location.href,fromLink,community,fromWork.key);
+     if(href)history.replaceState(history.state,'',href);
+     if(fromWork.place==='arthera'){
+       faceSite(STARTER_BUILDINGS.arthera,3);
+       showPublicLandmark('arthera',landmarkPins.get('arthera'),{workKey:fromWork.key});
+     }else{
+       const part=active.marks.find(item=>item.building?.plot===fromWork.plot);
+       if(part){focusBuilding(part.building);directExhibit={world:fromLink,id:part.id};showExhibit(part);}
+     }
+   }else if(fromWork===null){
+     notice('That work is no longer available at this link. You can still explore this world.');
+   }else if(fromLink===FIRST_WORLD&&fromPlace){
      history.replaceState(history.state,'',publicLandmarkLink(location.href,fromPlace));
      showPublicLandmark(fromPlace,by('world-name'));
    }

@@ -1,3 +1,6 @@
+import {FIRST_WORLD,publicWorldAt,publicWorldLink} from './world-directory.js';
+import {exhibitSpec} from './exhibit.js';
+
 export const LANDMARKS={
  bayes:{label:'Bayes',title:'Bayes Business School',meta:'2022 · London',role:'Business with Finance · Began undergraduate studies in 2022',mark:'bayes-2021.svg',markAlt:'Bayes Business School historical mark',inside:'Study space',description:'The Drysdale Building at Northampton Square is the reference for this stop. The study space is a simplified model, not a scan or a record of the rooms I used.',links:[['Undergraduate campus','https://www.bayes.citystgeorges.ac.uk/about/find-us'],['Architect’s reference','https://www.lts-architects.co.uk/project/drysdale-building/']]},
  essec:{label:'ESSEC',title:'ESSEC Business School',meta:'2024 · France',role:'Global BBA · Exchange studies',mark:'essec.svg',markAlt:'ESSEC Business School mark',inside:null,description:'The white canopy, dark window frames and glass doors are inspired by the older Cergy entrance. This is an architectural reference, not a recreation of a specific room or a claim about where I studied.',links:[['ESSEC’s 2022 entrance reference','https://essec.edu/fr/actualites/journees-portes-ouvertes-2022-venez-vivre-lexperience-essec-le-29-janvier/']]},
@@ -26,6 +29,51 @@ export function publicLandmarkLink(href,id){
  const url=new URL(href);url.search='';url.hash='';
  url.searchParams.set('world','xindi');url.searchParams.set('place',id==='particle-lab'?'orbfolk':id);
  return url.toString();
+}
+
+// A public route matches a reviewed work, never a local object or a URL from the query.
+const founderWorkKeys=new Set(['aria-code','arthera-site']);
+function publicWorkTag(exhibit){
+ const work=exhibitSpec(exhibit);
+ if(!work)return null;
+ // Version-neutral link fingerprint; the public destination is still read from the catalog.
+ let hash=0xcbf29ce484222325n;
+ for(const c of work.url)hash=BigInt.asUintN(64,(hash^BigInt(c.codePointAt(0)))*0x100000001b3n);
+ return hash.toString(16).padStart(16,'0');
+}
+
+export function publicWorkLink(href,world,reviewed,key){
+ const base=publicWorldLink(href,world,reviewed);
+ if(!base)return null;
+ if(world===FIRST_WORLD){
+   if(!founderWorkKeys.has(key))return null;
+   const url=new URL(publicLandmarkLink(base,'arthera'));
+   url.searchParams.set('work',key);
+   return url.toString();
+ }
+ if(typeof key!=='string'||!/^plot-[0-7]$/.test(key))return null;
+ const plot=Number(key.slice(5)),tag=publicWorkTag(world.world?.buildings?.find(b=>b.plot===plot)?.exhibit);
+ if(!tag)return null;
+ const url=new URL(base);url.searchParams.set('work',key+'-'+tag);
+ return url.toString();
+}
+
+export function publicWorkAt(href,reviewed){
+ const url=new URL(href), keys=url.searchParams.getAll('work');
+ if(!keys.length)return undefined;
+ const world=publicWorldAt(href,reviewed);
+ if(!world||keys.length!==1)return null;
+ const [key]=keys;
+ if(world===FIRST_WORLD){
+   return publicLandmarkAt(href)==='arthera'&&founderWorkKeys.has(key)?{world,key,place:'arthera'}:null;
+ }
+ if(url.searchParams.has('place'))return null;
+ const parsed=/^plot-([0-7])-([a-f0-9]{16})$/.exec(key);
+ if(!parsed)return null;
+ const matches=(world.world?.buildings??[]).filter(b=>publicWorkTag(b.exhibit)===parsed[2]);
+ // If a work has moved, follow it only when exactly one review-listed building matches.
+ const building=matches.find(b=>b.plot===Number(parsed[1]))??(matches.length===1?matches[0]:null);
+ return building?{world,key:'plot-'+building.plot,plot:building.plot}:null;
 }
 
 export function workshopBrief(href,topic,proposal){

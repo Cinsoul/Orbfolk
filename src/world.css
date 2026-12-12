@@ -851,3 +851,6 @@ dialog.create-world{width:min(930px,calc(100% - 24px));overflow:hidden;border-ra
 }
 
 #submission-dialog :is(button,summary,a,label){-webkit-tap-highlight-color:transparent}
+
+#exhibit-public-actions[hidden]{display:none}
+#workshop-share-work,#workshop-share-website,#exhibit-share-work{color:#cfcfcf}

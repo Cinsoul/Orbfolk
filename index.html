@@ -372,11 +372,13 @@
    <div class="workshop-feature-actions">
     <a class="text-action" href="https://raw.githubusercontent.com/artheras/aria-code/efbaa980945c2f6550a9ea79310e3e6f94b2016d/docs/assets/demo-coding.gif" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Watch demo</a>
     <button type="button" class="text-action work-proposal" data-open-visitor-notes="work" data-work-key="aria-code" aria-haspopup="dialog">Propose a collaboration</button>
+    <button type="button" id="workshop-share-work" class="profile-share-icon" aria-label="Share work" title="Share work" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m-4 4 4-4 4 4M7 11H5v9h14v-9h-2"/></svg></button>
    </div>
    <details id="workshop-site" class="landmark-disclosure">
     <summary>Arthera website</summary>
     <div id="workshop-exhibit" class="exhibit-card"></div>
     <button type="button" class="text-action work-proposal" data-open-visitor-notes="work" data-work-key="arthera-site" aria-haspopup="dialog">Propose a collaboration on Arthera</button>
+    <button type="button" id="workshop-share-website" class="text-action" aria-haspopup="dialog">Share work</button>
    </details>
    <div class="context-actions workshop-secondary">
     <button type="button" id="workshop-room-open" class="text-action" aria-expanded="false" aria-controls="campus-content">Explore the building</button>
@@ -748,7 +750,10 @@
   </div>
   <div id="exhibit-display">
    <div class="exhibit-card" id="exhibit-content"></div>
-   <button id="exhibit-propose" type="button" class="text-action work-proposal" data-open-visitor-notes="work" aria-haspopup="dialog" hidden>Propose a collaboration</button>
+   <div id="exhibit-public-actions" class="workshop-feature-actions" hidden>
+    <button id="exhibit-propose" type="button" class="text-action work-proposal" data-open-visitor-notes="work" aria-haspopup="dialog">Propose a collaboration</button>
+    <button id="exhibit-share-work" type="button" class="text-action" aria-haspopup="dialog">Share work</button>
+   </div>
    <p class="soft" id="exhibit-empty" hidden></p>
   </div>
   <form id="exhibit-content-form" hidden>
