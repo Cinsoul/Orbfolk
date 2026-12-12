@@ -25,7 +25,7 @@ test('the welcome ridge leaves space for the full character above the surface at
  const {planetFrame,WELCOME_RIDGE_HEADROOM}=await import('../src/particle-surface.js');
  for(const width of [320,375,760,1000]){
   const g=planetFrame(width,1.4,.376,true);
-  // Hat apex is 42 SVG units above the feet; no orientation can reduce the center clearance.
+  // Keep the earlier 42-unit clearance budget so the smaller welcome figure never clips.
   assert.ok(g.ridgeY(g.c)*500/width-(42+.4)>=11);
   assert.ok(Math.abs(g.ridgeY(g.c)*500/width-WELCOME_RIDGE_HEADROOM)<1e-9);
   for(const fraction of [-.42,-.21,.21,.42])assert.ok(g.ridgeY(g.c+fraction*g.r)>=g.ridgeY(g.c));
@@ -39,6 +39,13 @@ test('the smaller welcome silhouette uses a monochrome palette',async()=>{
  assert.equal(DEFAULT_EXPLORER_SCALE,.8);
  const colors=[...art.matchAll(/#([a-f0-9]{2})([a-f0-9]{2})([a-f0-9]{2})/gi)];
  assert.ok(colors.length>3&&colors.every(([,r,g,b])=>r===g&&g===b));
+ assert.match(art,/<g id="trail-figure" data-avatar="stick"/);
+ assert.match(art,/<circle id="trail-head"/);
+ assert.match(art,/<path id="trail-body" d="M0-22v11"/);
+ assert.equal((art.match(/<circle\b/g)??[]).length,1);
+ const host=html.slice(html.indexOf('<g id="host-explorer"'),html.indexOf('<g id="walker-position"'));
+ assert.doesNotMatch(host,/data-avatar="stick"/);
+
 });
 
 test('the welcome character is inert but the featured explorer opens a profile after entry',async()=>{
