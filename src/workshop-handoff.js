@@ -55,6 +55,10 @@ export function workshopHandoff() {
       phase='idle';returnedTo=null;return true;
     },
     invalidate(){phase='stale';delivery=null;},
+    reopenReview(){
+      if(phase!=='accepted'&&phase!=='exhibit')return false;
+      phase='review';return true;
+    },
     exhibit(){
       if(phase!=='accepted')return false;
       phase='exhibit';return true;

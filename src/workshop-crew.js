@@ -1,4 +1,4 @@
-import {workshopBriefFile} from './workshop-delivery.js';
+import {workshopBriefFile,approvedReleaseText} from './workshop-delivery.js';
 import {HANDOFF_LABELS, workerStatus, workshopHandoff} from './workshop-handoff.js';
 import {readWorkshopSource, SourceProblem} from './workshop-source.js';
 
@@ -12,6 +12,7 @@ export function initWorkshopCrew(panel) {
  const stage=by('stage'),poster=by('poster'),role=by('role'),note=by('check'),evidence=by('evidence');
  const receive=by('receive'),accept=by('approve'),revise=by('return'),reset=by('reset');
  const live=by('live'),exhibit=by('exhibit'),recheck=by('recheck');
+ const release=by('release-export'),unapprove=by('unapprove');
  const resume=by('resume'),revisionNote=by('revision-note');
  const route=by('route'),provenance=by('provenance'),deliverable=by('deliverable');
  const pr=by('pr-number'),creative=by('creative-return'),creativeText=by('creative-json'),creativeError=by('creative-status');
@@ -70,9 +71,11 @@ export function initWorkshopCrew(panel) {
   revise.hidden=phase!=='review'||Boolean(item?.sha&&!delivery);
   accept.hidden=revise.hidden;
   exhibit.hidden=phase!=='accepted';
+  unapprove.hidden=!['accepted','exhibit'].includes(phase)||!item?.sha;
+  release.hidden=unapprove.hidden||!delivery;
   recheck.hidden=!item?.sha||!['review','accepted','exhibit'].includes(phase);
   reset.hidden=!item;
-  for(const b of [accept,revise,exhibit,recheck])b.disabled=!!request;
+  for(const b of [accept,revise,exhibit,recheck,release,unapprove])b.disabled=!!request;
   live.disabled=!!request||!ready;
  }
  function interrupt(){frameSequence++;cancelAnimationFrame(raf);started=false;}
@@ -156,6 +159,11 @@ export function initWorkshopCrew(panel) {
     if(handoff.beginReal(receipt))arrival();
    }else if(action==='approve'&&handoff.decide(true)){paint();focus=exhibit;}
    else if(action==='exhibit'&&handoff.exhibit()){paint();move('exhibit');focus=recheck;}
+   else if(action==='export'){
+    const value=approvedReleaseText(handoff,receipt);
+    downloadWorkshop(value,'orbfolk-release-pr-'+receipt.number+'-'+receipt.revision+'.txt','text/plain;charset=utf-8');
+    setNote('Approved draft downloaded. Nothing was published or sent.');
+   }
    if(handoff.phase==='exhibit'){
     clearTimeout(timer);
     timer=setTimeout(()=>verify('recheck'),240000);
@@ -172,13 +180,23 @@ export function initWorkshopCrew(panel) {
   }
  }
  live.onclick=()=>verify('load');
+ function downloadWorkshop(value,name,type){
+   const url=URL.createObjectURL(new Blob([value],{type}));
+   const link=document.createElement('a');link.href=url;link.download=name;
+   document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);
+ }
+ release.onclick=()=>{if(!release.hidden&&!request)verify('export');};
+ unapprove.onclick=()=>{
+  if(request||!handoff.reopenReview())return;
+  clearTimeout(timer);interrupt();player?.draw(player.duration);
+  setNote('Approval cleared. Review again before exporting or opening the stand.');
+  paint();accept.focus({preventScroll:true});
+ };
  by('brief-download').onclick=()=>{
   if(creative.hidden||request)return;
   try{
    const brief=workshopBriefFile(handoff.item);
-   const url=URL.createObjectURL(new Blob([JSON.stringify(brief,null,2)],{type:'application/json'}));
-   const a=document.createElement('a');a.href=url;a.download='orbfolk-frame-pr-'+brief.source.pull+'.json';
-   document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);
+   downloadWorkshop(JSON.stringify(brief,null,2),'orbfolk-frame-pr-'+brief.source.pull+'.json','application/json');
   }catch(e){creativeError.textContent=e.message;}
  };
  by('creative-import').onclick=()=>{
