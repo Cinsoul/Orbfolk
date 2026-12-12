@@ -217,3 +217,46 @@ export function paintSphericalLandmark(ctx,{surfaces}){
   ctx.lineWidth=.34;ctx.strokeStyle=colour;ctx.stroke();
  }
 }
+
+// Landscape points use the building's local tangent frame. Their roots stay
+// on the sphere, leaving the steps and the actual entrance unobstructed.
+export function entrancePlanting(id){
+ const site=EMBEDDED_LANDMARKS[id];
+ if(id==='bayes')return [-1,1].flatMap(side=>site.steps.flatMap((outer,i)=>{
+  const inner=i?site.steps[i-1]:site.depth,w=1.11+i*.24;
+  return [0,1].map(j=>({x:site.door.x+side*(w+.39+j*.56),z:inner+(outer-inner)*(.28+j*.35),h:.43+i*.12+j*.11,kind:'grass'}));
+ }));
+ if(id==='arthera')return [{x:site.door.x-11.8,z:site.arrival-.52,h:1.8,kind:'flower'}];
+ return [];
+}
+export function landmarkGarden(globe,site,id,publicWork){
+ const project=(x,y,z)=>globe.project(...landmarkGroundPoint(site,x,y,z));
+ const strokes=[];let flower=null;
+ for(const p of entrancePlanting(id)){
+  if(p.kind==='flower'&&!publicWork)continue;
+  const {x,z,h,kind}=p,root=project(x,0,z);
+  if(root[2]<.045)continue;
+  const leaf=(points,colour)=>strokes.push({points:points.map(([a,b,c])=>project(x+a,b,z+c)),colour});
+  leaf([[-.18,0,0],[.15,0,0],[.33,h*.78,.10],[.12,h*.55,.08]],'#626e50');
+  leaf([[.08,0,0],[-.23,0,0],[-.53,h*.69,-.20],[-.36,h*.58,-.14]],'#869077');
+  leaf([[-.08,0,0],[.11,0,0],[.06,h,-.07],[-.09,h*.82,0]],'#9aa38b');
+  if(kind==='flower'){
+   const point=project(x,h,z);
+   flower={x:point[0],y:point[1],depth:point[2],root,work:publicWork};
+  }
+ }
+ return {strokes,flower};
+}
+export function paintLandmarkGarden(ctx,{strokes,flower},scale){
+ for(const {points,colour} of strokes){
+  ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();
+  ctx.fillStyle=colour;ctx.fill();
+ }
+ if(flower){
+  const d=Math.max(1.55,scale*.53);
+  for(const [dx,dy] of [[0,-1],[-1,0],[1,0],[0,1]]){
+   ctx.fillStyle='#ddd9bb';ctx.fillRect(flower.x+dx*d-d*.48,flower.y+dy*d-d*.48,d*.96,d*.96);
+  }
+  ctx.fillStyle='#8d703f';ctx.fillRect(flower.x-d*.40,flower.y-d*.40,d*.8,d*.8);
+ }
+}

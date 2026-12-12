@@ -5,7 +5,7 @@ import {crewAction,crewMember,crewTask,CREW_LIMIT} from './crew-action.js';
 import {mountSurfaceCrew,CREW_STATIONS} from './surface-crew.js';
 import {initWorkshopCrew} from './workshop-crew.js';
 import {TASK_ROLES,TASK_TOOLS} from './workshop-delivery.js';
-import {rememberSurface,returnToSurface,terrainFoundation,drawCampusOnTerrain,sphericalLandmarkGeometry,paintSphericalLandmark} from './landmark-state.js';
+import {rememberSurface,returnToSurface,terrainFoundation,drawCampusOnTerrain,sphericalLandmarkGeometry,paintSphericalLandmark,landmarkGarden,paintLandmarkGarden} from './landmark-state.js';
 import {LANDMARKS,CHAPTER_LANDMARKS,publicLandmarkAt,publicLandmarkLink,workshopBrief} from './landmark-route.js';
 import {bayesViewer} from './bayes-viewer.js';
 import {ZONES,CAPACITY,surfaceItems,pageItems,appearance,publicCharacter} from './world-zones.js';
@@ -20,7 +20,7 @@ import {parsePlanetPack,communityWorld,PLANET_PACK_MAX_BYTES,publishedPack,packS
 import {worldNameConflict,worldNameKey} from './world-names.js';
 import {DEFAULT_EXPLORER_SCALE,explorerProfileEnabled,HOST_WALK,hostArmArt,hostHeading,hostLegArt,publicWalker,surfaceStride,welcomeRimPose} from './walker-motion.js';
 import {createParticleAvatar} from './particle-avatar.js';
-import {mountResidentNotes} from './resident-notes.js';
+import {mountResidentNotes,publishedWork} from './resident-notes.js';
 import {pickSurface,ridgeForward,distanceOnWalk,sampleSurfaceWalk,projectSurfacePose,surfaceAtDistance,residentPose} from './surface-walk.js';
 import {buildingFootprints,founderFootprints,doorOnGround,idleJourney,insideFootprint,makeResidentJourney,residentLeg} from './surface-navigation.js';
 import {residentWalker} from './resident-walker.js';
@@ -33,6 +33,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  viewport.addEventListener('scroll',()=>{ if(viewport.scrollTop)viewport.scrollTop=0; });
  if(!canvasCtx)return;
  const by=id=>document.getElementById(id), ctx=canvasCtx;
+ const flowerWork=publishedWork(FIRST_WORLD,'aria-code');
  const surfaceTeam=mountSurfaceCrew(viewport,selectSurfaceWorker);
  const residentArt=by('resident-walker'),paintResident=residentWalker(residentArt);
  let selectedSurfaceWorker=null,crewDelivery=null,crewRunVersion=0,crewCardKey='';
@@ -143,7 +144,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    const visible=candidates.map(c=>({...c,view:projectedSite(c.site,proj,size,turn)})).filter(c=>c.view);
    const painted=[];
    const privateLots=mode==='own'&&!walkSession;
-   let lane=null;
+   let lane=null,flower=null;
    for(const c of (started?visible:[]).sort((a,b)=>Number(b.id===walkSession?.target)-Number(a.id===walkSession?.target)||b.view.depth-a.view.depth)){
      const {x}=c.view;
      if(painted.some(p=>Math.abs(p.view.x-x)<size*.106)||painted.length>=(mode==='seed'?2:3))continue;
@@ -151,6 +152,11 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
      if(mesh){
        if(mesh.bounds.top<0||mesh.bounds.bottom>size/2-2)continue;
        paintSphericalLandmark(ctx,mesh);painted.push(c);
+       const work=c.id==='arthera'?flowerWork:null;
+       const garden=landmarkGarden(globe,c.site,c.id,work);
+       paintLandmarkGarden(ctx,{strokes:garden.strokes},r*.027);
+       if(garden.flower)flower=garden.flower;
+       c.pinPoint=mesh.hit;
        const pin=landmarkPins.get(c.id);
        if(pin){
          pin.style.left=(100*mesh.hit.left/size).toFixed(2)+'%';
@@ -298,6 +304,21 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    }else hit.style.top=(200*(bodyY-size*(role==='host'?.045:.040))/size).toFixed(2)+'%';
    hit.style.setProperty('--hit-height',role==='host'?(size*.102).toFixed(1)+'px':'46px');
    hit.style.setProperty('--hit-width',role==='host'?(size*.068).toFixed(1)+'px':'46px');
+   const blossom=by('work-flower'), edge=23;
+   // Keep the flower's second entry point independent of the doors and the
+   // avatar at this angle; the work remains in the workshop if it is crowded.
+   const safeFlower=flower&&flower.x>=edge&&flower.x<=size-edge&&flower.y>=edge&&flower.y<=size/2-edge&&
+     !painted.some(({id,pinPoint:p})=>p&&Math.abs(flower.x-p.left)<(id==="arthera"?44:69)&&Math.abs(flower.y-p.top)<44)&&
+     !(tracked&&!occluded&&Math.abs(flower.x-tracked.x)<39&&Math.abs(flower.y-tracked.y)<44)&&
+     !surfaceTeam.workers.some(w=>visibleWorker(w)&&!w.el.hidden&&
+       Math.abs(flower.x-parseFloat(w.el.style.left)*size/100)<41&&
+       Math.abs(flower.y-parseFloat(w.el.style.top)*size/200+14)<42);
+   blossom.hidden=!safeFlower;
+   if(safeFlower){
+     paintLandmarkGarden(ctx,{strokes:[],flower},r*.027);
+     blossom.style.left=(100*flower.x/size).toFixed(2)+'%';
+     blossom.style.top=(200*flower.y/size).toFixed(2)+'%';
+   }
    const stride=walking?.done?0:Math.sin(walkTime*gait*gaitSpeed*Math.PI*2);
    const bodyOffset=.75*Math.abs(stride);
    by("walker-position").setAttribute("transform",
@@ -381,7 +402,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    const now=performance.now();
    const elapsed=last?Math.max(0,(now-last)/1000):0, dt=Math.min(.1,elapsed);last=now;
    if(!started&&!motion.matches&&!document.hidden)welcomeTime+=Math.min(.15,elapsed);
-   if(spinning&&!(walkingOwn()&&ownWalk.idle)&&!(walkingFounder()&&founderWalk.idle)&&!grab&&!document.hidden&&!document.querySelector('dialog[open]')&&!avatarHover&&![...landmarkPins.values(),...exhibitPins.values()].some(pin=>!pin.hidden&&pin.matches(':hover'))&&![by('avatar-hit'),by('journey-enter'),...landmarkPins.values(),...exhibitPins.values()].includes(document.activeElement)&&now>=resumeAt){
+   if(spinning&&!(walkingOwn()&&ownWalk.idle)&&!(walkingFounder()&&founderWalk.idle)&&!grab&&!document.hidden&&!document.querySelector('dialog[open]')&&!avatarHover&&!by('work-flower').matches(':hover')&&![...landmarkPins.values(),...exhibitPins.values()].some(pin=>!pin.hidden&&pin.matches(':hover'))&&![by('avatar-hit'),by('journey-enter'),by('work-flower'),...landmarkPins.values(),...exhibitPins.values()].includes(document.activeElement)&&now>=resumeAt){
      const ramp=resumeAt?Math.min(1,(now-resumeAt)/480):1;
      const eased=ramp*ramp*(3-2*ramp);
      turn+=dt*unit/7.5*eased*(active?.style?.speed??1);phase+=dt*.68*eased;
@@ -484,7 +505,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    if(!canWander())return;
    const r=viewport.getBoundingClientRect(),own=mode==='own',ground=own?ownGround:founderGround;
    if(grab||walkSession||!ground||document.querySelector('dialog[open]')||r.bottom<=0||r.top>=innerHeight
-      ||(canHover.matches&&avatarHover)||document.activeElement===by('avatar-hit')
+      ||(canHover.matches&&(avatarHover||by('work-flower').matches(':hover')))||[by('avatar-hit'),by('work-flower')].includes(document.activeElement)
       ||[...exhibitPins.values(),...landmarkPins.values()].some(pin=>!pin.hidden&&((canHover.matches&&pin.matches(':hover'))||pin===document.activeElement))){
      scheduleIdle();return;
    }
@@ -2065,7 +2086,8 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    }
  };
  function enterCampus(e){showPublicLandmark(e.currentTarget.dataset.landmark,e.currentTarget);}
- function showPublicLandmark(id,opener){
+ by('work-flower').onclick=()=>showPublicLandmark('arthera',by('work-flower'),{workKey:'aria-code'});
+ function showPublicLandmark(id,opener,{workKey}={}){
    if(mode!=='seed'||campusRoom.open||!Object.hasOwn(LANDMARKS,id))return;
    landmarkId=id;
    const item=LANDMARKS[id];
@@ -2091,8 +2113,12 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    }
    interruptIdle();campusRoom.showModal();
    campusRoom.scrollTop=0;
-   if(isWorkshop)by('workshop-heading').focus({preventScroll:true});
-   else{showCampusView();by('campus-close').focus();}
+   if(isWorkshop){
+     const featured=workKey&&flowerWork?.key===workKey
+       ?by('workshop-repository').querySelector('a'):null;
+     if(featured){featured.focus({preventScroll:true});featured.scrollIntoView({block:'nearest'});}
+     else by('workshop-heading').focus({preventScroll:true});
+   }else{showCampusView();by('campus-close').focus();}
  }
  for(const pin of landmarkPins.values())pin.onclick=enterCampus;
  by('journey-enter').onclick=enterCampus;

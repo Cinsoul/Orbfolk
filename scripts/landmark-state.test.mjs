@@ -123,3 +123,32 @@ test('ESSEC glazing details stay behind the canopy and close to the shared wall 
   assert.ok(pane[1]+pane[4]<=wall[1]+wall[4]);
  }
 });
+
+test('Bayes planting is grounded on both sides and never occupies the step width',async()=>{
+ const {entrancePlanting,landmarkGarden}=await import('../src/landmark-state.js');
+ const {STARTER_BUILDINGS,EMBEDDED_LANDMARKS,landmarkGroundPoint}=await import('../src/planet-construction.js');
+ const {planetFrame}=await import('../src/particle-surface.js');
+ const site=EMBEDDED_LANDMARKS.bayes,plants=entrancePlanting('bayes');
+ assert.equal(plants.length,12);
+ for(const {x,z} of plants){
+  const i=site.steps.findIndex(end=>z<=end);
+  assert.ok(i>=0&&z>=site.depth);
+  assert.ok(Math.abs(x-site.door.x)>1.11+i*.24);
+  assert.ok(Math.abs(Math.hypot(...landmarkGroundPoint(STARTER_BUILDINGS.bayes,x,0,z))-1)<1e-12);
+ }
+ const globe=planetFrame(500,STARTER_BUILDINGS.bayes.longitude-Math.PI/2,.376,false,true);
+ assert.equal(landmarkGarden(globe,STARTER_BUILDINGS.bayes,'bayes',null).strokes.length,36);
+});
+
+test('only an explicitly published work gets a flower',async()=>{
+ const {landmarkGarden}=await import('../src/landmark-state.js');
+ const {STARTER_BUILDINGS}=await import('../src/planet-construction.js');
+ const {planetFrame}=await import('../src/particle-surface.js');
+ const {publishedWork}=await import('../src/resident-notes.js');
+ const {FIRST_WORLD}=await import('../src/world-directory.js');
+ const site=STARTER_BUILDINGS.arthera;
+ const globe=planetFrame(500,site.longitude-Math.PI/2,.376,false,true);
+ assert.equal(landmarkGarden(globe,site,'arthera',publishedWork(FIRST_WORLD,'draft')).flower,null);
+ const flower=landmarkGarden(globe,site,'arthera',publishedWork(FIRST_WORLD,'aria-code')).flower;
+ assert.equal(flower.work.exhibit.url,'https://github.com/artheras/aria-code');
+});

@@ -686,3 +686,10 @@ body[data-world-view="own"] .planet,body[data-world-view="own"] .planet canvas{t
 .surface-crew-summary #surface-crew-task{color:#f0efeb;font-weight:600;overflow-wrap:anywhere}
 
 .campus-pin:is([data-landmark=bayes],[data-landmark=essec],[data-landmark=arthera],[data-landmark=particle-lab]):not(:hover):not(:focus-visible) span{opacity:0}
+
+.work-flower{position:absolute;z-index:2;transform:translate(-50%,-50%);width:44px;height:44px;padding:0;border:0;border-radius:50%;background:transparent;touch-action:manipulation}
+.work-flower[hidden]{display:none}
+.work-flower:focus-visible{outline:1px solid #e0ddb8;outline-offset:-5px}
+.work-flower span{position:absolute;top:calc(100% - 5px);left:50%;transform:translateX(-50%);font-size:9px;white-space:nowrap;padding:3px 6px;border-radius:4px;background:#1e2119;color:#eee9cb;opacity:0;pointer-events:none}
+.work-flower:is(:focus-visible,:hover) span{opacity:1}
+.campus-pin[data-landmark=arthera]{width:44px}
