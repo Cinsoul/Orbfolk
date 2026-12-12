@@ -527,17 +527,6 @@ body[data-entry="active"][data-world-view="own"] .orbital{width:min(1040px,100%,
 .profile-recovery .profile-actions button{min-height:44px}
 #profile-import-status:not(:empty){margin-top:10px}
 
-/* One quiet, optional arrival. The window mark belongs to the public artifact, not worker activity. */
-@keyframes guide-arrive{from{transform:translate(-9px,7px) scale(.83);opacity:.45}64%{transform:translate(1px,-6px)}to{transform:translateY(-3px);opacity:1}}
-
-
-.surface-guide{position:absolute;z-index:4;width:44px;height:44px;transform:translate(-50%,-50%);display:grid;place-items:center;background:transparent;border:0;border-radius:50%;padding:0;cursor:pointer;touch-action:manipulation}
-.surface-guide[hidden]{display:none}
-.surface-guide:focus-visible{outline:1px solid #d5e9db;outline-offset:-7px}
-.surface-guide-light{display:grid;place-items:center;filter:drop-shadow(0 0 3px #9ecdb74d)}
-.surface-guide-light svg{width:clamp(15px,3.9vw,19px);height:auto}
-.surface-guide[data-arrival=once] .surface-guide-light{animation:guide-arrive .82s cubic-bezier(.18,.7,.32,1) both}
-@media(prefers-reduced-motion:reduce){.surface-guide[data-arrival=once] .surface-guide-light{animation:none}}
 #planet-pack-open{min-height:44px}
 #planet-pack-preview{margin-top:1rem}
 #planet-pack-preview[hidden]{display:none}
@@ -695,3 +684,5 @@ body[data-world-view="own"] .planet,body[data-world-view="own"] .planet canvas{t
 .work-proposal{margin-block:2px 12px;min-height:44px}
 .surface-crew-summary{min-width:0}
 .surface-crew-summary #surface-crew-task{color:#f0efeb;font-weight:600;overflow-wrap:anywhere}
+
+.campus-pin:is([data-landmark=essec],[data-landmark=arthera]):not(:hover):not(:focus-visible) span{opacity:0}

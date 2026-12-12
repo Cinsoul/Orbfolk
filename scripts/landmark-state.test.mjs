@@ -1,7 +1,7 @@
 import {CHAPTER_LANDMARKS,LANDMARKS,routeStop} from '../src/landmark-route.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {campusAnchor, rememberSurface, returnToSurface, terrainFoundation, drawCampusOnTerrain, workshopGuideAnchor} from '../src/landmark-state.js';
+import {campusAnchor, rememberSurface, returnToSurface, terrainFoundation, drawCampusOnTerrain, sphericalLandmarkGeometry} from '../src/landmark-state.js';
 test('campus follows the surface ridge and disappears behind it',()=>{
  const anchor=campusAnchor(0,500,x=>125+x*.02);
  assert.ok(Math.abs(anchor.ground.x-139)<.0001);
@@ -80,14 +80,23 @@ test('founder buildings never appear in owned, imported or reviewed worlds',()=>
  assert.equal(LANDMARKS.arthera.inside,'Workshop');
 });
 
-test('the workshop guide tracks the visible foundation and does not leave the touch-safe arc',()=>{
- const f={originX:160,deckY:119,width:42};
- const a=workshopGuideAnchor(f,320), mirrored=workshopGuideAnchor(f,320,true);
- assert.equal(a.x,209);assert.equal(a.y,101);
- assert.equal(mirrored.x,111);
- assert.equal(workshopGuideAnchor({...f,originX:285},320).x,236);
- assert.equal(workshopGuideAnchor(null,320),null);
- assert.equal(workshopGuideAnchor({...f,deckY:32},320).y,24);
- assert.equal(workshopGuideAnchor({...f,deckY:12},320),null);
- assert.equal(workshopGuideAnchor({...f,width:Infinity},320),null);
+test('ESSEC and Arthera decks and entry landings sit on the curved sphere',async()=>{
+ const {STARTER_BUILDINGS,EMBEDDED_LANDMARKS,landmarkArrival,landmarkGroundPoint}=await import('../src/planet-construction.js');
+ const {planetFrame}=await import('../src/particle-surface.js');
+ for(const size of [320,390,1024]){
+  for(const [id,shape] of Object.entries(EMBEDDED_LANDMARKS)){
+   const site=STARTER_BUILDINGS[id],turn=site.longitude-Math.PI/2;
+   const g=planetFrame(size,turn,.376,false,true);
+   const model=sphericalLandmarkGeometry(g,site,id);
+   for(const p of model.contact)assert.ok(Math.abs(Math.hypot(...p)-1)<1e-12);
+   assert.deepEqual(model.contact.at(-1),landmarkArrival(id));
+   const [x,y]=g.project(...landmarkGroundPoint(site,shape.door.x,shape.door.y,shape.door.z));
+   assert.deepEqual(model.hit,{left:x,top:y});
+   assert.ok(x>=model.bounds.left&&x<=model.bounds.right&&y>=model.bounds.top&&y<=model.bounds.bottom);
+   const angle=planetFrame(size,turn+.43,.376,false,true);
+   assert.notDeepEqual(model.hit,sphericalLandmarkGeometry(angle,site,id).hit);
+   assert.ok(model.surfaces.length>22);
+   for(let i=1;i<model.surfaces.length;i++)assert.ok(model.surfaces[i-1].depth<=model.surfaces[i].depth);
+  }
+ }
 });

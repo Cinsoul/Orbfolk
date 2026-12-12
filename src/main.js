@@ -5,7 +5,7 @@ import {crewAction,crewMember,crewTask,CREW_LIMIT} from './crew-action.js';
 import {mountSurfaceCrew,CREW_STATIONS} from './surface-crew.js';
 import {initWorkshopCrew} from './workshop-crew.js';
 import {TASK_ROLES,TASK_TOOLS} from './workshop-delivery.js';
-import {rememberSurface,returnToSurface,terrainFoundation,drawCampusOnTerrain,workshopGuideAnchor} from './landmark-state.js';
+import {rememberSurface,returnToSurface,terrainFoundation,drawCampusOnTerrain,sphericalLandmarkGeometry,paintSphericalLandmark} from './landmark-state.js';
 import {LANDMARKS,CHAPTER_LANDMARKS,publicLandmarkAt,publicLandmarkLink,workshopBrief} from './landmark-route.js';
 import {bayesViewer} from './bayes-viewer.js';
 import {ZONES,CAPACITY,surfaceItems,pageItems,appearance,publicCharacter} from './world-zones.js';
@@ -29,7 +29,6 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
 (() => {
  const asset=path=>new URL(path,import.meta.url).href;
  const canvas=document.getElementById('sphere'), canvasCtx=canvas.getContext('2d');
- const surfaceGuide=document.getElementById('surface-guide');let surfaceGuideArrived=false;
  const viewport=canvas.closest('.planet'), exhibitPins=new Map();
  viewport.addEventListener('scroll',()=>{ if(viewport.scrollTop)viewport.scrollTop=0; });
  if(!canvasCtx)return;
@@ -143,10 +142,21 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    const visible=candidates.map(c=>({...c,view:projectedSite(c.site,proj,size,turn)})).filter(c=>c.view);
    const painted=[];
    const privateLots=mode==='own'&&!walkSession;
-   let lane=null,guidePoint=null;
+   let lane=null;
    for(const c of (started?visible:[]).sort((a,b)=>Number(b.id===walkSession?.target)-Number(a.id===walkSession?.target)||b.view.depth-a.view.depth)){
      const {x}=c.view;
-     if(painted.some(p=>Math.abs(p.view.x-x)<size*.106)||painted.length>=3)continue;
+     if(painted.some(p=>Math.abs(p.view.x-x)<size*.106)||painted.length>=(mode==='seed'?2:3))continue;
+     const mesh=mode==='seed'?sphericalLandmarkGeometry(globe,c.site,c.id):null;
+     if(mesh){
+       if(mesh.bounds.top<0||mesh.bounds.bottom>size/2-2)continue;
+       paintSphericalLandmark(ctx,mesh);painted.push(c);
+       const pin=landmarkPins.get(c.id);
+       if(pin){
+         pin.style.left=(100*mesh.hit.left/size).toFixed(2)+'%';
+         pin.style.top=(200*mesh.hit.top/size).toFixed(2)+'%';
+       }
+       continue;
+     }
      // On an owned planet the deck follows the plotted surface instead of
      // sliding along the silhouette as the planet rotates.
      const floorAt=privateLots
@@ -155,7 +165,6 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
      const foundation=terrainFoundation({ground:{x}},size,floorAt,(c.building?.style==='tower'?.72:.86)*c.view.faceWidth);
      if(!foundation)continue;
      const hit=drawCampusOnTerrain(ctx,foundation,c.id,{...c.view,building:c.building,privateDoor:privateLots});
-     if(c.id==='arthera'&&mode==='seed')guidePoint=workshopGuideAnchor(foundation,size,c.view.mirror);
      if(c.id===walkSession?.target)lane=routeLane(x,size,foundation.width);
      painted.push(c);
      const pin=landmarkPins.get(c.id)??exhibitPins.get(c.id);
@@ -163,12 +172,6 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
      c.pin=pin;c.pinTop=hit.top;
      pin.style.left=(100*hit.left/size).toFixed(2)+'%';pin.style.top=(200*hit.top/size).toFixed(2)+'%';
    }
-   surfaceGuide.hidden=!guidePoint;
-   if(guidePoint){
-     surfaceGuide.style.left=(100*guidePoint.x/size).toFixed(2)+'%';
-     surfaceGuide.style.top=(200*guidePoint.y/size).toFixed(2)+'%';
-     if(!surfaceGuideArrived){surfaceGuideArrived=true;surfaceGuide.dataset.arrival='once';}
-   }else delete surfaceGuide.dataset.arrival;
    for(const [id,pin] of landmarkPins)pin.hidden=!started||!painted.some(c=>c.id===id);
    for(const [id,pin] of exhibitPins)pin.hidden=!started||!painted.some(c=>c.id===id);
    if(mode==='seed'){
@@ -381,7 +384,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    const now=performance.now();
    const elapsed=last?Math.max(0,(now-last)/1000):0, dt=Math.min(.1,elapsed);last=now;
    if(!started&&!motion.matches&&!document.hidden)welcomeTime+=Math.min(.15,elapsed);
-   if(spinning&&!(walkingOwn()&&ownWalk.idle)&&!grab&&!document.hidden&&!document.querySelector('dialog[open]')&&!avatarHover&&!(!surfaceGuide.hidden&&surfaceGuide.matches(':hover'))&&![...landmarkPins.values(),...exhibitPins.values()].some(pin=>!pin.hidden&&pin.matches(':hover'))&&![by('avatar-hit'),by('journey-enter'),surfaceGuide,...landmarkPins.values(),...exhibitPins.values()].includes(document.activeElement)&&now>=resumeAt){
+   if(spinning&&!(walkingOwn()&&ownWalk.idle)&&!grab&&!document.hidden&&!document.querySelector('dialog[open]')&&!avatarHover&&![...landmarkPins.values(),...exhibitPins.values()].some(pin=>!pin.hidden&&pin.matches(':hover'))&&![by('avatar-hit'),by('journey-enter'),...landmarkPins.values(),...exhibitPins.values()].includes(document.activeElement)&&now>=resumeAt){
      const ramp=resumeAt?Math.min(1,(now-resumeAt)/480):1;
      const eased=ramp*ramp*(3-2*ramp);
      turn+=dt*unit/7.5*eased*(active?.style?.speed??1);phase+=dt*.68*eased;
@@ -2046,9 +2049,6 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
      by('campus-canvas').focus({preventScroll:true});
      campusContent.scrollIntoView({block:'nearest'});
    }
- };
- surfaceGuide.onclick=()=>{
-   if(!surfaceGuide.hidden)showPublicLandmark('arthera',surfaceGuide);
  };
  function enterCampus(e){showPublicLandmark(e.currentTarget.dataset.landmark,e.currentTarget);}
  function showPublicLandmark(id,opener){

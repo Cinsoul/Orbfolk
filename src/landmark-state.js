@@ -1,4 +1,4 @@
-import {BUILDING_COLOURS,BUILDING_STYLES} from './planet-construction.js';
+import {BUILDING_COLOURS,BUILDING_STYLES,EMBEDDED_LANDMARKS,landmarkGroundPoint} from './planet-construction.js';
 const TAU=2*Math.PI;
 export function campusAnchor(angle,size,ridge){
  if(!Number.isFinite(angle)||!(size>0))return null;
@@ -11,19 +11,6 @@ export function campusAnchor(angle,size,ridge){
 }
 export function rememberSurface({turn,tilt,phase,spinning,resumeAt}){
  return {turn,tilt,phase,spinning,resumeAt};
-}
-// Reuse the painted workshop deck, not a fixed screen position. Margin is
-// half the touch target; a hidden or occluded workshop supplies no foundation.
-export function workshopGuideAnchor(foundation,size,mirror=false){
- if(!foundation||!Number.isFinite(size)||size<160)return null;
- const {originX,deckY,width}=foundation;
- if(![originX,deckY,width].every(Number.isFinite)||width<=0)return null;
- const margin=24, side=mirror?-1:1, offset=Math.max(49,width*.62);
- const x=originX+side*offset;
- const y=Math.max(margin,deckY-Math.max(18,width*.36));
- const safeX=x>=margin&&x<=size-margin?x:originX-side*offset;
- if(safeX<margin||safeX>size-margin||deckY<margin*.65||y>size/2-margin)return null;
- return {x:safeX,y};
 }
 export function returnToSurface(snapshot,now){
  return {...snapshot,resumeAt:snapshot.spinning?Math.max(snapshot.resumeAt,now+650):snapshot.resumeAt};
@@ -107,22 +94,6 @@ export function drawCampusOnTerrain(ctx,foundation,id="bayes",view={}){
    poly(wall([[-31,-14],[23,-14],[23,-4],[-31,-4]]),'#718b8f');
    for(const u of [-29,-12,5,22])poly(wall([[u,-14],[u+1.5,-14],[u+1.5,-4],[u,-4]]),'#e0e5e2');
    poly(wall([[-11,-23],[12,-23],[12,-29],[-11,-29]]),'#d5dddc','#6b7c7c');
- }else if(id==='essec'){
-   poly(wall([[-37,0],[31,0],[31,-29],[-37,-29]]),'#c7c4ba','#948f82');
-   poly(wall([[31,0],[42,-6],[42,-35],[31,-29]]),'#7b817d');
-   poly(wall([[-37,-29],[31,-29],[42,-35],[-26,-35]]),'#e5e0d4');
-   poly(wall([[-35,-23],[29,-23],[29,-16],[-35,-16]]),'#44535b');
-   poly(wall([[-35,-12],[29,-12],[29,0],[-35,0]]),'#344c53');
-   for(let u=-33;u<30;u+=9)poly(wall([[u,-23],[u+1.2,-23],[u+1.2,0],[u,0]]),'#938e80');
-   poly(wall([[-39,-16],[32,-16],[32,-12],[-39,-12]]),'#f0e9da');
- }else if(id==='arthera'){
-   poly(wall([[-32,0],[29,0],[29,-24],[-32,-24]]),'#363c42','#171e24');
-   poly(wall([[29,0],[42,-8],[42,-32],[29,-24]]),'#21262b');
-   poly(wall([[-32,-24],[29,-24],[42,-32],[-19,-32]]),'#747779');
-   poly(wall([[-27,-19],[24,-19],[24,-3],[-27,-3]]),'#8f6943');
-   poly(wall([[-23,-15],[20,-15],[20,-5],[-23,-5]]),'#e4b579');
-   for(const u of [-25,-10,5,21])poly(wall([[u,-19],[u+2,-19],[u+2,0],[u,0]]),'#272a2c');
-   poly(wall([[-2,-5],[13,-5],[13,-8],[-2,-8]]),'#785839');
  }else{
  // Drysdale's long brick and concrete front; the ground-storey glazing is a separate strip.
  poly(wall([[-34,0],[23,0],[23,-32],[-34,-32]]),'#8e6049','#5d4335');
@@ -137,4 +108,80 @@ export function drawCampusOnTerrain(ctx,foundation,id="bayes",view={}){
  }
  ctx.restore();
  return {left:originX,top:deckY-width*(view.building?.floors??2)*.125};
+}
+
+// Lightweight solid meshes. The wide campus canopy and tall recessed
+// workshop doorway are silhouettes, rather than decoration on one shared box.
+export const landmarkExterior={
+ essec:[
+  [-4.38,.24,-1.64,8.76,2.24,2.84,'#b9b9b0'],
+  [-4.46,2.34,-1.72,8.92,.22,3.02,'#d6d7cf'],
+  [-4.30,.32,.97,8.60,1.36,.245,'#404c52'],
+  ...[-3.95,-2.72,-1.49,1.4,2.63,3.86].map(x=>[x,.47,1.22,.98,.89,.09,'#65777b']),
+  [-1.12,.24,1.24,2.24,1.40,.16,'#303c42'],
+  [-.84,.35,1.41,1.68,1.18,.085,'#8c9d98'],
+  [-.05,.35,1.50,.10,1.18,.045,'#37444b'],
+  ...[-4.08,-1.54,1.45,3.98].map(x=>[x,.24,1.94,.14,1.34,.14,'#e5e3d8']),
+  [-4.62,1.53,1.10,9.24,.23,1.12,'#eeeee1'],
+  [-4.49,1.42,2.17,8.98,.11,.072,'#b5b4a7'],
+ ],
+ arthera:[
+  [-3.52,.24,-1.55,2.02,2.70,3.45,'#41474b'],
+  [.29,.24,-1.55,3.12,2.26,3.45,'#454b50'],
+  [-1.52,.24,-1.55,1.83,2.81,2.96,'#30373c'],
+  [-3.66,2.84,-1.71,2.18,.28,3.75,'#737779'],
+  [.26,2.40,-1.72,3.30,.26,3.77,'#767c7c'],
+  [-1.67,2.90,-1.72,2.06,.23,3.17,'#8c8c84'],
+  [-1.54,.24,1.40,1.83,2.06,.19,'#d6a367'],
+  [-1.38,.24,1.61,1.51,1.85,.16,'#694c38'],
+  [-1.20,.24,1.78,1.14,1.68,.08,'#e8b778'],
+  [-1.52,2.30,1.46,1.88,.13,.65,'#e5b984'],
+  [1.0,.91,1.90,1.55,.59,.12,'#a58057'],
+  [1.09,1.03,2.03,1.37,.30,.075,'#d6a46a'],
+  [1.78,.90,2.12,.085,.60,.04,'#4b4037'],
+ ],
+};
+const solidFaces=[[0,3,2,1],[4,5,6,7],[0,4,7,3],[1,2,6,5],[0,1,5,4],[3,7,6,2]];
+const fillShade=(c,k)=>'#'+c.slice(1).match(/../g).map(x=>Math.round(parseInt(x,16)*k).toString(16).padStart(2,'0')).join('');
+export function sphericalLandmarkGeometry(globe,site,id){
+ const spec=EMBEDDED_LANDMARKS[id];
+ if(!spec)return null;
+ const root=globe.project(...landmarkGroundPoint(site,0,0,0));
+ const coord=(x,y,z)=>landmarkGroundPoint(site,x,y,z);
+ const P=(x,y,z)=>globe.project(...coord(x,y,z));
+ const surfaces=[];
+ function block(x,y,z,w,h,d,colour){
+  const points=[[0,0,0],[1,0,0],[1,1,0],[0,1,0],[0,0,1],[1,0,1],[1,1,1],[0,1,1]].map(([u,v,q])=>P(x+w*u,y+h*v,z+d*q));
+  for(const [i,face] of solidFaces.entries()){
+   const poly=face.map(j=>points[j]),[a,b,c]=poly;
+   if((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])>=0)continue;
+   surfaces.push({poly,colour:fillShade(colour,[.62,1,.74,.82,.58,1][i]),depth:poly.reduce((sum,p)=>sum+p[2],0)/4});
+  }
+ }
+ // Slight overlap below radius one closes antialias gaps. The top of each
+ // stair is radial, so the last riser meets the sphere instead of hovering.
+ block(-spec.width,-.04,-1.96,spec.width*2,.28,spec.depth+1.96,spec.colour);
+ let start=spec.depth;
+ spec.steps.forEach((end,i)=>{
+  const w=1.38+i*.24;
+  block(spec.door.x-w,-.032,start,w*2,[.215,.141,.074][i],end-start,spec.colour);
+  start=end;
+ });
+ landmarkExterior[id].forEach(args=>block(...args));
+ surfaces.sort((a,b)=>a.depth-b.depth);
+ const hit=P(spec.door.x,spec.door.y,spec.door.z);
+ const outline=surfaces.flatMap(f=>f.poly);
+ const bounds={left:Math.min(...outline.map(p=>p[0])),right:Math.max(...outline.map(p=>p[0])),top:Math.min(...outline.map(p=>p[1])),bottom:Math.max(...outline.map(p=>p[1]))};
+ return {surfaces,bounds,hit:{left:hit[0],top:hit[1]},root,contact:[
+  coord(-spec.width,0,-1.96),coord(spec.width,0,-1.96),coord(-spec.width,0,spec.depth),coord(spec.width,0,spec.depth),
+  coord(spec.door.x,0,spec.arrival)
+ ]};
+}
+export function paintSphericalLandmark(ctx,{surfaces}){
+ for(const {poly,colour} of surfaces){
+  ctx.beginPath();poly.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
+  ctx.closePath();ctx.fillStyle=colour;ctx.fill();
+  // A matching hairline closes seams on subpixel mobile rendering.
+  ctx.lineWidth=.34;ctx.strokeStyle=colour;ctx.stroke();
+ }
 }

@@ -1,3 +1,4 @@
+import {landmarkExterior} from './landmark-state.js';
 // Original geometry based on Drysdale Building visuals; see the dialog's source links.
 export function bayesViewer(canvas){
 const ctx=canvas.getContext('2d');let yaw=-.51,inside=true,grab=null,id="bayes";
@@ -53,29 +54,9 @@ function bayes(){
  for(let i=0;i<3;i++)box(2.75+i*.38,.31,2.32,.32,.09,.54,'#49433d');
  for(const face of boxFaces.slice(detailStart))if(Math.min(...face.p.map(q=>q[2]))>1.78&&Math.cos(yaw)>0)face.layer=1;
 }
-function essec(){
- box(-4.65,0,-2.45,9.3,3.09,4.16,'#c4beb0');
- box(-4.66,2.78,-2.47,9.34,.34,4.21,'#d0c6b6');
- box(-4.68,1.46,-2.49,9.36,.32,4.30,'#ded6c8');
- const detailStart=boxFaces.length;
- box(-4.72,.08,1.71,9.44,1.35,.02,'#3a403d');
- for(let i=0;i<7;i++){
-  let x=-4.44+i*1.28;
-  box(x,1.81,1.724,1.20,.91,.05,'#404b54');
-  box(x+.05,1.85,1.78,1.10,.40,.015,i%2?'#7c8c8f':'#576d76');
-  box(x+.05,.22,1.735,1.12,1.15,.036,'#4a5351');
-  box(x+.10,.29,1.775,1.02,.24,.02,'#857f63');
-  box(x,1.77,1.79,.065,1,.02,'#252928');box(x,.10,1.783,.065,1.23,.038,'#272a28');
- }
- for(const x of [-2.44,2.28])box(x,0,1.91,.24,1.47,.26,'#b9ae98');
- box(-4.70,1.40,1.74,9.4,.16,.60,'#e2d6c0');
- box(-1.47,.04,2.00,2.94,.07,.69,'#635949');
- for(const x of [-1.27,0,1.27])box(x,.06,1.77,.049,1.23,.05,'#d0bba0');
- for(let i=0;i<8;i++)box(-4.18+i*1.17,3.08,1.23,.04,.18,.04,'#a69f87');
- box(-4.23,3.22,1.22,8.56,.036,.046,'#bcb39e');
- for(const face of boxFaces.slice(detailStart))if(Math.min(...face.p.map(q=>q[2]))>1.70&&Math.max(...face.p.map(q=>q[0]))-Math.min(...face.p.map(q=>q[0]))<8&&Math.cos(yaw)>0)face.layer=1;
-}
+function essec(){landmarkExterior.essec.forEach(args=>box(...args));}
 function workshop(){
+ if(!inside){landmarkExterior.arthera.forEach(args=>box(...args));return;}
  box(-4.45,0,-2.3,8.9,3.05,.22,'#49392e');box(-4.45,0,-2.08,.25,3.0,3.36,'#514133');
  box(-4.13,.09,-2.0,8.24,.13,3.80,'#6b5140');
  box(-3.61,1.08,-1.2,5.82,.12,1.12,'#b48b60');
@@ -90,9 +71,7 @@ function workshop(){
  for(const x of [-.89,-.08]) box(x,.14,.86,.085,.34,.08,'#4a4035');
  for(let i=0;i<5;i++)box(2.95,1.18,-1.9+i*.38,.69,.12,.29,'#887052');
  box(2.73,.14,-2.0,1.16,1.02,1.94,'#7d6046');box(2.73,1.15,-2,1.16,.10,1.94,'#a9835b');
- if(!inside){
-   box(3.65,0,-2.08,.25,2.96,3.36,'#514133');box(-4.45,2.95,-2.4,8.35,.22,2.45,'#75634f');
- }
+
 }
 function particleLab(){
  box(-4.45,.02,-2.15,8.90,.16,4.12,'#738486');
