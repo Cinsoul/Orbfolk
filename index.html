@@ -206,7 +206,12 @@
  <nav id="my-profile-social" class="profile-social" aria-label="My social profiles"></nav>
  <div class="profile-actions profile-primary"><button id="profile-edit" type="button" class="primary">Edit profile</button><button id="profile-world" type="button" class="secondary">Enter my world</button></div>
  <p class="identity-storage soft" id="my-profile-status" role="status"></p>
- <details class="identity-options"><summary>Backup and sharing</summary>
+ <div class="profile-recovery" id="profile-recovery" hidden>
+  <h3>Already have a profile?</h3>
+  <p class="soft">This browser has no saved profile. Bring in your published details or restore a private backup.</p>
+  <div class="profile-actions"><button type="button" class="text-action" id="profile-import">Use my public details</button><button type="button" class="text-action" id="profile-restore-empty">Restore a backup</button></div>
+ </div>
+ <details class="identity-options" id="profile-sharing"><summary>Backup and sharing</summary>
   <div class="profile-actions"><button type="button" class="text-action" id="profile-publish">Preview public version</button><button type="button" class="text-action" id="profile-backup">Download private backup</button><button type="button" class="text-action" id="profile-restore">Restore a backup</button></div>
  </details>
 </dialog>
@@ -214,6 +219,13 @@
  <form id="profile-edit-form">
   <div class="dialog-head"><p class="folio">ONLY ON THIS DEVICE</p><button type="button" class="text-action" data-close="profile-editor">Cancel</button></div>
   <h2 id="profile-editor-title">Edit profile</h2>
+  <section id="profile-import-panel" class="profile-recovery" aria-label="Import public details" hidden>
+   <label>Your public world ID<input id="profile-import-id" placeholder="@your-id" autocomplete="off" spellcheck="false" maxlength="33"></label>
+   <button type="button" id="profile-import-find" class="secondary">Look up world</button>
+   <p id="profile-import-status" class="soft" role="status"></p>
+   <button type="button" id="profile-import-use" class="text-action" hidden>Fill in my details</button>
+   <p class="soft">This only fills in the form. It doesn’t verify ownership or change the public profile.</p>
+  </section>
   <label>Display name<input id="profile-edit-name" autocomplete="off" maxlength="44" required></label>
   <label>Bio<textarea id="profile-edit-bio" maxlength="150" rows="3"></textarea></label>
   <details class="identity-options"><summary>Social links</summary><label>X<input data-social="X" type="url" maxlength="250" placeholder="https://"></label><label>Instagram<input data-social="Instagram" type="url" maxlength="250" placeholder="https://"></label><label>YouTube<input data-social="YouTube" type="url" maxlength="250" placeholder="https://"></label><label>GitHub<input data-social="GitHub" type="url" maxlength="250" placeholder="https://"></label><label>LinkedIn<input data-social="LinkedIn" type="url" maxlength="250" placeholder="https://"></label></details>

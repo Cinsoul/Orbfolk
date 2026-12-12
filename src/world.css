@@ -510,3 +510,9 @@ body[data-entry="active"][data-world-view="own"] .orbital{width:min(955px,100%,m
 .profile-sheet h2[tabindex="-1"]:focus{outline:none}
 
 .feature-orbit{display:grid;place-items:center}
+
+.profile-recovery:not([hidden]){border-top:1px solid #363636;margin-top:18px;padding:14px 0 4px}
+.profile-recovery h3{margin:0 0 6px;font-size:16px}
+.profile-recovery .soft{margin:0 0 8px}
+.profile-recovery .profile-actions button{min-height:44px}
+#profile-import-status:not(:empty){margin-top:10px}

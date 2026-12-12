@@ -7,7 +7,7 @@ import {FIRST_WORLD,WORLD_FLOWS,directoryPage,findPublicWorlds,publicWorldAt,pub
 import {PROPOSAL_LIMIT,makeWorkspace,planMoves,undoMoves} from './creative-workspace.js';
 import {routeSpec,routeLane,routeX,arrivalFrame} from './explorer-route.js';
 import WorldData from './world-data.js';
-import {BACKUP_LIMIT,localProfile,updateProfile,profileBackup,restoreProfileBackup} from './profile-data.js';
+import {BACKUP_LIMIT,localProfile,updateProfile,profileBackup,restoreProfileBackup,findPublicProfileDraft} from './profile-data.js';
 import {STARTER_BUILDINGS,PLOTS,buildingSpec,occupant,customSite,projectedSite,PLOT_MAP_POINTS,snapPlot} from './planet-construction.js';
 import community from './community.mjs';
 import {checkCharacter} from './registry.mjs';
@@ -872,8 +872,9 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    list.append(link);
   }
  }
+ const founderProfile={name:FIRST_WORLD.name,bio:'Founder of Arthera. I want to build a world out of particles.',links:seedSocial};
  function showProfile(){
-  const a=active?.avatar??{name:'Xindi Wang',bio:'Founder of Arthera. I want to build a world out of particles.',links:seedSocial};
+  const a=active?.avatar??founderProfile;
   paintIdentity(profile,active,a,mode==='seed');
   by('profile-name').textContent=a.name;by('profile-bio').textContent=a.bio;by('profile-bio').hidden=!a.bio;
   by('profile-handle').textContent=mode==='seed'?'@xindi · Particle':published?'@'+directoryWorldId(published)+' · '+published.world.name:active.name;
@@ -904,8 +905,10 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    paintSocial(by('my-profile-social'),identity?.links??[]);
    by('profile-world').textContent=owned?'Enter my world':'Create my world';
    by('profile-edit').textContent=identity?'Edit profile':'Set up profile';
+   by('profile-recovery').hidden=Boolean(identity);by('profile-sharing').hidden=!identity;
    for(const id of ['profile-backup','profile-publish'])by(id).hidden=!owned;
-   by('my-profile-status').textContent=message||(owned?(disk?'Saved on this device only.':'Changes are in this session only. Download a backup.'):(identity&&!profileOnDisk?'Profile available for this session only.':'Your changes stay on this device unless you choose to share.'));
+
+   by('my-profile-status').textContent=message||(!identity&&(!disk||!profileOnDisk)?'Saved data could not be read in this browser. If you opened Orbfolk inside another app, try the browser you originally used.':owned?(disk?'Saved on this device only.':'Changes are in this session only. Download a backup.'):(identity&&!profileOnDisk?'Profile available for this session only.':'Your changes stay on this device unless you choose to share.'));
  }
  function showMine(){
    drawMine();mine.querySelector('details').open=false;
@@ -914,16 +917,52 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  by('header-profile').onclick=showMine;
  by('public-to-mine').onclick=()=>{close(profile);showMine();};
  by('profile-world').onclick=()=>{close(mine);openMine();};
- by('profile-edit').onclick=()=>{
-   const identity=owned?.avatar??profileDraft;
+ const importId=by('profile-import-id'),importStatus=by('profile-import-status'),importUse=by('profile-import-use');
+ let candidate=null;
+ function clearImport(){
+   candidate=null;importStatus.textContent='';importUse.hidden=true;
+ }
+ function fillProfileFields(identity){
    by('profile-edit-name').value=identity?.name??'';by('profile-edit-bio').value=identity?.bio??'';
    for(const input of editForm.querySelectorAll('[data-social]'))input.value=identity?.links?.find(x=>x.type===input.dataset.social)?.url??'';
+ }
+ function openProfileEditor(importing=false){
+   clearImport();importId.value='';by('profile-import-panel').hidden=!importing;
+   fillProfileFields(owned?.avatar??profileDraft);
+   by('profile-editor-title').textContent=owned||profileDraft?'Edit profile':'Set up profile';
    editForm.querySelector('details').open=false;by('profile-edit-error').textContent='';
-   open(editor);by('profile-edit-name').focus();
+   open(editor);(importing?importId:by('profile-edit-name')).focus();
+ }
+ function lookupPublicProfile(){
+   clearImport();
+   try{
+     candidate=findPublicProfileDraft(importId.value,community,founderProfile);
+     if(!candidate){importStatus.textContent='No published world matches that exact ID.';return;}
+     const {worldName,id,profile:{name,bio,links}}=candidate;
+     importStatus.textContent=name+' · '+worldName+' (@'+id+')'+(bio?' — '+bio:'')+(links.length?' · '+links.map(x=>x.type).join(', '):'');
+     importUse.hidden=false;
+   }catch{importStatus.textContent='This public profile cannot be imported. You can still enter your details manually.';}
+ }
+ by('profile-edit').onclick=()=>openProfileEditor();
+ by('profile-import').onclick=()=>{if(!owned&&!profileDraft)openProfileEditor(true);};
+ importId.addEventListener('input',clearImport);
+ importId.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();lookupPublicProfile();}});
+ by('profile-import-find').onclick=lookupPublicProfile;
+ importUse.onclick=()=>{
+   if(!candidate||owned||profileDraft)return;
+   for(const input of editForm.querySelectorAll('[data-social]')){
+     if(!input.value)input.value=candidate.profile.links.find(x=>x.type===input.dataset.social)?.url??'';
+   }
+   if(!by('profile-edit-name').value)by('profile-edit-name').value=candidate.profile.name;
+   if(!by('profile-edit-bio').value)by('profile-edit-bio').value=candidate.profile.bio;
+   clearImport();by('profile-import-panel').hidden=true;
+   editForm.querySelector('details').open=true;
+   by('profile-edit-name').focus();
  };
  editForm.addEventListener('invalid',e=>{if(e.target.matches('[data-social]'))editForm.querySelector('details').open=true;},true);
  editForm.onsubmit=e=>{
    e.preventDefault();
+   if(!by('profile-import-panel').hidden){lookupPublicProfile();return;}
    try{
      const links=[];
      for(const input of editForm.querySelectorAll('[data-social]')){
@@ -942,21 +981,22 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    }catch(err){by('profile-edit-error').textContent=err.message;}
  };
  by('profile-backup').onclick=()=>{if(owned)writeFile(profileBackup(owned),'orbfolk-private-backup.json');};
- by('profile-restore').onclick=()=>{
+ by('profile-restore-empty').onclick=by('profile-restore').onclick=()=>{
    restoreForm.reset();by('profile-backup-error').textContent='';
-   by('profile-replace-label').hidden=!owned;by('profile-replace-confirm').required=Boolean(owned);
+   by('profile-replace-label').hidden=!owned&&!profileDraft;by('profile-replace-confirm').required=Boolean(owned||profileDraft);
    open(restore);
  };
  restoreForm.onsubmit=async e=>{
-   e.preventDefault();const input=by('profile-backup-file'),file=input.files[0],existing=owned,button=by('profile-restore-submit');
+   e.preventDefault();const input=by('profile-backup-file'),file=input.files[0],existing=owned,existingProfile=profileDraft,button=by('profile-restore-submit');
    if(!file||button.disabled)return;
    button.disabled=true;by('profile-backup-error').textContent='';
    try{
      if(file.size>BACKUP_LIMIT)throw Error('Choose a backup under 256 KiB.');
      const next=restoreProfileBackup(JSON.parse(await file.text()));
-     if(!restore.open||input.files[0]!==file||owned!==existing)return;
-     if(owned&&!by('profile-replace-confirm').checked)throw Error('Confirm that you want to replace your current draft.');
+     if(!restore.open||input.files[0]!==file||owned!==existing||profileDraft!==existingProfile)return;
+     if((owned||profileDraft)&&!by('profile-replace-confirm').checked)throw Error('Confirm that you want to replace your current draft.');
      localStorage.setItem(key,JSON.stringify(next));owned=next;disk=true;
+     if(profileDraft){profileDraft=null;try{localStorage.removeItem(profileDraftKey);}catch{}}
      if(mode==='own')render('own',owned);
      close(restore);drawMine('Backup restored on this device. Nothing was published.');
    }catch(err){
