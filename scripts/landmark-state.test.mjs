@@ -1,7 +1,7 @@
 import {CHAPTER_LANDMARKS,LANDMARKS,routeStop} from '../src/landmark-route.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {campusAnchor, rememberSurface, returnToSurface, terrainFoundation, drawCampusOnTerrain} from '../src/landmark-state.js';
+import {campusAnchor, rememberSurface, returnToSurface, terrainFoundation, drawCampusOnTerrain, workshopGuideAnchor} from '../src/landmark-state.js';
 test('campus follows the surface ridge and disappears behind it',()=>{
  const anchor=campusAnchor(0,500,x=>125+x*.02);
  assert.ok(Math.abs(anchor.ground.x-139)<.0001);
@@ -78,4 +78,16 @@ test('founder buildings never appear in owned, imported or reviewed worlds',()=>
  assert.equal(routeStop('seed',0,0),null);
  assert.equal(LANDMARKS.essec.inside,null);
  assert.equal(LANDMARKS.arthera.inside,'Workshop');
+});
+
+test('the workshop guide tracks the visible foundation and does not leave the touch-safe arc',()=>{
+ const f={originX:160,deckY:119,width:42};
+ const a=workshopGuideAnchor(f,320), mirrored=workshopGuideAnchor(f,320,true);
+ assert.equal(a.x,209);assert.equal(a.y,101);
+ assert.equal(mirrored.x,111);
+ assert.equal(workshopGuideAnchor({...f,originX:285},320).x,236);
+ assert.equal(workshopGuideAnchor(null,320),null);
+ assert.equal(workshopGuideAnchor({...f,deckY:32},320).y,24);
+ assert.equal(workshopGuideAnchor({...f,deckY:12},320),null);
+ assert.equal(workshopGuideAnchor({...f,width:Infinity},320),null);
 });
