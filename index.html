@@ -103,6 +103,7 @@
     <button class="secondary" id="community-open" type="button" aria-haspopup="dialog">Community</button>
     <button class="text-action" id="discovery-return" type="button" hidden>Back to other worlds</button>
     <details id="world-more" class="world-more"><summary>More</summary><div class="more-panel">
+      <button class="text-action" type="button" id="collaboration-desk-open" aria-haspopup="dialog">Collaboration desk</button>
       <button class="text-action" type="button" data-open-avatar-library aria-haspopup="dialog">Avatar library</button>
       <button class="text-action" type="button" id="world-note-open" data-open-visitor-notes="world" aria-haspopup="dialog">Visitor notes</button>
       <button class="text-action" type="button" id="visit-open">Import a visit file</button>
@@ -611,6 +612,25 @@
  <p id="building-error" class="error" role="alert"></p>
  <button type="submit" class="primary" id="building-save">Place building</button>
  </form></dialog>
+ <dialog id="collaboration-desk" aria-labelledby="collab-title">
+  <div class="dialog-head"><p class="folio">OFFLINE HANDOFF</p><button class="text-action" type="button" id="collab-close">Close</button></div>
+  <h2 id="collab-title">Collaboration desk</h2>
+  <p class="soft">A company and a promotion team can pass one work packet back and forth. Files include earlier stages. Use public links, not credentials or personal information.</p>
+  <label class="collab-import">Open collaboration JSON<input type="file" id="collab-import" accept=".json,application/json"></label>
+  <h3 id="collab-state" tabindex="-1"></h3>
+  <p class="soft" id="collab-next"></p>
+  <div id="collab-history" hidden></div>
+  <form id="collab-form">
+   <fieldset id="collab-fields" aria-label="Next stage"></fieldset>
+   <button class="primary" id="collab-submit" type="submit"></button>
+  </form>
+  <div class="profile-actions collab-actions">
+   <button class="secondary" id="collab-download" type="button" hidden>Download this packet</button>
+   <button class="text-action" id="collab-clear" type="button" hidden>Clear preview</button>
+  </div>
+  <p id="collab-status" class="soft" role="status"></p>
+  <small class="soft">This checks file order, not identity or a signature. Nothing is sent, paid, saved to an account, or published.</small>
+ </dialog>
  <dialog id="exhibit-dialog" aria-labelledby="exhibit-building-title">
   <div class="dialog-head"><p class="folio" id="exhibit-context"></p><button type="button" data-close="exhibit-dialog" class="text-action">Close</button></div>
   <h2 id="exhibit-building-title"></h2>
