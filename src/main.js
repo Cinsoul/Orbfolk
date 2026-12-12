@@ -3,6 +3,7 @@ import {BUILD_KITS,buildingBlueprint,parseBuildingBlueprint} from './building-bl
 import {crewAction,crewMember,crewTask,CREW_LIMIT} from './crew-action.js';
 import {mountSurfaceCrew,CREW_STATIONS} from './surface-crew.js';
 import {initWorkshopCrew} from './workshop-crew.js';
+import {TASK_ROLES,TASK_TOOLS} from './workshop-delivery.js';
 import {rememberSurface,returnToSurface,terrainFoundation,drawCampusOnTerrain,workshopGuideAnchor} from './landmark-state.js';
 import {LANDMARKS,CHAPTER_LANDMARKS,publicLandmarkAt,publicLandmarkLink,workshopBrief} from './landmark-route.js';
 import {bayesViewer} from './bayes-viewer.js';
@@ -1835,6 +1836,19 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    };
    return {form,button,input};
  }
+ function showToolBrief(){
+   const help=document.createElement('details'),summary=document.createElement('summary');
+   summary.textContent='Use your own AI or editor';help.append(summary);
+   const select=(title,values,initial)=>{
+     const label=document.createElement('label'),field=document.createElement('select');label.textContent=title;
+     for(const [id,name] of Object.entries(values)){const option=document.createElement('option');option.value=id;option.textContent=name;field.append(option);}
+     field.value=initial;label.append(field);help.append(label);return field;
+   };
+   const role=select('Task',TASK_ROLES,'creative'),tool=select('Tool',TASK_TOOLS,'any');
+   const tip=document.createElement('p');tip.className='soft';tip.textContent='Downloads one brief with public PR evidence. No account is connected.';
+   const b=document.createElement('button');b.className='text-action';b.type='button';b.textContent='Download task brief';
+   b.onclick=()=>crew.downloadBrief(role.value,tool.value);help.append(tip,b);cardContent.append(help);return help;
+ }
  function showSource(entry){
    if(!entry)return;
    cardLine('strong',entry.title);
@@ -1898,16 +1912,16 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    if(kind==='source')showSource(source.item);
    if(kind==='import'){
      if(source.phase==='review')cardButton('Prepare local demo outline',()=>crew.sendDraft());
+     const help=showToolBrief();
      const {form}=cardForm({name:'Creative result JSON',button:'Review draft'},'area',value=>Boolean(crew.importDelivery(value)));
-     const help=document.createElement('details'),summary=document.createElement('summary'),d=document.createElement('button');
-     summary.textContent='Bring a draft from your own AI';d.className='text-action';d.type='button';d.textContent='Download brief';d.onclick=()=>crew.downloadBrief();
-     form.before(help);help.append(summary,d,form);
+     help.append(form);
    }
    if(kind==='approve'||kind==='showcase'||kind==='result'){
      showSource(source.item);
      showDelivery(source.delivery);
      if(kind==='approve')cardButton('Approve private preview',()=>crew.approve());
      if(kind==='showcase')cardButton('Bring to showcase',()=>crew.showcase());
+     if(kind==='approve')showToolBrief();
    }
  }
  function crewPlaces(){

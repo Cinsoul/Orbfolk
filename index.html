@@ -426,10 +426,21 @@
      <section id="crew-actual-delivery" class="crew-deliverable" hidden aria-label="Creative result"><p class="folio" id="crew-actual-origin">FRAME · IMPORTED DRAFT</p><h5 id="crew-actual-title" tabindex="-1"></h5><ol id="crew-actual-shots"></ol><p id="crew-actual-post"></p></section>
      <details id="crew-creative-return" hidden><summary>Send a brief or bring back a draft</summary>
       <p class="soft">Give the brief to your own AI or editor. Paste the result JSON here. Nothing is sent or saved by Orbfolk.</p>
-      <button type="button" class="secondary" id="crew-brief-download">Download creative brief</button>
+      <label>Task<select id="crew-brief-role"></select></label>
+      <label>Tool<select id="crew-brief-tool"></select></label>
+      <button type="button" class="secondary" id="crew-brief-download">Download task brief</button>
       <label>Result JSON<textarea id="crew-creative-json" rows="4" maxlength="8192" spellcheck="false"></textarea></label>
       <button type="button" class="secondary" id="crew-creative-import">Review result</button>
       <p id="crew-creative-status" class="soft" role="status"></p>
+     </details>
+     <details id="crew-visual-review" hidden><summary>Review a recorded demo</summary>
+      <p class="soft">Choose the exact local clip, download a review brief, then share both with your chosen tool. Orbfolk does not upload the video.</p>
+      <label>Local demo clip<input id="crew-review-clip" type="file" accept="video/mp4,video/webm,.mp4,.webm"></label>
+      <button type="button" class="secondary" id="crew-review-brief" disabled>Download visual review brief</button>
+      <label>Visual review JSON<textarea id="crew-review-json" rows="4" maxlength="8192" spellcheck="false"></textarea></label>
+      <button type="button" class="secondary" id="crew-review-import" disabled>Check and preview notes</button>
+      <p class="soft" id="crew-review-status" role="status"></p>
+      <ol id="crew-review-notes" hidden aria-label="Unapproved visual review notes"></ol>
      </details>
      <label>Orbfolk pull request number<input id="crew-pr-number" type="number" min="1" max="9999999" step="1" inputmode="numeric" placeholder="e.g. 24" required></label>
      <p class="soft" id="crew-check" role="status" hidden></p>
