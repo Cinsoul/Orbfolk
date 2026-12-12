@@ -122,7 +122,7 @@ function icon(type){
 }
 let nextCard=0;
 
-export function paintExhibit(container,exhibit,{image='',caption='',showAction=false,loadMetadata=true}={}){
+export function paintExhibit(container,exhibit,{image='',caption='',showAction=false,loadMetadata=true,sourceLabel=''}={}){
  container.replaceChildren();
  if(!exhibit)return;
  const {kind,host,action}=exhibitSource(exhibit.url);
@@ -162,7 +162,7 @@ export function paintExhibit(container,exhibit,{image='',caption='',showAction=f
  meta.className='exhibit-meta';meta.id='exhibit-source-'+(++nextCard);source.className='exhibit-host';
  link.setAttribute('aria-describedby',meta.id);
  title.textContent=exhibit.title;
- source.textContent=host==='github.com'?'GitHub':kind==='YouTube demo'?'YouTube':kind==='X post'?'X':host;meta.append(source);
+ source.textContent=sourceLabel||(host==='github.com'?'GitHub':kind==='YouTube demo'?'YouTube':kind==='X post'?'X':host);meta.append(source);
  const repository=githubRepository(exhibit.url);
  if(repository&&loadMetadata){
    const stars=document.createElement('span');stars.className='exhibit-stars';stars.hidden=true;meta.append(stars);

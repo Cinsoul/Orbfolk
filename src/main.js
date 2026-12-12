@@ -1118,11 +1118,14 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    by('exhibit-display').hidden=false;
    by('exhibit-empty').textContent=exhibitOwner?'Add one work for visitors to explore.':'No work on display yet.';
    by('exhibit-empty').hidden=Boolean(present.exhibit);
-   by('exhibit-content').hidden=!present.exhibit;
+   by('exhibit-work-frame').hidden=!present.exhibit;
    paintExhibit(by('exhibit-content'),present.exhibit);
    by('exhibit-edit').hidden=!exhibitOwner;
    by('exhibit-return').hidden=!visitor;
-   by('exhibit-public-actions').hidden=mode!=='community'||!published||!present.exhibit;
+   const shareable=mode==='community'&&Boolean(published&&present.exhibit);
+   by('exhibit-public-actions').hidden=!shareable;
+   by('exhibit-share-work').hidden=!shareable;
+   by('exhibit-share-work').setAttribute('aria-label',shareable?'Share '+present.exhibit.title:'Share work');
    exhibitDialog.querySelector('[data-close="exhibit-dialog"]').textContent=mode==='community'?'Back to planet':'Close';
    open(exhibitDialog);
    exhibitDialog.scrollTop=0;
@@ -2298,7 +2301,8 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    paintExhibit(by('workshop-exhibit'),ARTHERA_WEBSITE,{
      image:asset('./workshop/arthera-website-preview.webp'),caption:'Arthera — Verifiable intelligence for real work',showAction:true
    });
-   paintExhibit(by('workshop-repository'),FEATURED_EXHIBIT,{showAction:true});
+   by('workshop-demo-still').src=asset('./workshop/aria-code-interface.webp');
+   paintExhibit(by('workshop-repository'),FEATURED_EXHIBIT,{sourceLabel:'GitHub source'});
  }
  roomToggle.onclick=()=>{
    if(landmarkId!=='arthera'||!campusRoom.open)return;
@@ -2311,6 +2315,12 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
      campusContent.scrollIntoView({block:'nearest'});
    }
  };
+ by('workshop-about').addEventListener('toggle',()=>{
+   if(landmarkId==='arthera'&&campusRoom.open&&!by('workshop-about').open&&!campusContent.hidden){
+     campusContent.hidden=true;
+     roomToggle.setAttribute('aria-expanded','false');roomToggle.textContent='Explore the building';
+   }
+ });
  function enterCampus(e){showPublicLandmark(e.currentTarget.dataset.landmark,e.currentTarget);}
  by('work-flower').onclick=()=>showPublicLandmark('arthera',by('work-flower'),{workKey:'aria-code'});
  function showPublicLandmark(id,opener,{workKey}={}){
@@ -2321,7 +2331,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    by('workshop-visit').hidden=!isWorkshop;
    campusRoom.classList.toggle('is-workshop',isWorkshop);
    campusRoom.setAttribute('aria-labelledby',isWorkshop?'workshop-heading':'campus-title');
-   campusContent.hidden=isWorkshop;workshopTools.open=false;by('workshop-site').open=false;
+   campusContent.hidden=isWorkshop;workshopTools.open=false;by('workshop-about').open=false;by('workshop-site').open=false;
    roomToggle.setAttribute('aria-expanded','false');roomToggle.textContent='Explore the building';
    if(isWorkshop)paintWorkshop();
    by('particle-lab-journal').hidden=id!=='particle-lab';
@@ -2340,9 +2350,9 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    interruptIdle();campusRoom.showModal();
    campusRoom.scrollTop=0;
    if(isWorkshop){
-     if(workKey==='arthera-site')by('workshop-site').open=true;
+     if(workKey==='arthera-site'){by('workshop-about').open=true;by('workshop-site').open=true;}
      const featured=workKey==='arthera-site'?by('workshop-exhibit').querySelector('a'):
-       workKey&&flowerWork?.key===workKey?by('workshop-repository').querySelector('a'):null;
+       workKey&&flowerWork?.key===workKey?by('workshop-work-title'):null;
      if(featured){featured.focus({preventScroll:true});featured.scrollIntoView({block:'nearest'});}
      else by('workshop-heading').focus({preventScroll:true});
    }else{showCampusView();by('campus-close').focus();}
