@@ -661,3 +661,21 @@ body[data-entry="active"][data-world-view="own"] .orbital{width:min(1040px,100%,
 
 /* On a private planet, a drag rotates in both axes, including on touch. */
 body[data-world-view="own"] .planet,body[data-world-view="own"] .planet canvas{touch-action:none}
+
+#collaboration-desk{width:min(640px,calc(100vw - 26px));max-height:88svh;overflow:auto}
+#collaboration-desk h3{margin:18px 0 5px}
+#collaboration-desk label{display:grid;gap:5px}
+#collab-fields{padding:0;border:0;display:grid;gap:12px;margin:14px 0}
+#collaboration-desk .collab-confirm{display:flex;align-items:center;gap:9px}
+#collaboration-desk .collab-confirm input{width:auto}
+#collab-history details{border-block-end:1px solid #2b2925;padding:9px 0}
+#collab-history summary{cursor:pointer}
+#collab-history dl{display:grid;grid-template-columns:minmax(90px,1fr) 2.3fr;gap:5px 13px;margin:10px 0;font-size:13px}
+#collab-history dt{color:var(--muted)}
+#collab-history dd{min-width:0;margin:0;overflow-wrap:anywhere}
+#collaboration-desk .collab-actions{margin-top:12px}
+#collab-release-panel{margin-block:12px;padding:10px 0;border-block:1px solid #2b2925}
+#collab-release-panel label{margin:9px 0}
+#collab-release-preview{padding:12px;margin-top:10px;background:#1c1b18;border-radius:10px;overflow-wrap:anywhere}
+#collab-release-preview button{display:block;margin-top:10px}
+#collab-release-status:empty{display:none}

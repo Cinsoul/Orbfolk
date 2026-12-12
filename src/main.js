@@ -1,3 +1,4 @@
+import {mountCollaborationDesk} from './collaboration-desk.js';
 import {exhibitSpec,paintExhibit,FEATURED_EXHIBIT} from './exhibit.js';
 import {BUILD_KITS,buildingBlueprint,parseBuildingBlueprint} from './building-blueprint.js';
 import {crewAction,crewMember,crewTask,CREW_LIMIT} from './crew-action.js';
@@ -1019,6 +1020,8 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  };
  const open=d=>{if(!d.open){if(mode==='own')interruptIdle();d.showModal();}},close=d=>{if(d.open)d.close();};
  for(const b of document.querySelectorAll('[data-close]'))b.onclick=()=>close(by(b.dataset.close));
+ const collaborationDesk=mountCollaborationDesk(by('collaboration-desk'),{open,close});
+ by('collaboration-desk-open').onclick=()=>collaborationDesk.show();
  const exhibitDialog=by('exhibit-dialog');
  let exhibitPart=null;
  function showExhibit(part,visitor=false){
