@@ -34,3 +34,14 @@ test('founder destinations still become visible as the surface turns',()=>{
   }));
  }
 });
+
+test('wide personal sphere is 15% larger without moving the crown into character headroom',()=>{
+ for(const size of [320,382,1040]){
+  const regular=planetFrame(size,.2,.376),wide=planetFrame(size,.2,.376,false,true);
+  assert.ok(Math.abs(wide.r/regular.r-1.15)<1e-10);
+  assert.ok(Math.abs(wide.ridgeY(wide.c)-regular.ridgeY(regular.c))<1e-9);
+  assert.ok(wide.cy>regular.cy);
+  assert.ok(Math.abs(planetFrame(size,0,.376,true,true).r-planetFrame(size,0,.376,true).r)<1e-10);
+  for(const p of makeSurface(1200)){const d=surfaceDot(p,wide);if(d)assert.ok(d.y<=wide.cy);}
+ }
+});

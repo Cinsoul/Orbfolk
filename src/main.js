@@ -62,9 +62,12 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    const f=turn/unit, n=Math.floor(f), t=f-n, a=faces[norm(n)].rgb,b=faces[norm(n+1)].rgb;
    return a.map((x,i)=>Math.round(x+(b[i]-x)*t));
  }
+ function livePlanetFrame(){
+   return planetFrame(size,turn,tilt,!started,started&&(mode==='seed'||mode==='own'));
+ }
  function draw(){
    if(!size)return;
-   const globe=planetFrame(size,turn,tilt,!started);
+   const globe=livePlanetFrame();
    const {c,r,project:proj,ridgeY}=globe;
    const hostMode=publicWalker(started,mode)==='host';
    const walkingPace=hostMode?.31:.52;
@@ -333,7 +336,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  }
  function selectSurface(x,y){
    if(mode!=='seed'||!started||!particleAvatar||!founderGround||!size)return false;
-   const globe=planetFrame(size,turn,tilt);
+   const globe=livePlanetFrame();
    const target=pickSurface(globe,x,y);
    if(!target)return false;
    const plan=planSurfaceWalk(founderGround.point,target,founderGround.forward);
@@ -348,7 +351,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    if(!started)return;
    const moveKey={w:[0,-1],s:[0,1],a:[-1,0],d:[1,0]}[e.key.toLowerCase()];
    if(mode==='seed'&&moveKey&&founderGround&&particleAvatar&&!e.metaKey&&!e.ctrlKey&&!e.altKey){
-     const globe=planetFrame(size,turn,tilt),spot=projectSurfacePose(globe,founderGround);
+     const globe=livePlanetFrame(),spot=projectSurfacePose(globe,founderGround);
      const dx=moveKey[0]*size*.055,dy=moveKey[1]*size*.045;
      if(selectSurface(spot.x+dx,spot.y+dy))e.preventDefault();
      return;
