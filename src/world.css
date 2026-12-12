@@ -658,3 +658,6 @@ body[data-entry="active"][data-world-view="own"] .orbital{width:min(1040px,100%,
 @media(max-width:600px){
  .surface-crew-card{width:100%;max-width:none;right:0;bottom:0;max-height:54dvh;padding:13px 16px max(15px,env(safe-area-inset-bottom));border-radius:16px 16px 0 0;margin:0}
 }
+
+/* On a private planet, a drag rotates in both axes, including on touch. */
+body[data-world-view="own"] .planet,body[data-world-view="own"] .planet canvas{touch-action:none}
