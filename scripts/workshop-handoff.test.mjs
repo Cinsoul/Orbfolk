@@ -21,3 +21,14 @@ test('reset invalidates motion progress until another sample is explicitly start
  const flow=workshopHandoff();flow.beginSample();flow.progress('eyes');flow.reset();
  assert.equal(flow.progress('review'),false);assert.equal(flow.decide(true),false);assert.equal(flow.item,null);
 });
+
+test('revision can be routed to either worker without inventing a new source',()=>{
+ for(const worker of ['frame','rivet']){
+  const h=workshopHandoff();assert.equal(h.returnTo(worker),false);
+  assert.equal(h.beginSample(),true);h.progress('review');const source=h.item;
+  assert.equal(h.returnTo('unknown'),false);
+  assert.equal(h.returnTo(worker),true);assert.equal(h.returnedTo,worker);
+  assert.equal(h.phase,'returned');assert.equal(h.item,source);assert.equal(h.exhibit(),false);
+  h.reset();assert.equal(h.returnedTo,null);
+ }
+});

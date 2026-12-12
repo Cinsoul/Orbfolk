@@ -11,6 +11,7 @@ export function initWorkshopCrew(panel) {
  const stage=by('stage'),poster=by('poster'),role=by('role'),note=by('check'),evidence=by('evidence');
  const receive=by('receive'),accept=by('approve'),revise=by('return'),reset=by('reset');
  const live=by('live'),exhibit=by('exhibit'),recheck=by('recheck');
+ const route=by('route'),provenance=by('provenance'),deliverable=by('deliverable');
  const people=[...panel.querySelectorAll('[data-crew-worker]')];
  const handoff=workshopHandoff();
  const motion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -28,9 +29,14 @@ export function initWorkshopCrew(panel) {
   stage.dataset.phase=phase;
   by('phase').textContent=label;
   by('work-status').textContent=started&&phase==='idle'?'Work just arrived.':
+     phase==='returned'&&handoff.returnedTo==='frame'?'Returned to Frame for a showcase revision. Engineering evidence is unchanged.':
+     phase==='returned'&&handoff.returnedTo==='rivet'?'Returned to Rivet for engineering changes. The current showcase is no longer ready for review.':
      phase==='accepted'?'Approved for local preview. You still decide whether to open the display stand.':status;
   by('work-title').textContent=item?.title??'From prototype to Demo';
   by('item').hidden=!item;
+  provenance.hidden=!item;
+  deliverable.hidden=!['review','accepted','exhibit'].includes(phase);
+  if(phase!=='review'){route.hidden=true;revise.setAttribute('aria-expanded','false');}
   by('source').textContent=item?.source??'';
   by('revision').textContent=item?.revision??'';
   evidence.hidden=!item?.url;
@@ -47,13 +53,14 @@ export function initWorkshopCrew(panel) {
  }
  function interrupt(){frameSequence++;cancelAnimationFrame(raf);started=false;}
  function resetWork(){
+  provenance.open=false;
   request?.abort();request=null;clearTimeout(timer);interrupt();handoff.reset();setNote();player?.draw(0);paint();
  }
  function teardown(){
   panel.open=false;ready=false;attempt?.abort();attempt=null;
   resetWork();player?.dispose();player=null;
   stage.removeAttribute('data-renderer');poster.hidden=false;receive.disabled=true;
-  role.hidden=true;people.forEach(b=>b.setAttribute('aria-pressed','false'));
+  role.textContent='Rivet checks the build. Frame prepares the showcase.';people.forEach(b=>b.setAttribute('aria-pressed','false'));
  }
  panel.addEventListener('toggle',async()=>{
   if(!panel.open){teardown();return;}
@@ -139,7 +146,16 @@ export function initWorkshopCrew(panel) {
   if(handoff.item?.sha)return verify('approve');
   if(handoff.decide(true)){paint();exhibit.focus({preventScroll:true});}
  };
- revise.onclick=()=>{if(handoff.decide(false)){paint();move('bench');reset.focus({preventScroll:true});}};
+ revise.onclick=()=>{
+  route.hidden=!route.hidden;revise.setAttribute('aria-expanded',String(!route.hidden));
+  if(!route.hidden)by('to-rivet').focus();
+ };
+ for(const who of ['rivet','frame'])by('to-'+who).onclick=()=>{
+  if(!handoff.returnTo(who))return;
+  select(who);paint();
+  if(who==='rivet')move('bench');else player?.draw(player.duration);
+  reset.focus({preventScroll:true});
+ };
  exhibit.onclick=()=>{
   if(handoff.item?.sha)return verify('exhibit');
   if(handoff.exhibit()){paint();move('exhibit');reset.focus({preventScroll:true});}

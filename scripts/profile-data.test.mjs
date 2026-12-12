@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import D from '../src/world-data.js';
-import {updateProfile,profileBackup,restoreProfileBackup} from '../src/profile-data.js';
+import {localProfile,updateProfile,profileBackup,restoreProfileBackup} from '../src/profile-data.js';
 import {publicCharacter,visitSnapshot} from '../src/world-zones.js';
 import {findPublicWorlds, FIRST_WORLD, publicWorldLink} from '../src/world-directory.js';
 
@@ -44,4 +44,10 @@ test('public card selectively exports allowed links and never falls back to all 
  assert.equal(preview.bio,'');
  assert.equal(publicCharacter(draft,'river',{bio:true}).bio,'Local biography');
  assert.equal(draft.avatar.links.length,2);
+});
+
+test('a local profile can be created without granting a planet or public identity',()=>{
+ const profile=localProfile({name:' River ',bio:'Quiet\ncorner',links:[{type:'GitHub',url:'https://github.com/river?x=1'},{type:'X',url:'https://example.com/river'}],world:{name:'Particle'},id:'xindi'});
+ assert.deepEqual(profile,{name:'River',bio:'Quiet corner',links:[{type:'GitHub',url:'https://github.com/river'}]});
+ assert.throws(()=>localProfile({name:' ',bio:''}),/display name/);
 });
