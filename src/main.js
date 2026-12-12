@@ -1632,6 +1632,24 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  reviewDialog.addEventListener('close',()=>{pending=null;});
 
  const submission=by('submission-dialog'),submissionForm=by('submission-form');
+ let publicStep='curate';
+ function showPublicationStep(step,{focus=true}={}){
+   publicStep=step;
+   by('public-curate-step').hidden=step!=='curate';
+   by('public-details-step').hidden=step!=='details';
+   by('public-download-next').hidden=step!=='handoff';
+   by('submission-id').disabled=step!=='details';
+   by('public-download').disabled=step!=='details';
+   submission.classList.toggle('compact-public-step',step!=='curate');
+   const title=by('submission-title');
+   title.textContent={curate:'Curate your world',details:'Public details',handoff:'File prepared. Not published.'}[step];
+   submission.scrollTop=0;
+   if(step!=='handoff')previewPublic();
+   if(focus)title.focus({preventScroll:true});
+ }
+ by('public-continue').onclick=()=>showPublicationStep('details');
+ by('public-back-to-curate').onclick=()=>showPublicationStep('curate');
+ by('public-back-to-details').onclick=()=>{by('public-next-path').textContent='';showPublicationStep('details');};
  const publicCanvas=by('public-world-canvas'),publicOrbit=by('public-orbit-controls'),publicPins=by('public-landmark-pins');
  let publicAngle=0,publicDrag=null,publicProjection=null;
  function paintPublicOrbit(candidate){
@@ -1674,7 +1692,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    ctx.restore();
    const buildings=shown.size,works=[...shown.values()].filter(b=>b.exhibit).length;
    const status=by('public-stage-status');
-   const summary=buildings?buildings+' '+(buildings===1?'landmark':'landmarks')+' · '+works+' '+(works===1?'work':'works')+' on display':'Nothing on display yet. Faint markers are your local landmarks.';
+   const summary=buildings?buildings+' '+(buildings===1?'landmark':'landmarks')+' · '+works+' '+(works===1?'work':'works')+' on display':marks.length?'Nothing on display yet. Faint markers stay private.':'Nothing on display yet.';
    if(status.textContent!==summary)status.textContent=summary;
  }
  function rotatePublicOrbit(angle){
@@ -1726,20 +1744,9 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  function previewPublic(){
    if(!owned)return;
    const candidate=publicCandidate(),problem=by('submission-error'),download=by('public-download');
-   by('public-preview-name').textContent=candidate.name;
-   by('public-preview-handle').textContent=candidate.world.name+(candidate.id?' · @'+candidate.id:'');
-   const pinned=candidate.world.buildings?.find(item=>item.plot===candidate.world.pinnedPlot);
-   const pinLabel=by('public-preview-pin');pinLabel.hidden=!pinned;pinLabel.textContent=pinned?'Pinned landmark: '+pinned.name:'';
-   by('public-preview-bio').textContent=candidate.bio;by('public-preview-bio').hidden=!candidate.bio;
-   const links=by('public-preview-links');links.replaceChildren();links.hidden=!candidate.links.length;
-   for(const item of candidate.links){
-     const row=document.createElement('li'),name=document.createElement('strong'),address=document.createElement('span');
-     const icon=socialIcons.get(item.type);
-     if(icon){const img=icon.cloneNode();img.width=18;img.height=18;name.append(img);}
-     name.append(document.createTextNode(item.type));address.textContent=item.url;
-     row.append(name,address);links.append(row);
-   }
-   paintPublicOrbit(candidate);
+   const buildings=candidate.world.buildings??[],worksCount=buildings.filter(b=>b.exhibit).length;
+   by('public-selection-summary').textContent=candidate.world.name+' · '+buildings.length+' '+(buildings.length===1?'landmark':'landmarks')+' · '+worksCount+' '+(worksCount===1?'work':'works');
+   if(publicStep==='curate')paintPublicOrbit(candidate);
    const works=by('public-preview-exhibits');works.replaceChildren();
    for(const item of candidate.world.buildings??[]){
      if(!item.exhibit)continue;
@@ -1750,15 +1757,12 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    }
    works.hidden=!works.children.length;
    problem.textContent='';download.disabled=true;
-   if(!candidate.id)return;
+   if(publicStep!=='details'||!candidate.id)return;
    try{validatedPublic(candidate);download.disabled=false;}catch(err){problem.textContent=err.message;}
- }
- function clearPublicNext(){
-   by('public-download-next').hidden=true;by('public-next-path').textContent='';
  }
  function openPublicationPreview(){
    if(!owned)return;
-   clearPublicNext();
+   by('public-next-path').textContent='';
    submissionForm.reset();by('public-pin-building').replaceChildren(new Option('None',''));
    by('public-bio-choice').hidden=!owned.avatar.bio;
    const list=by('public-link-choices');list.replaceChildren();
@@ -1798,24 +1802,24 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    }
    by('public-choices-empty').hidden=Boolean(owned.avatar.bio||owned.avatar.links.length);
    paintIdentity(by('public-preview'),owned,owned.avatar);
-   previewPublic();open(submission);
+   showPublicationStep('curate',{focus:false});open(submission);by('submission-title').focus({preventScroll:true});
  }
- submissionForm.oninput=()=>{clearPublicNext();previewPublic();};
+ submissionForm.oninput=previewPublic;
  submissionForm.onsubmit=e=>{
   e.preventDefault();
-  if(!owned)return;
+  if(!owned||publicStep!=='details')return;
   try{
    const c=validatedPublic(publicCandidate());
    writeFile(c,c.id+'.json',true);
    by('public-next-path').textContent='community/characters/'+c.id+'.json';
-   by('public-download-next').hidden=false;by('public-next-title').focus();
+   showPublicationStep('handoff');
    drawMine('Public profile file prepared. Nothing was uploaded.');
   }catch(err){by('submission-error').textContent=err.message;}
  };
  submission.addEventListener('close',()=>{
-   clearPublicNext();publicDrag=null;publicProjection=null;publicPins.replaceChildren();
-   submissionForm.reset();by('public-link-choices').replaceChildren();by('public-building-choices').replaceChildren();by('public-preview-links').replaceChildren();by('public-preview-exhibits').replaceChildren();
-   by('public-preview-bio').textContent='';by('public-download').disabled=true;
+   by('public-next-path').textContent='';publicDrag=null;publicProjection=null;publicPins.replaceChildren();
+   submissionForm.reset();by('public-link-choices').replaceChildren();by('public-building-choices').replaceChildren();by('public-preview-exhibits').replaceChildren();
+   by('public-download').disabled=true;
  });
  const pack=by('planet-pack-dialog'),packJSON=by('planet-pack-json'),packFile=by('planet-pack-file'),packStatus=by('planet-pack-status'),packPreview=by('planet-pack-preview');
  const packId=by('planet-pack-id'),packSourceLabel=by('planet-pack-source'),packClear=by('planet-pack-clear'),packGit=by('planet-pack-github');

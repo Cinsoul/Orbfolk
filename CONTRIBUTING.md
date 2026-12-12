@@ -2,7 +2,7 @@
 
 1. Fork and clone this repository. With Node.js 22+, run `npm run dev`.
 2. Open the printed URL. Select **Create a world**, enter a name and bio, choose an outfit and world rules, and optionally add your public social profiles.
-3. Save the world, then choose **Profile → Share icon → Prepare to publish**. Pick a unique lowercase ID, such as `quiet-orbit`, and save the JSON to `community/characters/<id>.json`. If you prefer editing by hand, start from [the example](community/examples/first-explorer.json).
+3. Save the world, then choose **Profile → Share icon → Prepare to publish**. Choose any landmarks and works to include, then select **Continue**. Pick a unique lowercase ID, such as `quiet-orbit`, and save the JSON to `community/characters/<id>.json`. If you prefer editing by hand, start from [the example](community/examples/first-explorer.json).
 4. Run `npm test`, `npm run check` and `npm run dev` again. Your character should appear under **Community**; visit their world and click the little explorer to check the profile.
 5. Submit one pull request with one new character file. A maintainer checks the profile and links. The site automatically rebuilds when changes to `community/characters/` reach `main`. Editing a fork alone does not publish anything to Orbfolk.
 

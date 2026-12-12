@@ -671,7 +671,7 @@ body[data-world-view="own"] .planet,body[data-world-view="own"] .planet canvas{t
 
 .profile-public .profile-primary{margin:6px 0 12px}
 .profile-public .profile-primary:not(:has(button:not([hidden]))){display:none}
-#public-pin-field[hidden],#public-preview-pin[hidden]{display:none}
+#public-pin-field[hidden]{display:none}
 #public-pin-field select{display:block;width:100%;min-height:44px}
 
 .work-proposal{margin-block:2px 12px;min-height:44px}
@@ -833,3 +833,21 @@ dialog.create-world{width:min(930px,calc(100% - 24px));overflow:hidden;border-ra
  #submission-dialog .public-preview-layout{grid-template-columns:minmax(0,1fr);gap:16px}
  #public-preview{border:0;border-bottom:1px solid #303030;padding:0 0 10px}
 }
+
+#submission-dialog.compact-public-step{width:min(450px,calc(100% - 24px))}
+#submission-dialog #submission-title{margin-bottom:17px}
+#submission-dialog #submission-title:focus:not(:focus-visible){outline:none}
+#public-details-step #public-pin-field{margin:8px 0}
+#public-selection-summary{margin:0 0 18px}
+.public-scope-note{margin:13px 0 9px}
+.public-step-actions{display:flex;flex-wrap:wrap;align-items:center;gap:5px 10px;padding-top:9px}
+.public-step-actions :is(button,a){min-height:44px}
+.public-step-actions a{display:inline-flex;align-items:center}
+#public-download-next.public-download-next{margin:0;border:0;padding:0}
+#public-next-path{display:block;border-block:1px solid #303030;padding:10px 0;margin:8px 0;overflow-wrap:anywhere;font-size:.86rem}
+@media(max-width:600px){
+ #submission-dialog,#submission-dialog.compact-public-step{position:fixed;inset:auto 0 0;margin:0;width:100%;max-width:none;max-height:88dvh;border-radius:18px 18px 0 0;padding:15px 18px calc(12px + env(safe-area-inset-bottom))}
+ #submission-dialog #public-curate-step>.public-step-actions{position:sticky;bottom:-1px;z-index:1;background:#101010;border-top:1px solid #303030;padding:9px 0 4px}
+}
+
+#submission-dialog :is(button,summary,a,label){-webkit-tap-highlight-color:transparent}
