@@ -25,7 +25,7 @@ test('the welcome ridge leaves space for the full character above the surface at
  const {planetFrame,WELCOME_RIDGE_HEADROOM}=await import('../src/particle-surface.js');
  for(const width of [320,375,760,1000]){
   const g=planetFrame(width,1.4,.376,true);
-  // Hat apex is 42 SVG units above the feet; no orientation can reduce the center clearance.
+  // Keep the earlier 42-unit clearance budget so the smaller welcome figure never clips.
   assert.ok(g.ridgeY(g.c)*500/width-(42+.4)>=11);
   assert.ok(Math.abs(g.ridgeY(g.c)*500/width-WELCOME_RIDGE_HEADROOM)<1e-9);
   for(const fraction of [-.42,-.21,.21,.42])assert.ok(g.ridgeY(g.c+fraction*g.r)>=g.ridgeY(g.c));
@@ -39,6 +39,13 @@ test('the smaller welcome silhouette uses a monochrome palette',async()=>{
  assert.equal(DEFAULT_EXPLORER_SCALE,.8);
  const colors=[...art.matchAll(/#([a-f0-9]{2})([a-f0-9]{2})([a-f0-9]{2})/gi)];
  assert.ok(colors.length>3&&colors.every(([,r,g,b])=>r===g&&g===b));
+ assert.match(art,/<g id="trail-figure" data-avatar="stick"/);
+ assert.match(art,/<circle id="trail-head"/);
+ assert.match(art,/<path id="trail-body" d="M0-22v11"/);
+ assert.equal((art.match(/<circle\b/g)??[]).length,1);
+ const host=html.slice(html.indexOf('<g id="host-explorer"'),html.indexOf('<g id="walker-position"'));
+ assert.doesNotMatch(host,/data-avatar="stick"/);
+
 });
 
 test('the welcome character is inert but the featured explorer opens a profile after entry',async()=>{
@@ -69,4 +76,36 @@ test('host turns front-on before mirroring the entire figure',async()=>{
  assert.deepEqual(hostHeading(Math.PI/2-.2),{facing:1,view:'side'});
  assert.deepEqual(hostHeading(Math.PI/2),{facing:1,view:'front'});
  assert.deepEqual(hostHeading(Math.PI/2+.2),{facing:-1,view:'side'});
+});
+
+test('the welcome walker follows the visible outer arc and wraps only while hidden',async()=>{
+ const {welcomeRimPoint:at,WELCOME_WALK_PERIOD:period}=await import('../src/walker-motion.js');
+ let last=null,left=false,top=false,right=false,visible=0;
+ for(let t=-2.18;t<period-2.18;t+=.02){
+  const p=at(t);
+  assert.ok(Math.abs(Math.hypot(p.x,p.y,p.z)-1)<1e-10);
+  assert.ok(Math.hypot(p.x,p.y)>.999);
+  if(p.alpha>.03){
+   assert.ok(p.y<0);
+   if(last)assert.ok(p.x>last.x);
+   left||=p.x<-.7;top||=p.y<-.998;right||=p.x>.7;
+   last=p;visible++;
+  }
+ }
+ assert.ok(visible>380&&left&&top&&right);
+ assert.equal(at(period-2.16).alpha,0);
+ assert.ok(at(period-2.14).alpha<.01);
+ assert.deepEqual(at(0),at(period));
+});
+
+test('a stance foot stays on the rim even while the body rotates over it',async()=>{
+ const {welcomeRimPose:pose}=await import('../src/walker-motion.js');
+ const {planetFrame}=await import('../src/particle-surface.js');
+ const g=planetFrame(390,0,.376,true),a=pose(.03,g),b=pose(.2,g);
+ assert.ok(b.x>a.x);assert.ok(b.rotation>a.rotation);
+ assert.equal(a.front.swing,0);assert.equal(b.front.swing,0);
+ assert.deepEqual(a.front.ground,b.front.ground);
+ assert.notDeepEqual(a.arm,b.arm);
+ assert.notDeepEqual(a.front.knee,b.front.knee);
+ assert.deepEqual(pose(.1,g,true),pose(8,g,true));
 });

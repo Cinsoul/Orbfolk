@@ -39,26 +39,14 @@
        <path fill="#a1ceaf" d="M12 17h2v2h-2zm8 0h2v2h-2z"/>
  </symbol><filter id="walker-glow" x="-35%" y="-35%" width="170%" height="170%"><feGaussianBlur stdDeviation="1.8"/></filter></defs>
 <g id="trail-explorer" transform="translate(218 54) scale(.8)">
- <g id="trail-figure">
-  <!-- Anonymous field explorer: white silhouette with soft grey depth. -->
-  <path d="M-5-30h-5l-3 3v13l2 3h6l2-5z" fill="#727272" stroke="#434343" stroke-width="1.2"/>
-  <path d="M-11-24h5v6h-6v-4z" fill="#9f9f9f"/>
-  <path d="M-12-17h6v3h-6z" fill="#c0c0c0"/>
-  <path id="trail-rear-arm" d="M-4-24l-4 5-1 5" stroke="#a4a4a4" stroke-width="3.9" fill="none" stroke-linecap="round"/>
-  <path d="M-5-37h9l3 3v8l-3 3h-7l-3-4-1-5z" fill="#bebebe" stroke="#555555" stroke-width=".72"/>
-  <path d="M-7-39l3-3h8l3 3 1 4h4v2H-8l-2-2z" fill="#eaeaea"/>
-  <path d="M-9-35h20l1 2H-8z" fill="#a3a3a3"/>
-  <path d="M4-31h1.6v1.6H4z" fill="#4e4e4e"/>
-  <path d="M-3-24h8l4 5-2 9H-7l-1-8z" fill="#e1e1e1" stroke="#979797" stroke-width=".8"/>
-  <path d="M-4-25h9v3H-4z M-4-23l-4 7 3-1 4-6z" fill="#909090"/>
-  <path d="M-5-23h2l-1 11h-2z" fill="#737373"/>
-  <path d="M1-20h4v3H1z" fill="#b8b8b8"/>
-  <path d="M-6-13h13v3H-6z" fill="#b2b2b2"/>
-  <path id="trail-arm" d="M5-22l3 4 3 2" stroke="#f1f1f1" stroke-width="3.7" fill="none" stroke-linecap="round"/>
-  <g stroke-linecap="round" stroke-linejoin="round" fill="none">
-   <path id="trail-back" d="M-2-11L-4-5-5-.8h2.8" stroke="#8e8e8e" stroke-width="3.6"/>
-   <path id="trail-front" d="M3-11L4-5 4-.8h2.8" stroke="#c5c5c5" stroke-width="4"/>
-  </g>
+ <g id="trail-figure" data-avatar="stick" stroke-linecap="round" stroke-linejoin="round" fill="none">
+  <!-- Anonymous welcome walker: a round head and a single line for each limb. -->
+  <path id="trail-rear-arm" d="M0-19l-4 4-2 3" stroke="#b8b8b8" stroke-width="2.35"/>
+  <path id="trail-back" d="M-1-11L-4-5-5-.8" stroke="#b8b8b8" stroke-width="2.35"/>
+  <path id="trail-body" d="M0-22v11" stroke="#ffffff" stroke-width="2.65"/>
+  <circle id="trail-head" cx="0" cy="-27.4" r="5.05" fill="#050505" stroke="#ffffff" stroke-width="2.5"/>
+  <path id="trail-arm" d="M0-19l4 4 2 3" stroke="#ffffff" stroke-width="2.65"/>
+  <path id="trail-front" d="M1-11L4-5 5-.8" stroke="#ffffff" stroke-width="2.65"/>
  </g>
 </g>
 <g id="host-explorer" hidden>
@@ -102,6 +90,13 @@
 </div>
 
 <div id="started-content" hidden>
+  <section id="surface-crew-card" class="surface-crew-card" aria-labelledby="surface-crew-name" hidden>
+   <header><div><p id="surface-crew-role" class="folio"></p><h2 id="surface-crew-name" tabindex="-1"></h2></div>
+    <button type="button" id="surface-crew-close" class="text-action" aria-label="Close worker card"><span aria-hidden="true">×</span></button>
+   </header>
+   <p id="surface-crew-status" role="status"></p>
+   <div id="surface-crew-content"></div>
+  </section>
   <div class="world-actions" aria-label="World actions">
     <button class="primary" id="studio-open" type="button">My world</button>
     <button class="secondary" id="community-open" type="button" aria-haspopup="dialog">Community</button>
@@ -111,9 +106,10 @@
       <button class="text-action" type="button" id="world-note-open" data-open-visitor-notes="world" aria-haspopup="dialog">Visitor notes</button>
       <button class="text-action" type="button" id="visit-open">Import a visit file</button>
       <button class="text-action" type="button" id="public-link-open">Share public link</button>
-      <details id="journey-places" class="journey-places"><summary>Places</summary><div><button type="button" class="text-action" data-landmark="bayes">Bayes</button><button type="button" class="text-action" data-landmark="essec">ESSEC</button><button type="button" class="text-action" data-landmark="arthera">Arthera</button><button type="button" class="text-action" data-landmark="particle-lab">Orbfolk</button></div></details>
+      <details id="journey-places" class="journey-places"><summary>Places and people</summary><div><button type="button" class="text-action" data-landmark="bayes">Bayes</button><button type="button" class="text-action" data-landmark="essec">ESSEC</button><button type="button" class="text-action" data-landmark="arthera">Arthera</button><button type="button" class="text-action" data-landmark="particle-lab">Orbfolk</button><button type="button" class="text-action" data-find-worker="rivet">Rivet</button><button type="button" class="text-action" data-find-worker="frame">Frame</button></div></details>
       <button class="text-action" type="button" id="seed-return" hidden>Back to Xindi’s world</button>
       <button class="text-action" type="button" id="export-visit" hidden>Share a visit file</button>
+      <button class="text-action" type="button" id="local-crew-open" hidden>Manage crew</button>
       <button class="text-action" type="button" id="creative-open" hidden>Collaborate by file</button>
       <button class="text-action" type="button" id="review-open" hidden>Review a landmark</button>
       <button class="text-action" type="button" id="share-character" hidden>Contribute explorer</button>
@@ -412,20 +408,16 @@
     <div id="workshop-exhibit" class="exhibit-card"></div>
    </details>
    <details id="workshop-crew" class="workshop-crew">
-    <summary>Meet Rivet &amp; Frame <small>Local demo</small></summary>
-    <div id="crew-stage" class="crew-stage">
-     <picture id="crew-poster"><source media="(min-width: 768px)"><img alt="Rivet and Frame beside the small work block"></picture>
-     <span class="crew-phase" id="crew-phase">01 · Idle</span>
-    </div>
+    <summary>Workshop tasks</summary>
     <div class="crew-people" aria-label="Workshop roles">
      <button type="button" data-crew-worker="rivet" aria-pressed="false"><span class="job-dot rivet-dot" aria-hidden="true"></span><strong>Rivet</strong><span class="job-label">Engineering</span><span class="crew-job-state" id="crew-rivet-status">Waiting</span></button>
      <button type="button" data-crew-worker="frame" aria-pressed="false"><span class="job-dot frame-dot" aria-hidden="true"></span><strong>Frame</strong><span class="job-label">Showcase</span><span class="crew-job-state" id="crew-frame-status">Waiting</span></button>
     </div>
     <p class="crew-role soft" id="crew-role" aria-live="polite" hidden></p>
     <div class="crew-work-card">
-     <span class="folio">HANDOFF PREVIEW</span>
+     <span class="folio">CURRENT WORK ORDER</span>
      <h4 id="crew-work-title">From prototype to Demo</h4>
-     <p id="crew-work-status" class="soft" role="status">Nothing has arrived. Both workers are waiting.</p>
+     <p id="crew-work-status" class="soft" role="status">No active work order. The crew is out on the planet.</p>
      <section id="crew-deliverable" class="crew-deliverable" hidden aria-label="Showcase draft"><p class="folio">FRAME’S SHOWCASE · STORYBOARD SAMPLE</p><ol><li id="crew-storyboard-opening">Choose a point on Particle</li><li>Walk toward and away from the camera</li><li>Open the explorer’s profile</li></ol></section>
      <details id="crew-provenance" class="crew-provenance" hidden><summary>Source &amp; checks</summary><dl id="crew-item" hidden><div><dt>Source</dt><dd id="crew-source"></dd></div><div><dt>Revision</dt><dd id="crew-revision"></dd></div></dl>
      <a id="crew-evidence" class="read-link" target="_blank" rel="noopener noreferrer" hidden>Open exact GitHub revision ↗</a></details>
@@ -438,16 +430,14 @@
       <button type="button" class="secondary" id="crew-creative-import">Review result</button>
       <p id="crew-creative-status" class="soft" role="status"></p>
      </details>
-     <label>Orbfolk pull request number<input id="crew-pr-number" type="number" min="1" max="9999999" step="1" value="14" required></label>
+     <label>Orbfolk pull request number<input id="crew-pr-number" type="number" min="1" max="9999999" step="1" inputmode="numeric" placeholder="e.g. 24" required></label>
      <p class="soft" id="crew-check" role="status" hidden></p>
      <div class="world-actions">
       <button type="button" id="crew-live" class="primary" disabled>Check GitHub PR</button>
-      <button type="button" id="crew-receive" class="secondary" disabled>Try a sample</button>
       <button type="button" id="crew-approve" class="primary" hidden>Approve for preview</button>
       <button type="button" id="crew-return" class="secondary" aria-expanded="false" aria-controls="crew-route" hidden>Request revision</button>
       <button type="button" id="crew-exhibit" class="primary" hidden>Preview on stand</button>
       <button type="button" id="crew-recheck" class="secondary" hidden>Recheck source</button>
-      <button type="button" id="crew-resume" class="primary" hidden>Review a revised sample</button>
       <button type="button" id="crew-release-export" class="secondary" hidden>Download approved draft</button>
       <button type="button" id="crew-unapprove" class="text-action" hidden>Withdraw approval</button>
       <button type="button" id="crew-reset" class="text-action" hidden>Reset preview</button>
@@ -572,6 +562,17 @@
   <label>Object shape<select id="mark-shape"><option value="beacon">Beacon</option><option value="keepsake">Keepsake</option><option value="constellation">Constellation</option></select></label>
   <label>A short note (optional)<textarea id="mark-details" maxlength="220" rows="2"></textarea></label>
  <p id="mark-error" class="error" role="alert"></p><button type="submit" class="primary">Download contribution</button></form></dialog>
+ <dialog id="local-crew-dialog" aria-labelledby="local-crew-title"><form id="local-crew-form">
+  <div class="dialog-head"><p class="folio">YOUR WORLD · THIS SESSION</p><button type="button" class="text-action" data-close="local-crew-dialog">Close</button></div>
+  <h2 id="local-crew-title">Your crew</h2><p class="soft">Name a worker and give it a role, then select it on the planet to assign a task. This is a local preview, not a connected AI service.</p>
+  <ul class="local-crew-list" id="local-crew-list" aria-label="Your workers"></ul>
+  <fieldset id="local-crew-fields">
+   <label>Worker name<input id="local-crew-name" maxlength="28" required></label>
+   <label>Responsibility<input id="local-crew-role" maxlength="60" placeholder="e.g. Exhibit curator" required></label>
+   <label>Uniform<select id="local-crew-uniform"><option value="clay">Clay</option><option value="blue">Blue</option><option value="moss">Moss</option></select></label>
+   <p id="local-crew-error" class="error" role="status"></p><button type="submit" class="primary">Add worker</button>
+  </fieldset>
+ </form></dialog>
  <dialog id="building-dialog" aria-labelledby="building-title"><form id="building-form">
  <div class="dialog-head"><p class="folio">LOCAL BUILDING STUDIO</p><button data-close="building-dialog" type="button" class="text-action">Close</button></div>
  <h2 id="building-title">Design a building</h2><p class="soft">Start with a template, make it yours and choose where it sits. Nothing is added until you place it.</p>

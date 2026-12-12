@@ -1,5 +1,7 @@
 import {exhibitSpec,paintExhibit,FEATURED_EXHIBIT} from './exhibit.js';
 import {BUILD_KITS,buildingBlueprint,parseBuildingBlueprint} from './building-blueprint.js';
+import {crewAction,crewMember,crewTask,CREW_LIMIT} from './crew-action.js';
+import {mountSurfaceCrew,CREW_STATIONS} from './surface-crew.js';
 import {initWorkshopCrew} from './workshop-crew.js';
 import {rememberSurface,returnToSurface,terrainFoundation,drawCampusOnTerrain,workshopGuideAnchor} from './landmark-state.js';
 import {LANDMARKS,CHAPTER_LANDMARKS,publicLandmarkAt,publicLandmarkLink,workshopBrief} from './landmark-route.js';
@@ -10,11 +12,11 @@ import {PROPOSAL_LIMIT,makeWorkspace,planMoves,undoMoves} from './creative-works
 import {routeSpec,routeLane,routeX,arrivalFrame} from './explorer-route.js';
 import WorldData from './world-data.js';
 import {BACKUP_LIMIT,localProfile,updateProfile,profileBackup,restoreProfileBackup,findPublicProfileDraft} from './profile-data.js';
-import {STARTER_BUILDINGS,PLOTS,buildingSpec,occupant,customSite,projectedSite,PLOT_MAP_POINTS,snapPlot} from './planet-construction.js';
+import {STARTER_BUILDINGS,PLOTS,buildingSpec,occupant,customSite,worldPoint,projectedSite,PLOT_MAP_POINTS,snapPlot} from './planet-construction.js';
 import community from './community.mjs';
 import {parsePlanetPack,communityWorld,PLANET_PACK_MAX_BYTES,publishedPack,packSubmissionTarget} from './registry.mjs';
 import {worldNameConflict,worldNameKey} from './world-names.js';
-import {DEFAULT_EXPLORER_SCALE,explorerProfileEnabled,HOST_WALK,hostArmArt,hostHeading,hostLegArt,publicWalker,surfaceStride} from './walker-motion.js';
+import {DEFAULT_EXPLORER_SCALE,explorerProfileEnabled,HOST_WALK,hostArmArt,hostHeading,hostLegArt,publicWalker,surfaceStride,welcomeRimPose} from './walker-motion.js';
 import {createParticleAvatar,particleYaw} from './particle-avatar.js';
 import {mountResidentNotes} from './resident-notes.js';
 import {pickSurface,ridgeContact,ridgeForward,planSurfaceWalk,distanceOnWalk,sampleSurfaceWalk,projectSurfacePose} from './surface-walk.js';
@@ -28,6 +30,8 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  viewport.addEventListener('scroll',()=>{ if(viewport.scrollTop)viewport.scrollTop=0; });
  if(!canvasCtx)return;
  const by=id=>document.getElementById(id), ctx=canvasCtx;
+ const surfaceTeam=mountSurfaceCrew(viewport,selectSurfaceWorker);
+ let selectedSurfaceWorker=null,crewDelivery=null,crewRunVersion=0,crewCardKey='';
  const faces=[
   {tag:'2022 · London',title:'Bayes Business School',copy:'I started studying Business with Finance.',rgb:[255,255,255]},
   {tag:'2024 · France',title:'ESSEC · Global BBA',copy:'I studied on the Global BBA programme during my exchange year.',rgb:[255,255,255]},
@@ -36,6 +40,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  ];
  const seedFaces=faces.slice();
  const TAU=2*Math.PI, unit=TAU/faces.length, norm=i=>(i%faces.length+faces.length)%faces.length;
+ let welcomeTime=0;
  let turn=0, tilt=.376, phase=0, displayed=-1, size=0, last=0, grab=null, frame=0, resumeAt=0;
  const clampTilt=value=>Math.max(-1.12,Math.min(1.12,value));
  const motion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -71,6 +76,8 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    if(!size)return;
    const globe=livePlanetFrame();
    const {c,r,project:proj,ridgeY}=globe;
+   surfaceTeam.draw(globe,size,w=>started&&visibleWorker(w));
+   if(selectedSurfaceWorker)paintSurfaceWorker();
    const hostMode=publicWalker(started,mode)==='host';
    const walkingPace=hostMode?.31:.52;
    const angle=q=>.45*Math.sin(q*walkingPace-.46);
@@ -187,14 +194,12 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
      if(!sprite&&layer.hasAttribute('href'))layer.removeAttribute('href');
    }
    const hostGait=hostMode?surfaceStride(walkTime,xAt,size,{...HOST_WALK,staticPose:motion.matches||Boolean(walking?.done)}):null;
-   if(role!=='community'){
-     const style=role==='host'?'host':'trail';
-     const puppet=role==='host'?host:art;
+   if(role==='default'){
+     drawWelcomeWalker(art,globe);
+   }else if(role==='host'){
      const gait=surfaceStride(walkTime,xAt,size,{...(hostMode?HOST_WALK:{}),staticPose:motion.matches||heading?.view==='front'});
-     const isHost=role==='host', renderScale=isHost?1:DEFAULT_EXPLORER_SCALE;
-     puppet.setAttribute('transform','translate('+(walkerX*metric).toFixed(2)+' '+(bodyY*metric).toFixed(2)+') scale('+renderScale+')');
-     by(style+'-figure').setAttribute('transform','scale('+facing+' 1)');
-     if(isHost){
+     host.setAttribute('transform','translate('+(walkerX*metric).toFixed(2)+' '+(bodyY*metric).toFixed(2)+')');
+     by('host-figure').setAttribute('transform','scale('+facing+' 1)');
        for(const [id,hip,step] of [['back',24,gait.back],['front',32,gait.front]]){
          const dx=28+(step.x-walkerX)*metric*facing/.6;
          const dy=78+(ridgeY(step.x)-bodyY-step.lift)*metric/.6-3;
@@ -206,16 +211,6 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
        const arm=hostArmArt({x:36,y:42},gait.arm*.45), rear=hostArmArt({x:19,y:43},gait.arm*.45,true);
        by('host-arm').setAttribute('d',arm.forearm);by('host-sleeve').setAttribute('d',arm.sleeve);
        by('host-rear-arm').setAttribute('d',rear.forearm);by('host-rear-sleeve').setAttribute('d',rear.sleeve);
-     }else{
-       for(const [id,hip,step] of [['back',-2,gait.back],['front',3,gait.front]]){
-         const dx=(step.x-walkerX)*metric*facing/renderScale;
-         const dy=(ridgeY(step.x)-bodyY-step.lift*renderScale)*metric/renderScale-1;
-         const kx=(dx+hip)/2+2.2,ky=(dy-11)/2;
-         by('trail-'+id).setAttribute('d','M'+hip+' -11 Q'+(kx+1).toFixed(2)+' '+(ky-1).toFixed(2)+' '+kx.toFixed(2)+' '+ky.toFixed(2)+' L'+dx.toFixed(2)+' '+dy.toFixed(2)+' l2.4 .1');
-       }
-       by('trail-arm').setAttribute('transform','rotate('+gait.arm.toFixed(1)+' 5 -22)');
-       by('trail-rear-arm').setAttribute('transform','rotate('+(-gait.arm).toFixed(1)+' -4 -22)');
-     }
    }
    if(walking){
      ctx.beginPath();for(let i=0;i<=25;i++){const x=lane.start+(lane.end-lane.start)*i/25,y=ridgeY(x);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}
@@ -283,6 +278,17 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    }
    by("swing-arm").setAttribute("transform","rotate("+(-(walking?.arm??0)-stride*15).toFixed(1)+" 4 -23)");
  }
+ function drawWelcomeWalker(art,globe){
+   const pose=welcomeRimPose(welcomeTime,globe,motion.matches);
+   art.setAttribute('transform','translate('+pose.x.toFixed(2)+' '+pose.y.toFixed(2)+') rotate('+pose.rotation.toFixed(2)+') scale('+DEFAULT_EXPLORER_SCALE+')');
+   art.setAttribute('opacity',pose.alpha.toFixed(3));
+   const path=(id,points)=>by('trail-'+id).setAttribute('d',points.map((p,i)=>(i?'L':'M')+p.x.toFixed(2)+' '+p.y.toFixed(2)).join(' '));
+   const head=by('trail-head');head.setAttribute('cx',pose.head.x.toFixed(2));head.setAttribute('cy',pose.head.y.toFixed(2));
+   path('body',[pose.shoulder,pose.hip]);
+   path('front',[pose.front.anchor,pose.front.knee,pose.front.ankle]);
+   path('back',[pose.back.anchor,pose.back.knee,pose.back.ankle]);
+   path('arm',pose.arm);path('rear-arm',pose.rearArm);
+ }
  function resize(){
    size=canvas.clientWidth;
    if(!size)return;
@@ -292,9 +298,12 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    canvas.width=Math.round(size*d);canvas.height=Math.round(size*d);
    ctx.setTransform(d,0,0,d,0,0);draw();
  }
+ function visibleWorker(w){return mode==='seed'?!w.worldId:mode==='own'&&Boolean(owned)&&w.worldId===owned.id;}
+ function crewInMotion(){return started&&!document.hidden&&surfaceTeam.workers.some(w=>visibleWorker(w)&&(!motion.matches||w.state==='heading'));}
  function tick(){
    const now=performance.now();
    const elapsed=last?Math.max(0,(now-last)/1000):0, dt=Math.min(.1,elapsed);last=now;
+   if(!started&&!motion.matches&&!document.hidden)welcomeTime+=Math.min(.15,elapsed);
    if(spinning&&!grab&&!document.hidden&&!document.querySelector('dialog[open]')&&!avatarHover&&!(!surfaceGuide.hidden&&surfaceGuide.matches(':hover'))&&![...landmarkPins.values(),...exhibitPins.values()].some(pin=>!pin.hidden&&pin.matches(':hover'))&&!by('journey-places').open&&![by('avatar-hit'),by('journey-enter'),surfaceGuide,...landmarkPins.values(),...exhibitPins.values()].includes(document.activeElement)&&now>=resumeAt){
      const ramp=resumeAt?Math.min(1,(now-resumeAt)/480):1;
      const eased=ramp*ramp*(3-2*ramp);
@@ -308,11 +317,12 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
      founderWalk.elapsed=Math.min(founderWalk.plan.duration,founderWalk.elapsed+Math.min(.24,elapsed));
      if(!walkingFounder())by('spoken').textContent='Explorer has arrived.';
    }
+   if(crewInMotion()&&!grab&&!document.querySelector('dialog[open]'))surfaceTeam.advance(dt,motion.matches,visibleWorker,Math.min(.85,elapsed));
    if(mode!=='seed'&&!walkSession)show(norm(Math.floor(turn/unit)));
    if(!document.hidden)draw();
-   if(spinning||grab||walkingFounder()||(walkSession&&!walkSession.done))frame=setTimeout(tick,33);else frame=0;
+   if(spinning||grab||walkingFounder()||(walkSession&&!walkSession.done)||(crewInMotion()&&!document.querySelector('dialog[open]')))frame=setTimeout(tick,33);else frame=0;
  }
- function restart(){if(!frame&&(spinning||grab||walkingFounder()||(walkSession&&!walkSession.done))){last=0;frame=setTimeout(tick,33);}}
+ function restart(){if(!frame&&(spinning||grab||walkingFounder()||(walkSession&&!walkSession.done)||crewInMotion())){last=0;frame=setTimeout(tick,33);}}
  function pause(){spinning=false;}
  const gesture=by('gesture-line');
  let seen=false;
@@ -348,7 +358,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    by('spoken').textContent=motion.matches?'Explorer has arrived.':'Explorer is walking to the selected spot.';
    draw();restart();return true;
  }
- document.addEventListener("visibilitychange",()=>{last=0;});
+ document.addEventListener("visibilitychange",()=>{last=0;if(!document.hidden)restart();});
  motion.addEventListener('change',()=>{if(motion.matches){pause();if(walkSession){walkSession.elapsed=Infinity;finishWalk();}if(founderWalk)founderWalk.elapsed=founderWalk.plan.duration;draw();}});
  canvas.addEventListener('keydown',e=>{
    if(!started)return;
@@ -481,6 +491,9 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
   by('public-link-open').hidden=!published;
   by('world-note-open').hidden=!published;
   if(!published)setPublicAddress(null);
+  if(mode==='seed'&&m!=='seed'){crewRunVersion++;surfaceTeam.clear(w=>!w.worldId);crew.reset();crewDelivery=null;}
+  if(mode!==m)dismissCrewCard(false);
+  by('local-crew-open').hidden=m!=='own';
   mode=m;document.body.dataset.worldView=m;syncExplorerAccess();active=w;displayed=-1;turn=0;phase=0;tilt=.376;
   faces.splice(0,faces.length,...(active?optionsForWorld(active):seedFaces));
   by('world-name').textContent=active?active.name:FIRST_WORLD.world.name;
@@ -1636,7 +1649,171 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  }
  for(const b of campusRoom.querySelectorAll('[data-campus-view]'))b.onclick=()=>setCampus(b.dataset.campusView);
  const workshopDialog=by('workshop-brief-dialog'),workshopForm=by('workshop-brief-form');
- const crew=initWorkshopCrew(by('workshop-crew'));
+ const crew=initWorkshopCrew(by('workshop-crew'),{sendWorker,onChange:()=>{if(selectedSurfaceWorker)paintSurfaceWorker();}});
+ const card=by('surface-crew-card'),cardContent=by('surface-crew-content'),roster=by('local-crew-dialog');
+ function selectSurfaceWorker(id,focus=true){
+   const worker=surfaceTeam.workers.find(w=>w.id===id&&visibleWorker(w));
+   if(!worker)return;
+   if(selectedSurfaceWorker!==id)crewCardKey='';
+   selectedSurfaceWorker=id;card.hidden=false;paintSurfaceWorker();
+   if(focus)by('surface-crew-name').focus({preventScroll:true});
+ }
+ function dismissCrewCard(focus=true){
+   const worker=surfaceTeam.workers.find(w=>w.id===selectedSurfaceWorker);
+   by('surface-crew-card').hidden=true;selectedSurfaceWorker=null;crewCardKey='';
+   if(focus)(worker&&!worker.el.hidden?worker.el:canvas).focus({preventScroll:true});
+ }
+ by('surface-crew-close').onclick=()=>dismissCrewCard();
+ for(const b of document.querySelectorAll('[data-find-worker]'))b.onclick=()=>{
+   places.open=false;by('world-more').open=false;selectSurfaceWorker(b.dataset.findWorker);
+ };
+ card.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();dismissCrewCard();}});
+ const stationName=w=>typeof w.job?.station==='object'?w.job.station.label:CREW_STATIONS[w.job?.station]?.label;
+ const cardLine=(type,value)=>{
+   const node=document.createElement(type);node.textContent=value;cardContent.append(node);return node;
+ };
+ function cardButton(text,action){
+   const b=cardLine('button',text);b.className='primary';b.type='button';b.onclick=action;return b;
+ }
+ function cardForm(label,type,action){
+   const form=document.createElement('form'),field=document.createElement('label');
+   const input=document.createElement(type==='area'?'textarea':'input'),error=document.createElement('p'),button=document.createElement('button');
+   field.textContent=label.name;input.required=true;
+   if(type==='area'){input.rows=3;input.maxLength=8192;input.spellcheck=false;}
+   else if(type==='number'){input.type='number';input.min='1';input.max='9999999';input.step='1';input.inputMode='numeric';input.placeholder='e.g. 25';}
+   else input.maxLength=100;
+   field.append(input);error.className='error';error.setAttribute('role','status');
+   button.type='submit';button.className='primary';button.textContent=label.button;
+   form.append(field,error,button);cardContent.append(form);
+   form.onsubmit=e=>{
+    e.preventDefault();error.textContent='';
+    try{if(action(input.value)===false)throw Error('This action is not ready. Check the current work first.');}
+    catch(e){error.textContent=e.message;}
+   };
+   return {form,button,input};
+ }
+ function showSource(entry){
+   if(!entry)return;
+   cardLine('strong',entry.title);
+   const a=cardLine('a','View GitHub evidence ↗');
+   a.href=entry.url;a.target='_blank';a.rel='noopener noreferrer';a.className='text-action';
+ }
+ function showDelivery(delivery){
+   if(!delivery)return;
+   cardLine('strong',delivery.title);
+   const d=cardLine('details',''),summary=document.createElement('summary'),shots=document.createElement('ol'),post=document.createElement('p');
+   summary.textContent='Storyboard and draft';post.textContent=delivery.post;
+   for(const shot of delivery.shots){const li=document.createElement('li');li.textContent=shot;shots.append(li);}
+   d.append(summary,shots,post);
+ }
+ function paintSurfaceWorker(){
+   const w=surfaceTeam.workers.find(w=>w.id===selectedSurfaceWorker&&visibleWorker(w));
+   if(!w)return;
+   const source=w.worldId?null:crew.snapshot();
+   const kind=w.worldId?(w.state!=='roaming'?'progress':w.task?.done?'done':'local'):crewAction(w.id,source,w.state);
+   const role=w.role??(w.id==='rivet'?'Engineering':'Showcase');
+   const name=w.name??(w.id==='rivet'?'Rivet':'Frame');
+   const fail=crewDelivery?.id===w.id&&crewDelivery.result?.startsWith('Work paused');
+   const status=w.state==='heading'?'Walking to '+stationName(w):w.state==='working'?
+      (w.worldId?'At '+stationName(w)+' · '+w.task.title:(crewDelivery?.label??'Working')+'…'):
+      w.worldId?(w.task?.done?'Completed by you · '+w.task.title:'Roaming · no active task'):
+      kind==='source'?(source.item.count+' passing checks · '+source.item.revision):
+      kind==='result'?'Showcase verified · private preview':
+      kind==='approve'?'Draft ready for your review':
+      kind==='showcase'?'You approved this draft for preview':
+      kind==='import'?'Engineering verified · bring back a creative draft':
+      kind==='waiting'?'Waiting for Rivet to verify a PR':
+      kind==='progress'?'Checking the current revision…':
+      fail||kind==='recheck'?(source.note||'The source needs a new check'):'Roaming · no active work order';
+   for(const [id,value] of [['surface-crew-role',role],['surface-crew-name',name],['surface-crew-status',status]]){
+     const node=by(id);if(node.textContent!==value)node.textContent=value;
+   }
+   const key=JSON.stringify([w.id,kind,w.state,w.task?.done,source?.item?.sha,source?.delivery?.title,source?.delivery?.post]);
+   if(key===crewCardKey)return;
+   const restoreFocus=cardContent.contains(document.activeElement);
+   crewCardKey=key;cardContent.replaceChildren();
+   if(restoreFocus)by('surface-crew-name').focus({preventScroll:true});
+   if(w.worldId){
+     if(w.state==='working'){cardButton('Mark complete',()=>{w.task.done=true;surfaceTeam.finish(w.id);paintSurfaceWorker();draw();restart();});return;}
+     if(kind==='progress')return;
+     const options=crewPlaces();
+     let select;
+     const {form,button}=cardForm({name:'Task',button:'Assign task'},'text',title=>{
+       const task=crewTask(title,select.value,crewPlaces());if(!task)throw Error('Enter a task and choose an available place.');
+       const destination=crewPlaces().find(p=>p.id===task.placeId);
+       w.task={...task,done:false};
+       const assigned=surfaceTeam.assign(w.id,destination,()=>{paintSurfaceWorker();},motion.matches);
+       if(assigned){paintSurfaceWorker();draw();restart();}
+       return assigned;
+     });
+     const label=document.createElement('label');label.textContent='Work site';select=document.createElement('select');
+     for(const option of options){const opt=document.createElement('option');opt.value=option.id;opt.textContent=option.label;select.append(opt);}
+     label.append(select);form.insertBefore(label,button);return;
+   }
+   if(kind==='assign')cardForm({name:'Orbfolk pull request',button:'Assign check'},'number',value=>crew.assign(Number(value)));
+   if(kind==='recheck')cardButton('Check latest revision',()=>crew.assign());
+   if(kind==='source')showSource(source.item);
+   if(kind==='import'){
+     const {form}=cardForm({name:'Creative result JSON',button:'Review draft'},'area',value=>Boolean(crew.importDelivery(value)));
+     const help=document.createElement('details'),summary=document.createElement('summary'),d=document.createElement('button');
+     summary.textContent='Need the brief?';d.className='text-action';d.type='button';d.textContent='Download brief';d.onclick=()=>crew.downloadBrief();
+     help.append(summary,d);form.before(help);
+   }
+   if(kind==='approve'||kind==='showcase'||kind==='result'){
+     showDelivery(source.delivery);
+     if(kind==='approve')cardButton('Approve private preview',()=>crew.approve());
+     if(kind==='showcase')cardButton('Bring to showcase',()=>crew.showcase());
+   }
+ }
+ function crewPlaces(){
+   const ground={id:'surface',label:'On the planet',point:worldPoint({longitude:1.47,latitude:1.10})};
+   return [ground,...(owned?.marks??[]).filter(m=>m.building&&!m.archived).map(m=>{
+    const site=customSite(m.building);
+    return {id:m.id,label:m.text,point:worldPoint({...site,longitude:site.longitude+.22,latitude:site.latitude+.21})};
+   })];
+ }
+ function paintRoster(){
+   const workers=surfaceTeam.workers.filter(w=>w.worldId===owned?.id&&w.worldId);
+   const list=by('local-crew-list');list.replaceChildren();
+   for(const w of workers){
+     const row=document.createElement('li'),b=document.createElement('button');
+     b.type='button';b.className='text-action';b.textContent=w.name+' · '+w.role;
+     b.onclick=()=>{close(roster);selectSurfaceWorker(w.id);};row.append(b);list.append(row);
+   }
+   by('local-crew-fields').hidden=workers.length>=CREW_LIMIT;
+   return workers;
+ }
+ by('local-crew-open').onclick=()=>{
+   if(mode!=='own'||!owned)return;
+   by('local-crew-form').reset();by('local-crew-error').textContent='';paintRoster();open(roster);
+ };
+ by('local-crew-form').onsubmit=e=>{
+   e.preventDefault();if(mode!=='own'||!owned)return;
+   const workers=paintRoster(),candidate=crewMember(Object.fromEntries(['name','role','uniform'].map(k=>[k,by('local-crew-'+k).value])));
+   if(!candidate||workers.length>=CREW_LIMIT||workers.some(w=>w.name.toLowerCase()===candidate.name.toLowerCase())){
+     by('local-crew-error').textContent='Use a unique worker name and a short responsibility.';return;
+   }
+   surfaceTeam.add(D.id(),{...candidate,worldId:owned.id},workers.length);
+   e.target.reset();paintRoster();draw();restart();
+ };
+ function sendWorker(id,station,label,work){
+   const version=++crewRunVersion;
+   if(campusRoom.open)campusRoom.close();
+   crewDelivery={id,label,result:''};
+   selectSurfaceWorker(id,false);
+   const ok=surfaceTeam.assign(id,station,async()=>{
+     let success=false;try{success=await work();}catch{}
+     if(version!==crewRunVersion)return;
+     surfaceTeam.finish(id);
+     crewDelivery.result=success?(id==='rivet'?'Checks passed · ready for creative handoff':'Draft verified · ready in the work orders'):
+       'Work paused · open the work order for details';
+     paintSurfaceWorker();draw();restart();
+   },motion.matches);
+   if(!ok)return false;
+   paintSurfaceWorker();draw();restart();
+   return true;
+ }
+
  function draftWorkshop(){
    const draft=workshopBrief(location.href,by('workshop-topic').value,by('workshop-proposal').value);
    by('workshop-draft').value=draft??'';
