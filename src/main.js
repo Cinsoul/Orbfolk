@@ -1,3 +1,4 @@
+import {paintStudioExplorer} from './studio-explorer.js';
 import {mountCollaborationDesk} from './collaboration-desk.js';
 import {exhibitSpec,paintExhibit,ARTHERA_WEBSITE,FEATURED_EXHIBIT} from './exhibit.js';
 import {BUILD_KITS,buildingBlueprint,parseBuildingBlueprint} from './building-blueprint.js';
@@ -703,7 +704,6 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  }
  const walkerPalette={sand:['#fff0ca','#f1cf9d','#a780b9'],moss:['#efebd4','#9de1ac','#497c65'],lilac:['#fff0e8','#c9bdff','#7957ad']};
  const skinColours={porcelain:'#fff0ca',warm:'#dba174',brown:'#a26b4a',deep:'#69422e'};
- const outfitColours={sand:'#f1cf9d',moss:'#9de1ac',lilac:'#c9bdff'};
  const walkerTraits=document.createElementNS('http://www.w3.org/2000/svg','g');
  walkerTraits.setAttribute('transform','translate(1.2 -31.8) scale(.49)');by('walker-face').append(walkerTraits);
  function paintTraits(target,raw){
@@ -737,12 +737,12 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    if(!styleCtx)return;
    const spec=resolvedStyle();
    if(spec.seed!==previewSeed){previewSeed=spec.seed;previewPoints=makeSurface(3800,spec.seed);}
-   const {width,height}=styleCanvas, offset=30;
+   const {width,height}=styleCanvas, offset=45;
    const f=planetFrame(width,previewPhase,.376,true);
-   by('studio-preview').style.setProperty('--preview-ridge',(100*(f.ridgeY(f.c)+offset)/height)+'%');
    styleCtx.clearRect(0,0,width,height);
    styleCtx.save();styleCtx.translate(0,offset);
    paintStyle(styleCtx,previewPoints,f,spec,{phase:previewPhase,rule:by('rule-input').value,bins:styleBins});
+   paintStudioExplorer(styleCtx,f.c,f.ridgeY(f.c)+2,{...readLook(),outfit:by('outfit-input').value},.48+Math.sin(previewPhase)*.25);
    styleCtx.restore();
  }
  function previewLoop(){
@@ -802,8 +802,6 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    return match;
  }
  function previewLook(){
-   const look=readLook();
-   by('preview-skin').setAttribute('fill',skinColours[look.skin]);by('preview-suit').setAttribute('fill',outfitColours[by('outfit-input').value]);paintTraits(by('preview-traits'),look);
    const preview=by('studio-preview');
    preview.dataset.flow=by('rule-input').value;
    paintStudio();
