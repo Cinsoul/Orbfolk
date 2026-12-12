@@ -1,4 +1,4 @@
-import {workshopBriefFile,approvedReleaseText,frameStarterDraft} from './workshop-delivery.js';
+import {workspaceTaskBrief,approvedReleaseText,frameStarterDraft,TASK_ROLES,TASK_TOOLS} from './workshop-delivery.js';
 import {HANDOFF_LABELS, workerStatus, workshopHandoff} from './workshop-handoff.js';
 import {readWorkshopSource, SourceProblem} from './workshop-source.js';
 
@@ -158,13 +158,22 @@ export function initWorkshopCrew(panel,{sendWorker=(_id,_station,_label,work,aft
   setNote('Approval cleared. Review again before exporting or opening the stand.');
   paint();accept.focus({preventScroll:true});
  };
+ function fillChoices(select,choices){
+  select.replaceChildren();
+  for(const [id,name] of Object.entries(choices)){const option=document.createElement('option');option.value=id;option.textContent=name;select.append(option);}
+ }
+ fillChoices(by('brief-role'),TASK_ROLES);by('brief-role').value='creative';
+ fillChoices(by('brief-tool'),TASK_TOOLS);
  by('brief-download').onclick=()=>{
   if(creative.hidden||request)return;
-  try{
-   const brief=workshopBriefFile(handoff.item);
-   downloadWorkshop(JSON.stringify(brief,null,2),'orbfolk-frame-pr-'+brief.source.pull+'.json','application/json');
-  }catch(e){creativeError.textContent=e.message;}
+  try{downloadBrief(by('brief-role').value,by('brief-tool').value);}
+  catch(e){creativeError.textContent=e.message;}
  };
+ function downloadBrief(role='creative',tool='any'){
+  if(creative.hidden||request||queued)return false;
+  const brief=workspaceTaskBrief(handoff.item,role,tool);
+  downloadWorkshop(JSON.stringify(brief,null,2),'orbfolk-'+brief.role+'-pr-'+brief.source.pull+'.json','application/json');return true;
+ }
  by('creative-import').onclick=()=>{
   if(creative.hidden||request)return;
   try{
@@ -203,10 +212,6 @@ export function initWorkshopCrew(panel,{sendWorker=(_id,_station,_label,work,aft
   sendDraft,
   approve(){return verify('approve',true);},
   showcase(){return handoff.phase==='accepted'&&dispatch('frame','showcase','Verifying the approved showcase','exhibit');},
-  downloadBrief(){
-   if(creative.hidden||request||queued)return false;
-   const brief=workshopBriefFile(handoff.item);
-   downloadWorkshop(JSON.stringify(brief,null,2),'orbfolk-frame-pr-'+brief.source.pull+'.json','application/json');return true;
-  }
+  downloadBrief
  };
 }

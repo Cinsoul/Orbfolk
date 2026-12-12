@@ -7,6 +7,49 @@ export function workshopBriefFile(item){
   returnShape:{version:1,kind:'orbfolk-frame-delivery',pull:item.number,sha:item.sha,title:'Demo title',
     shots:['First shot','Second shot','Third shot'],post:'Draft post'}};
 }
+export const TASK_ROLES=Object.freeze({
+ engineering:'Engineering review',
+ creative:'Demo and launch copy',
+ research:'Market research',
+});
+export const TASK_TOOLS=Object.freeze({
+ any:'Any tool',
+ chatgpt:'ChatGPT / Dot',
+ grok:'Grok',
+ claude:'Claude / Claude Code',
+ aria:'Aria Code (local)',
+});
+const roleInstructions={
+ engineering:'Review only this public revision. Return three things: what changed, how to reproduce the user flow, and what is still unverified. Tie observations to evidence. Do not modify the repository.',
+ creative:'Draft three concrete shots and a short post. Separate evidence from proposed shots. Do not imply that footage was recorded, the project was deployed, or anything was posted.',
+ research:'Suggest two audiences and two relevant public outreach channels. Return source links, observation dates, unknowns, and one manual pilot idea. Do not message prospects or publish anything.',
+};
+const toolInstructions={
+ any:'Open this brief in your chosen tool or share it with a teammate.',
+ chatgpt:'Paste or attach this brief in your own ChatGPT or Dot conversation. It is not a connection to your account or previous chats.',
+ grok:'Paste or attach this brief in your own Grok conversation. For research, ask for directly linked public evidence; do not post to X.',
+ claude:'Paste this brief in Claude, or pass it to Claude Code in a workspace you choose. Treat it as read-only review, not repository write access.',
+ aria:'Open this brief in Aria Code with your chosen local model if available. Only grant the files needed for the task; this brief is not model configuration or execution permission.',
+};
+
+// The tool is a preference, not authority. Exports contain only the public
+// receipt and the chosen task, regardless of optional account/session fields.
+export function workspaceTaskBrief(item,role='creative',tool='any'){
+ if(!Object.hasOwn(TASK_ROLES,role)||!Object.hasOwn(TASK_TOOLS,tool))throw Error('Choose a supported role and tool.');
+ const {returnShape}=workshopBriefFile(item);
+ if(!Number.isSafeInteger(item.count)||item.count<1)throw Error('The source needs passing checks.');
+ const title=String(item.title??'').replace(/[<>\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/gu,' ').replace(/\s+/gu,' ').trim().slice(0,140)||'Orbfolk update';
+ const source={pull:item.number,sha:item.sha,verifiedChecks:item.count,title,
+  url:'https://github.com/Cinsoul/Orbfolk/pull/'+item.number+'/commits/'+item.sha};
+ return {
+  version:1,kind:'orbfolk-workshop-task',role,tool,mode:'manual',source,
+  task:roleInstructions[role],handoff:toolInstructions[tool],
+  permissions:{repositoryWrite:false,accountAccess:false,publish:false},
+  ...(role==='creative'?{returnShape,returnTo:'Paste the JSON result into Frame for private review.'}:
+   {returnTo:'Keep the notes for human review; this version does not import this role’s output.'}),
+ };
+}
+
 function plain(v,limit){
  if(typeof v!=='string'||!v.trim()||v.trim().length>limit||/[<>\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/u.test(v.trim()))
   throw Error('Use plain text within the limits for title, shots and post.');

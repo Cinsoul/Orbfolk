@@ -426,7 +426,9 @@
      <section id="crew-actual-delivery" class="crew-deliverable" hidden aria-label="Creative result"><p class="folio" id="crew-actual-origin">FRAME · IMPORTED DRAFT</p><h5 id="crew-actual-title" tabindex="-1"></h5><ol id="crew-actual-shots"></ol><p id="crew-actual-post"></p></section>
      <details id="crew-creative-return" hidden><summary>Send a brief or bring back a draft</summary>
       <p class="soft">Give the brief to your own AI or editor. Paste the result JSON here. Nothing is sent or saved by Orbfolk.</p>
-      <button type="button" class="secondary" id="crew-brief-download">Download creative brief</button>
+      <label>Task<select id="crew-brief-role"></select></label>
+      <label>Tool<select id="crew-brief-tool"></select></label>
+      <button type="button" class="secondary" id="crew-brief-download">Download task brief</button>
       <label>Result JSON<textarea id="crew-creative-json" rows="4" maxlength="8192" spellcheck="false"></textarea></label>
       <button type="button" class="secondary" id="crew-creative-import">Review result</button>
       <p id="crew-creative-status" class="soft" role="status"></p>
