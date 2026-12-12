@@ -18,6 +18,9 @@ test('Verified source binds exact commit, draft status, passing checks and revie
  const item=await readWorkshopSource(api());
  a.equal(item.sha,one);a.equal(item.count,1);a.equal(item.source,'GitHub PR #14 · Draft');a.match(item.url,new RegExp(one+'$'));
  const h=workshopHandoff();a.equal(h.beginReal(item),true);h.progress('review');a.equal(h.exhibit(),false);
+ a.equal(h.decide(true),false);
+ h.attachDelivery(JSON.stringify({version:1,kind:'orbfolk-frame-delivery',pull:14,sha:one,title:'Particle walk',
+   shots:['Open Particle','Walk to the ridge','Read the profile'],post:'Explore the Particle planet.'}));
  a.equal(h.decide(true),true);a.equal(h.exhibit(),true);a.equal(h.phase,'exhibit');
  h.invalidate();a.equal(h.phase,'stale');a.equal(h.exhibit(),false);a.equal(h.beginReal(item),false);
 });
@@ -33,4 +36,15 @@ test('Reject missing, incomplete, failed, foreign or mismatched evidence',async(
  ])await a.rejects(readWorkshopSource(api(opts)),{code:'checks'});
  await a.rejects(readWorkshopSource(api({first:{...pr,head:{sha:one,repo:{full_name:'Elsewhere/Orbfolk'}}}})),{code:'invalid'});
  await a.rejects(readWorkshopSource(api({limit:true})),{code:'unavailable'});
+});
+
+test('an entered pull request number is used only on the fixed repository API',async()=>{
+ let seen=0;
+ const item=await readWorkshopSource(async url=>{
+  a.equal(new URL(url).hostname,'api.github.com');
+  if(url.endsWith('/pulls/17')){seen++;return {ok:true,json:async()=>({...pr,number:17})};}
+  return {ok:true,json:async()=>url.includes('/check-runs?')?{total_count:1,check_runs:[validate]}:{sha:one,total_count:0,statuses:[]}};
+ },undefined,undefined,17);
+ a.equal(seen,2);a.equal(item.number,17);
+ await a.rejects(readWorkshopSource(async()=>{throw Error('No request expected');},undefined,undefined,'17'),{code:'invalid'});
 });

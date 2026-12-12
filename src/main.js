@@ -1,3 +1,4 @@
+import {BUILD_KITS,buildingBlueprint,parseBuildingBlueprint} from './building-blueprint.js';
 import {initWorkshopCrew} from './workshop-crew.js';
 import {rememberSurface,returnToSurface,terrainFoundation,drawCampusOnTerrain} from './landmark-state.js';
 import {LANDMARKS,CHAPTER_LANDMARKS,publicLandmarkAt,publicLandmarkLink,workshopBrief} from './landmark-route.js';
@@ -677,6 +678,30 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  const plotMap=by('building-map');
  let plotGesture=null,plotHover=null;
  const selectedPlot=()=>buildingForm.querySelector('[name="plot"]:checked');
+ const kitButtons=Object.entries(BUILD_KITS).map(([key,kit])=>{
+   const b=document.createElement('button'),title=document.createElement('strong'),caption=document.createElement('span');
+   b.type='button';b.dataset.kit=key;b.setAttribute('aria-pressed','false');
+   title.textContent=kit.label;caption.textContent=kit.use;b.append(title,caption);
+   b.onclick=()=>applyBuildingDesign(kit);
+   by('building-kit-options').append(b);return b;
+ });
+ function applyBuildingDesign(design){
+   for(const key of ['style','colour','floors','heading'])by('building-'+key).value=String(design[key]);
+   previewBuilding();drawPlotMap();announcePlot(null);
+ }
+ by('building-blueprint-apply').onclick=()=>{
+   const result=by('building-blueprint-status');
+   try{applyBuildingDesign(parseBuildingBlueprint(by('building-blueprint-data').value));
+     result.textContent='Design previewed. Your name, story and plot did not change.';}
+   catch(e){result.textContent=e.message;}
+ };
+ by('building-blueprint-download').onclick=()=>{
+   try{
+     const {style,colour,floors,heading}=buildingInput(0);
+     writeFile(buildingBlueprint({version:1,kind:'orbfolk-building-blueprint',style,colour,floors,heading}),'orbfolk-building-blueprint.json');
+     by('building-blueprint-status').textContent='Design downloaded without name, story or plot.';
+   }catch(e){by('building-blueprint-status').textContent=e.message;}
+ };
  function focusBuilding(spec){
    endWalk(false);pause();if(frame){clearTimeout(frame);frame=0;}
    turn=customSite(spec).longitude-Math.PI/2;tilt=.376;phase=0;
@@ -748,16 +773,17 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  plotMap.addEventListener('lostpointercapture',cancelPlot);
  buildDialog.addEventListener('close',()=>{plotGesture=null;plotHover=null;});
 
- function buildingInput(){
-   const plot=selectedPlot();
-   if(!plot)return null;
-   return buildingSpec({plot:Number(plot.value),style:by('building-style').value,colour:by('building-colour').value,floors:Number(by('building-floors').value),heading:Number(by('building-heading').value)});
+ function buildingInput(fallback=null){
+   const selected=selectedPlot(),plot=selected?Number(selected.value):fallback;
+   if(plot===null)return null;
+   return buildingSpec({plot,style:by('building-style').value,colour:by('building-colour').value,floors:Number(by('building-floors').value),heading:Number(by('building-heading').value)});
  }
  function previewBuilding(){
+   for(const b of kitButtons)b.setAttribute('aria-pressed',String(b.dataset.kit===by('building-style').value));
    const cv=by('building-preview'),c=cv.getContext('2d'),size=cv.width;
    if(!c)return;
    c.clearRect(0,0,cv.width,cv.height);
-   const b=buildingInput();
+   const b=buildingInput(0);
    if(!b)return;
    const ridge=x=>89+(x-size/2)**2*.0035;
    c.beginPath();c.moveTo(16,cv.height);
@@ -768,8 +794,11 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  }
  function editBuilding(part=null){
    if(mode!=='own'||!owned)return;
-   editingBuilding=part;buildingForm.reset();
-   by('building-name').value=part?.text??'';
+   editingBuilding=part;buildingForm.reset();by('building-blueprint').open=false;
+   by('building-blueprint-status').textContent='';
+   by('building-title').textContent=part?'Edit your building':'Design a building';
+   by('building-save').textContent=part?'Save changes':'Place building';
+   by('building-name').value=part?.text??'';by('building-gallery-note').value=part?.details??'';
    const b=part?.building;
    for(const [key,value] of Object.entries(b??{}))if(key!=='plot')by('building-'+key).value=String(value);
    const list=by('building-plots');list.replaceChildren();
@@ -793,7 +822,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
      const b=buildingInput(),text=D.str(by('building-name').value,64);
      if(!b||!text||occupant(owned.marks,b.plot,editingBuilding?.id))throw Error('Choose a name and an available plot.');
      if(!editingBuilding&&owned.marks.length>=CAPACITY)throw Error('Your world is full. Remove an archived object first.');
-     const mark={id:editingBuilding?.id??D.id(),worldId:owned.id,text,author:owned.avatar.name,kind:'creation',shape:'beacon',archived:false,details:'',building:b};
+     const mark={id:editingBuilding?.id??D.id(),worldId:owned.id,text,author:owned.avatar.name,kind:'creation',shape:'beacon',archived:false,details:D.str(by('building-gallery-note').value,220),building:b};
      persist({...owned,marks:editingBuilding?owned.marks.map(m=>m.id===mark.id?mark:m):[...owned.marks,mark]});
      close(buildDialog);render('own',owned);focusBuilding(b);
      notice(disk?'Building placed on plot '+(b.plot+1)+'. Saved on this device.':'Building placed for this session. Storage is unavailable.');

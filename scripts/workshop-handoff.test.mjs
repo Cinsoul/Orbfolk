@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {workshopHandoff} from '../src/workshop-handoff.js';
+import {workshopHandoff, workerStatus} from '../src/workshop-handoff.js';
 test('one sample progresses through the two workers, then needs a person’s decision',()=>{
  const flow=workshopHandoff();
  assert.equal(flow.item,null);assert.equal(flow.decide(true),false);assert.equal(flow.progress('eyes'),false);
@@ -31,4 +31,33 @@ test('revision can be routed to either worker without inventing a new source',()
   assert.equal(h.phase,'returned');assert.equal(h.item,source);assert.equal(h.exhibit(),false);
   h.reset();assert.equal(h.returnedTo,null);
  }
+});
+
+test('worker cards distinguish waiting, human review, unchanged evidence and stale checks',()=>{
+ const h=workshopHandoff();
+ assert.deepEqual(workerStatus(h),['Waiting','Waiting']);
+ assert.deepEqual(workerStatus(h,true),['Checking source','Waiting for source']);
+ h.beginSample();h.progress('review');
+ assert.deepEqual(workerStatus(h),['Sample ready','Needs your review']);
+ h.returnTo('frame');
+ assert.deepEqual(workerStatus(h),['Evidence unchanged','Revision requested']);
+ h.invalidate();
+ assert.deepEqual(workerStatus(h),['Source needs recheck','Paused']);
+});
+
+test('revised samples return to human review and preserve engineering only for creative changes',()=>{
+ const h=workshopHandoff();assert.equal(h.resumeSample(),false);
+ h.beginSample();h.progress('review');h.returnTo('frame');assert.equal(h.resumeSample(),true);
+ assert.equal(h.phase,'idle');assert.equal(h.item.revision,'Demo v2');
+ assert.equal(h.item.engineeringRevision,1);assert.equal(h.exhibit(),false);
+ h.progress('review');h.returnTo('rivet');assert.equal(h.resumeSample(),true);
+ assert.equal(h.item.revision,'Demo v3');assert.equal(h.item.engineeringRevision,2);
+ assert.equal(h.decide(true),false);
+ h.progress('review');assert.equal(h.decide(true),true);assert.equal(h.exhibit(),true);
+});
+
+test('revised demo cannot counterfeit another verified GitHub revision',()=>{
+ const h=workshopHandoff(),source={sha:'a'.repeat(40),count:2};
+ h.beginReal(source);h.progress('review');h.returnTo('rivet');
+ assert.equal(h.resumeSample(),false);assert.equal(h.item,source);assert.equal(h.phase,'returned');
 });
