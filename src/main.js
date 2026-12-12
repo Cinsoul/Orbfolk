@@ -381,7 +381,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    const now=performance.now();
    const elapsed=last?Math.max(0,(now-last)/1000):0, dt=Math.min(.1,elapsed);last=now;
    if(!started&&!motion.matches&&!document.hidden)welcomeTime+=Math.min(.15,elapsed);
-   if(spinning&&!(walkingOwn()&&ownWalk.idle)&&!grab&&!document.hidden&&!document.querySelector('dialog[open]')&&!avatarHover&&!(!surfaceGuide.hidden&&surfaceGuide.matches(':hover'))&&![...landmarkPins.values(),...exhibitPins.values()].some(pin=>!pin.hidden&&pin.matches(':hover'))&&!by('journey-places').open&&![by('avatar-hit'),by('journey-enter'),surfaceGuide,...landmarkPins.values(),...exhibitPins.values()].includes(document.activeElement)&&now>=resumeAt){
+   if(spinning&&!(walkingOwn()&&ownWalk.idle)&&!grab&&!document.hidden&&!document.querySelector('dialog[open]')&&!avatarHover&&!(!surfaceGuide.hidden&&surfaceGuide.matches(':hover'))&&![...landmarkPins.values(),...exhibitPins.values()].some(pin=>!pin.hidden&&pin.matches(':hover'))&&![by('avatar-hit'),by('journey-enter'),surfaceGuide,...landmarkPins.values(),...exhibitPins.values()].includes(document.activeElement)&&now>=resumeAt){
      const ramp=resumeAt?Math.min(1,(now-resumeAt)/480):1;
      const eased=ramp*ramp*(3-2*ramp);
      turn+=dt*unit/7.5*eased*(active?.style?.speed??1);phase+=dt*.68*eased;
@@ -647,7 +647,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
   by('studio-open').textContent=mode==='own'?'Edit world':'My world';
   by('world-tools').hidden=!active;by('world-tools').open=mode==='own';
   by('world-tools-label').textContent=mode==='own'?'World studio':'What lives here';
-  by('journey-places').hidden=m!=='seed';by('journey-places').open=false;by('seed-return').hidden=m==='seed';by('review-open').hidden=true;by('local-obs').hidden=!active;
+  by('seed-return').hidden=m==='seed';by('review-open').hidden=true;by('local-obs').hidden=!active;
   surface=[];zonePage=0;by('add-object').hidden=m!=='own';by('build-open').hidden=m!=='own';
   const profileLabel='Open '+(active?.avatar.name??'Xindi Wang')+'’s profile';
   by('avatar-hit').setAttribute('aria-label',profileLabel);
@@ -1149,6 +1149,8 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
   by('world-note-open').hidden=!published;
   by('public-link-open').hidden=!published;
   by('own-avatar-library').hidden=mode!=='own';
+  by('journey-places').hidden=mode!=='seed';
+  by('journey-places').open=false;
   by('profile-landmark').hidden=mode!=='seed';
   by('profile-journey').hidden=mode!=='seed';
   by('profile-visit').onclick=()=>{close(profile);by('world-name').focus({preventScroll:true});};
@@ -1797,7 +1799,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  }
  by('surface-crew-close').onclick=()=>dismissCrewCard();
  for(const b of document.querySelectorAll('[data-find-worker]'))b.onclick=()=>{
-   places.open=false;selectSurfaceWorker(b.dataset.findWorker);
+   close(profile);selectSurfaceWorker(b.dataset.findWorker);
  };
  card.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();dismissCrewCard();}});
  const stationName=w=>typeof w.job?.station==='object'?w.job.station.label:CREW_STATIONS[w.job?.station]?.label;
@@ -2026,7 +2028,9 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    const entry=panel.querySelector('summary');entry.focus({preventScroll:true});entry.scrollIntoView({block:'nearest'});
  };
  by('journey-enter').onclick=enterCampus;
- for(const b of places.querySelectorAll('[data-landmark]'))b.onclick=enterCampus;
+ for(const b of places.querySelectorAll('[data-landmark]'))b.onclick=e=>{
+   close(profile);enterCampus(e);
+ };
  by('campus-close').onclick=()=>campusRoom.close();
  campusRoom.addEventListener('close',()=>{
    crew.close();
@@ -2035,7 +2039,13 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    ({turn,tilt,phase,spinning,resumeAt}=returnToSurface(surfaceMemory,performance.now()));
    grab=null;last=0;surfaceMemory=null;
    show(norm(Math.floor(turn/unit)));draw();restart();
-   const target=campusOpener===by('profile-landmark')?by('avatar-hit'):campusOpener?.hidden?places.querySelector('summary'):campusOpener;target?.focus({preventScroll:true});
+   if(campusOpener&&places.contains(campusOpener)&&mode==='seed'){
+     // Return to the exact shortcut when the visit began in the guide.
+     open(profile);places.open=true;campusOpener.focus({preventScroll:true});
+   }else{
+     const target=campusOpener===by('profile-landmark')?by('avatar-hit'):campusOpener?.hidden?canvas:campusOpener;
+     target?.focus({preventScroll:true});
+   }
    campusOpener=null;
    if(publicLandmarkAt(location.href))setPublicAddress(FIRST_WORLD);
  });

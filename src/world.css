@@ -126,9 +126,6 @@ dialog .checkline input{width:17px;height:17px;min-height:17px;flex:none;accent-
 .orbit-banner .orbit-title{font-size:clamp(18px,2.4vw,24px);margin:3px 0}
 .orbit-banner .orbit-copy{margin-block:3px;font-size:13px}
 .journey-enter{min-height:32px;font-size:12px;padding-block:3px}
-.journey-places{position:relative}
-.journey-places summary{cursor:pointer;padding:12px 8px;font-size:13px}
-.journey-places>div{position:absolute;z-index:5;right:0;display:grid;min-width:154px;padding:5px;background:#171614;border:1px solid #44403b;border-radius:8px}
 .directory-orb{float:right;display:block;width:44px;height:44px;margin:0 0 8px 10px;border-radius:50%;background:repeating-linear-gradient(-28deg,transparent 0 6px,var(--world-tone) 7px,transparent 8px),radial-gradient(circle at 34% 25%,#474747,#0e0e0e 72%);opacity:.8}
 .directory-orb[data-flow="attract"]{background:repeating-radial-gradient(circle at 47% 45%,transparent 0 5px,var(--world-tone) 6px,transparent 7px)}
 .directory-orb[data-flow="drift"]{background:radial-gradient(ellipse at 36% 30%,var(--world-tone),transparent 60%)}
@@ -681,3 +678,9 @@ body[data-world-view="own"] .planet,body[data-world-view="own"] .planet canvas{t
 .profile-share-icon:hover{background:#ffffff12;border-radius:50%}
 #public-link-title:focus{outline:none}
 #world-workshop-tools>summary{cursor:pointer;padding:12px 8px}
+
+.profile-world-guide{margin-block:12px;border-block:1px solid #363636}
+.profile-world-guide summary{min-height:44px;align-content:center;cursor:pointer}
+.profile-world-guide summary:focus-visible{outline:2px solid #f7f6f2;outline-offset:2px}
+.profile-guide-group{padding-bottom:6px}
+.profile-guide-group h3{margin:4px 0 0;font-size:12px;font-weight:600;color:#b9b9b9}

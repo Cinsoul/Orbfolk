@@ -50,6 +50,8 @@ test('planet actions place shortcuts in the relevant panel instead of More',asyn
  assert.match(panel('landmark-room'),/data-open-visitor-notes="landmark"[\s\S]*id="collaboration-desk-open"/);
  assert.doesNotMatch(site,/id="(?:visit-open|export-visit|visit-share|leave-mark)"/);
  assert.match(panel('my-profile'),/id="profile-share-open"/);
+ assert.match(panel('profile'),/<details id="journey-places"[^>]*hidden>\s*<summary>World guide/);
+ assert.doesNotMatch(site.slice(site.indexOf('<div class="world-actions"'),site.indexOf('<p class="world-status"')),/journey-places|data-find-worker/);
  assert.match(panel('community'),/id="seed-return"/);
  assert.doesNotMatch(site,/id="world-more"|id="share-character"/);
  assert.match(site,/<details id="world-workshop-tools"[\s\S]*id="local-crew-open"[\s\S]*id="creative-open"/);
