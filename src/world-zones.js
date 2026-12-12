@@ -1,3 +1,4 @@
+import {exhibitSpec} from './exhibit.js';
 import {buildingSpec} from './planet-construction.js';
 export const ZONES=['Milestones','Creations','Shared','Archive'];
 export const CAPACITY=60,SURFACE_LIMIT=3,PAGE_SIZE=5;
@@ -33,8 +34,12 @@ export function visitSnapshot(w,opt={}){
 export function publicCharacter(w,id,opt={}){
  const selected=new Set(Array.isArray(opt.linkTypes)?opt.linkTypes:[]);
  const selectedBuildings=new Set(Array.isArray(opt.buildingIds)?opt.buildingIds:[]);
+ const selectedExhibits=new Set(Array.isArray(opt.exhibitIds)?opt.exhibitIds:[]);
  const buildings=w.marks?.filter(m=>!m.archived&&m.building&&selectedBuildings.has(m.id))
-  .map(m=>({name:m.text,...buildingSpec(m.building)}))??[];
+  .map(m=>{
+    const exhibit=selectedExhibits.has(m.id)?exhibitSpec(m.exhibit):null;
+    return {name:m.text,...buildingSpec(m.building),...(exhibit?{exhibit}:{})};
+  })??[];
  const {name,bio,links,outfit,appearance:look}=shareAvatar(w.avatar,{bio:opt.bio===true,links:true});
  return {version:1,id,name,bio,links:links.filter(link=>selected.has(link.type)),outfit,appearance:look,world:{name:w.name,palette:w.theme,rule:w.rule,...(w.style?{style:structuredClone(w.style)}:{}),...(buildings.length?{buildings}:{})}};
 }

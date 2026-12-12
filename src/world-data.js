@@ -1,3 +1,4 @@
+import {exhibitSpec} from './exhibit.js';
 import {planetStyle} from './planet-style.js';
 import {routeSpec} from './explorer-route.js';
 import {buildingSpec} from './planet-construction.js';
@@ -12,7 +13,8 @@ const WorldData=(()=>{
  function avatar(a){a=a&&typeof a==='object'?a:{};const list=Array.isArray(a.links)?a.links.slice(0,12):[];return {name:str(a.name,44)||'Explorer',bio:str(a.bio,150),outfit:outfits.includes(a.outfit)?a.outfit:'sand',appearance:appearance(a.appearance),links:Object.keys(links).map(type=>({type,url:social(type,list.find(x=>x?.type===type)?.url)})).filter(x=>x.url)};}
  function piece(x){if(!x||!valid(x.id)||!valid(x.worldId)||!str(x.text,96))throw Error('This landmark is not valid.');const building=x.building===undefined?null:buildingSpec(x.building);
  if(x.building!==undefined&&(!building||x.kind!=='creation'))throw Error('This building design or plot is not supported.');
- return {...(building?{building}:{}),id:x.id,worldId:x.worldId,text:str(x.text,96),author:str(x.author,44)||'Explorer',kind:['milestone','creation'].includes(x.kind)?x.kind:'shared',
+ const exhibit=building?exhibitSpec(x.exhibit):null;
+ return {...(building?{building}:{}),...(exhibit?{exhibit}:{}),id:x.id,worldId:x.worldId,text:str(x.text,96),author:str(x.author,44)||'Explorer',kind:['milestone','creation'].includes(x.kind)?x.kind:'shared',
  details:str(x.details,220),shape:shapes.includes(x.shape)?x.shape:'beacon',archived:x.archived===true};}
  function world(w){if(!w||!valid(w.id)||!str(w.name,46))throw Error('This world file is not valid.');const marks=Array.isArray(w.marks)?w.marks.slice(0,CAPACITY+1).map(piece):[];if(marks.length>CAPACITY)throw Error('This draft can hold up to '+CAPACITY+' items.');if(marks.some(m=>m.worldId!==w.id)||new Set(marks.map(m=>m.id)).size!==marks.length)throw Error('This world contains inconsistent landmarks.');const plots=marks.filter(m=>m.building&&!m.archived).map(m=>m.building.plot);
  if(new Set(plots).size!==plots.length)throw Error('Two buildings occupy the same plot.');
