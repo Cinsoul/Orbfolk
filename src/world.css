@@ -445,16 +445,9 @@ body[data-entry="active"][data-world-view="own"] .orbital{width:min(1040px,100%,
 /* Particle workbench: optional, scoped to the Arthera landmark. */
 /* The crew walks on Particle; the workshop itself is a task desk. */
 .surface-worker{position:absolute;z-index:3;transform:translate(-50%,-100%);width:44px;height:44px;padding:0;border:0;background:none;touch-action:manipulation}
-.surface-worker>span{position:absolute;inset:auto 0 0;display:block;margin:auto;width:clamp(17px,4.5vw,28px);transform-origin:50% 100%;pointer-events:none}
-.surface-worker svg{display:block;width:100%;overflow:visible;filter:drop-shadow(0 2px 2px #000)}
-.surface-worker .worker-cap{fill:#bd7753}.surface-worker .worker-suit{fill:#c6b899}.surface-worker .worker-bib{fill:#413730}
-.surface-worker .worker-arm{fill:#a98e70;transform-origin:center 24px}.surface-worker .worker-leg{fill:#35322d;transform-origin:center 31px}
-.surface-worker[data-surface-worker=frame] .worker-cap{fill:#e9e8e4}.surface-worker[data-surface-worker=frame] .worker-suit{fill:#577699}.surface-worker[data-surface-worker=frame] .worker-bib{fill:#243a55}
-.surface-worker .worker-leg.a,.surface-worker .worker-arm.b{transform:rotate(var(--left-step,0deg))}
-.surface-worker .worker-leg.b,.surface-worker .worker-arm.a{transform:rotate(var(--right-step,0deg))}
+.surface-worker>svg{position:absolute;left:50%;top:100%;display:block;overflow:visible;transform:translate(-50%,-75%);pointer-events:none;filter:drop-shadow(0 1px 1px #000)}
 .surface-worker:hover,.surface-worker:focus-visible{background:none;border-color:transparent}
 .surface-worker:focus-visible{outline:1px solid #fff;outline-offset:0;border-radius:50%}
-.surface-worker[data-state=working]>span::after{content:'';position:absolute;top:0;right:-4px;width:4px;height:4px;background:#ead8a5;border-radius:50%}
 .surface-crew-card{max-width:460px;margin:8px auto 16px;border:1px solid #3c3a35;border-radius:12px;padding:10px 13px;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;background:#151514}
 .surface-crew-card[hidden],.surface-worker[hidden]{display:none}
 .surface-crew-card p{color:#c6c2b8;margin:4px 0 0;font-size:.8rem}
@@ -629,8 +622,6 @@ body[data-entry="active"][data-world-view="own"] .orbital{width:min(1040px,100%,
 .local-crew-list{list-style:none;padding:0;margin:8px 0}
 .local-crew-list button{min-height:44px}
 #local-crew-fields{margin:12px 0 0;padding:0;border:0;min-width:0}
-.surface-worker[data-uniform=blue] .worker-cap{fill:#cbd9e5}.surface-worker[data-uniform=blue] .worker-suit{fill:#566e92}
-.surface-worker[data-uniform=moss] .worker-cap{fill:#9eb687}.surface-worker[data-uniform=moss] .worker-suit{fill:#626e50}
 @media(max-width:600px){
  .surface-crew-card{width:100%;max-width:none;right:0;bottom:0;max-height:54dvh;padding:13px 16px max(15px,env(safe-area-inset-bottom));border-radius:16px 16px 0 0;margin:0}
 }

@@ -85,7 +85,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    if(!size)return;
    const globe=livePlanetFrame();
    const {c,r,project:proj,ridgeY}=globe;
-   surfaceTeam.draw(globe,size,w=>started&&visibleWorker(w));
+   surfaceTeam.draw(globe,size,w=>started&&visibleWorker(w),motion.matches);
    if(selectedSurfaceWorker)paintSurfaceWorker();
    const hostMode=publicWalker(started,mode)==='host';
    const walkingPace=hostMode?.31:.52;

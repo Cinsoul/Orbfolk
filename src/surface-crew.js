@@ -1,4 +1,5 @@
 import {STARTER_BUILDINGS,worldPoint} from './planet-construction.js';
+import {workerGait,workerMesh,workerProjection} from './worker-gait.js';
 import {planSurfaceWalk,sampleSurfaceWalk,projectSurfacePose} from './surface-walk.js';
 
 const point=(longitude,latitude)=>worldPoint({longitude,latitude});
@@ -12,8 +13,11 @@ export const CREW_STATIONS={
 };
 
 export function surfaceCrew(){
- const make=(id,path)=>({id,path:path.map(p=>point(...p)),next:1,wait:id==='rivet'?.35:1.2,
-  plan:null,elapsed:0,job:null,state:'roaming',pose:{point:point(...path[0]),forward:[1,0,0],distance:0,moving:false}});
+ const make=(id,path)=>{
+   const points=path.map(p=>point(...p)),heading=planSurfaceWalk(points[0],points[1],[1,0,0]).f;
+   return {id,path:points,next:1,wait:id==='rivet'?.35:1.2,plan:null,elapsed:0,workTime:0,
+     job:null,state:'roaming',pose:{point:points[0],forward:heading,distance:0,moving:false}};
+ };
  const workers=Object.entries(paths).map(([id,path])=>make(id,path));
  function place(w,goal){
    w.plan=planSurfaceWalk(w.pose.point,goal,w.pose.forward);w.elapsed=0;
@@ -22,7 +26,7 @@ export function surfaceCrew(){
    if(w.plan)w.pose=sampleSurfaceWalk(w.plan,w.plan.duration);
    w.plan=null;w.pose={...w.pose,moving:false};w.wait=.9;
    if(w.state==='heading'){
-     w.state='working';const job=w.job;job.arrive();
+     w.state='working';w.workTime=0;const job=w.job;job.arrive();
    }
  }
  return {
@@ -49,14 +53,14 @@ export function surfaceCrew(){
    advance(dt,reduced=false,show=()=>true,jobDt=dt){
      for(const w of workers){
        if(!show(w))continue;
-       if(w.state==='working')continue;
+       if(w.state==='working'){if(!reduced)w.workTime+=dt;continue;}
        if(reduced){if(w.state==='heading')arrive(w);else w.pose={...w.pose,moving:false};continue;}
        if(!w.plan){
          w.wait-=dt;if(w.wait>0)continue;
          place(w,w.path[w.next]);w.next=(w.next+1)%w.path.length;
          if(!w.plan){w.wait=.3;continue;}
        }
-       const step=w.job?jobDt*Math.max(1.8,w.plan.duration/4.5):dt*.85;
+       const step=w.job?Math.min(dt,jobDt)*Math.max(1.3,w.plan.duration/6):dt*.85;
        w.elapsed=Math.min(w.plan.duration,w.elapsed+step);
        w.pose=sampleSurfaceWalk(w.plan,w.elapsed);
        if(w.pose.done)arrive(w);
@@ -65,8 +69,6 @@ export function surfaceCrew(){
  };
 }
 
-const shape='<svg viewBox="0 0 30 39" aria-hidden="true"><path d="M6 11V5h4V2h12v3h3v7H4v-1Z" class="worker-cap"/><path d="M7 12h17v11H7z" fill="#d5b799"/><path d="M10 15h2v2h-2zm8 0h2v2h-2z" fill="#241c18"/><path d="M6 22h18v10H6z" class="worker-suit"/><path d="M10 22v9h10v-9h-3v4h-4v-4z" class="worker-bib"/><path class="worker-arm a" d="M3 22h4v10H3z"/><path class="worker-arm b" d="M23 22h4v10h-4z"/><path class="worker-leg a" d="M7 31h6v8H6v-2h1z"/><path class="worker-leg b" d="M17 31h6v6h1v2h-7z"/><path d="M21 6h3v3h-3z" fill="#fff" opacity=".5"/></svg>';
-
 export function mountSurfaceCrew(viewport,onSelect){
  const crew=surfaceCrew();
  function mount(w){
@@ -74,23 +76,26 @@ export function mountSurfaceCrew(viewport,onSelect){
    el.className='surface-worker';el.dataset.surfaceWorker=w.id;
    el.setAttribute('aria-label',w.name?w.name+', '+w.role:w.id==='rivet'?'Rivet, engineering worker':'Frame, showcase worker');
    if(w.uniform)el.dataset.uniform=w.uniform;
-   const art=document.createElement('span');art.innerHTML=shape;el.append(art);viewport.append(el);
+   const art=document.createElementNS('http://www.w3.org/2000/svg','svg');
+   art.setAttribute('viewBox','0 0 48 48');art.setAttribute('aria-hidden','true');
+   el.append(art);viewport.append(el);
    el.onclick=()=>onSelect(w.id);
    w.el=el;w.art=art;
  }
  crew.workers.forEach(mount);
- function draw(globe,size,visible){
+ function draw(globe,size,visible,still=false){
    for(const w of crew.workers){
      const q=visible(w)?projectSurfacePose(globe,w.pose):null;
      w.el.hidden=!q||q.depth<.026||q.y>size*.48;
      if(w.el.hidden)continue;
      w.el.style.left=(100*q.x/size)+'%';w.el.style.top=(200*q.y/size)+'%';
-     // Material follows the projected surface normal, not the viewport.
-     const slope=Math.max(-32,Math.min(32,Math.atan2(q.up[0],q.up[2])*180/Math.PI));
-     const facing=q.back[0]>.04?-1:1;
-     w.art.style.transform='rotate('+slope+'deg) scaleX('+facing+')';
-     const stride=w.pose.moving?Math.sin(w.pose.distance*105):0;
-     w.art.style.setProperty('--left-step',(stride*17)+'deg');w.art.style.setProperty('--right-step',(-stride*17)+'deg');
+     const style=w.id==='frame'||w.uniform==='blue'?'frame':w.uniform==='moss'?'moss':'rivet';
+     const {scale,project}=workerProjection(globe,w.pose);
+     const gait=workerGait(w.pose,w.plan,w.state==='working'?w.workTime:w.elapsed,
+       {still,working:w.state==='working',frame:style==='frame'});
+     w.art.style.width=(48*scale)+'px';
+     w.art.innerHTML=workerMesh(project,gait,style).map(face=>
+       '<polygon fill="'+face.fill+'" points="'+face.points+'"/>').join('');
      w.el.dataset.state=w.state;
    }
  }
