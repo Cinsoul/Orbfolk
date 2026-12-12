@@ -69,7 +69,7 @@ export function checkCharacter(item, filename) {
       if(plots.has(spec.plot))fail('Only one building per plot.');
       plots.add(spec.plot);
       const exhibit=Object.hasOwn(item,'exhibit')?exhibitSpec(item.exhibit):null;
-      if(Object.hasOwn(item,'exhibit')&&!exhibit)fail('An exhibit needs a title, optional description and a valid HTTPS link.');
+      if(Object.hasOwn(item,'exhibit')&&!exhibit)fail('An exhibit needs a title and a valid HTTPS link; screenshot links must be public GitHub raster files.');
       return {name:buildingName,...spec,...(exhibit?{exhibit}:{})};
     });
   }

@@ -819,6 +819,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    by('building-save').textContent=part?'Save changes':'Place building';
    by('building-name').value=part?.text??'';by('building-gallery-note').value=part?.details??'';
    for(const key of ['title','description','url'])by('building-exhibit-'+key).value=part?.exhibit?.[key]??'';
+   by('building-exhibit-image').value=part?.exhibit?.previewImage??'';
    by('building-exhibit-fields').open=Boolean(part?.exhibit);
    const b=part?.building;
    for(const [key,value] of Object.entries(b??{}))if(key!=='plot')by('building-'+key).value=String(value);
@@ -844,11 +845,13 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
      if(!b||!text||occupant(owned.marks,b.plot,editingBuilding?.id))throw Error('Choose a name and an available plot.');
      if(!editingBuilding&&owned.marks.length>=CAPACITY)throw Error('Your world is full. Remove an archived object first.');
      const values=Object.fromEntries(['title','description','url'].map(key=>[key,by('building-exhibit-'+key).value.trim()]));
+     const image=by('building-exhibit-image').value.trim();
+     if(image)values.previewImage=image;
      const exhibit=Object.values(values).some(Boolean)?exhibitSpec(values):null;
      if(Object.values(values).some(Boolean)&&!exhibit){
        by('building-exhibit-fields').open=true;
        by('building-exhibit-title').focus();
-       throw Error('Add a work title and a valid HTTPS link. The description is optional.');
+       throw Error('Add a work title and HTTPS link. Screenshot links must point to a public PNG, JPEG or WebP file on GitHub.');
      }
      const mark={...(exhibit?{exhibit}:{}),id:editingBuilding?.id??D.id(),worldId:owned.id,text,author:owned.avatar.name,kind:'creation',shape:'beacon',archived:false,details:D.str(by('building-gallery-note').value,220),building:b};
      persist({...owned,marks:editingBuilding?owned.marks.map(m=>m.id===mark.id?mark:m):[...owned.marks,mark]});
@@ -898,7 +901,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
      exhibitPins.set(part.id,pin);
    }
  }
- paintExhibit(by('workshop-exhibit'),FEATURED_EXHIBIT);
+
  function openWorldStudio(){
   by('studio-title').textContent=owned?'Edit your world':'Create a world';
   by('studio-save').textContent=owned?'Save changes':'Create my world';
@@ -1344,6 +1347,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
      label.textContent=item.name+' · '+item.exhibit.title;url.textContent=item.exhibit.url;
      li.append(label,url);
      if(item.exhibit.description){const copy=document.createElement('span');copy.textContent=item.exhibit.description;li.append(copy);}
+     if(item.exhibit.previewImage){const image=document.createElement('span');image.textContent='Screenshot: '+item.exhibit.previewImage;li.append(image);}
      works.append(li);
    }
    works.hidden=!works.children.length;
@@ -1657,6 +1661,11 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  by('workshop-share').onclick=()=>shareLandmark('arthera');
  by('lab-share').onclick=()=>shareLandmark('particle-lab');
  const workshopGuide=by('workshop-guide');
+ workshopGuide.addEventListener('toggle',()=>{
+   if(workshopGuide.open)paintExhibit(by('workshop-exhibit'),FEATURED_EXHIBIT,{
+     image:asset('./workshop/aria-code-interface.webp'),caption:'Aria Code v0.170.0 · frame from the official project demo'
+   });
+ });
  surfaceGuide.onclick=()=>{
    if(surfaceGuide.hidden)return;
    showPublicLandmark('arthera',surfaceGuide);
