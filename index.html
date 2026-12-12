@@ -388,17 +388,18 @@
      <span class="crew-phase" id="crew-phase">01 · Idle</span>
     </div>
     <div class="crew-people" aria-label="Workshop roles">
-     <button type="button" data-crew-worker="rivet" aria-pressed="false"><span class="job-dot rivet-dot" aria-hidden="true"></span><strong>Rivet</strong><span class="job-label">Engineering</span></button>
-     <button type="button" data-crew-worker="frame" aria-pressed="false"><span class="job-dot frame-dot" aria-hidden="true"></span><strong>Frame</strong><span class="job-label">Showcase</span></button>
+     <button type="button" data-crew-worker="rivet" aria-pressed="false"><span class="job-dot rivet-dot" aria-hidden="true"></span><strong>Rivet</strong><span class="job-label">Engineering</span><span class="crew-job-state" id="crew-rivet-status">Waiting</span></button>
+     <button type="button" data-crew-worker="frame" aria-pressed="false"><span class="job-dot frame-dot" aria-hidden="true"></span><strong>Frame</strong><span class="job-label">Showcase</span><span class="crew-job-state" id="crew-frame-status">Waiting</span></button>
     </div>
     <p class="crew-role soft" id="crew-role" aria-live="polite" hidden></p>
     <div class="crew-work-card">
      <span class="folio">HANDOFF PREVIEW</span>
      <h4 id="crew-work-title">From prototype to Demo</h4>
      <p id="crew-work-status" class="soft" role="status">Nothing has arrived. Both workers are waiting.</p>
-     <section id="crew-deliverable" class="crew-deliverable" hidden aria-label="Showcase draft"><p class="folio">FRAME’S SHOWCASE · STORYBOARD SAMPLE</p><ol><li>Choose a point on Particle</li><li>Walk toward and away from the camera</li><li>Open the explorer’s profile</li></ol></section>
+     <section id="crew-deliverable" class="crew-deliverable" hidden aria-label="Showcase draft"><p class="folio">FRAME’S SHOWCASE · STORYBOARD SAMPLE</p><ol><li id="crew-storyboard-opening">Choose a point on Particle</li><li>Walk toward and away from the camera</li><li>Open the explorer’s profile</li></ol></section>
      <details id="crew-provenance" class="crew-provenance" hidden><summary>Source &amp; checks</summary><dl id="crew-item" hidden><div><dt>Source</dt><dd id="crew-source"></dd></div><div><dt>Revision</dt><dd id="crew-revision"></dd></div></dl>
      <a id="crew-evidence" class="read-link" target="_blank" rel="noopener noreferrer" hidden>Open exact GitHub revision ↗</a></details>
+     <p class="soft" id="crew-revision-note" hidden></p>
      <p class="soft" id="crew-check" role="status" hidden></p>
      <div class="world-actions">
       <button type="button" id="crew-live" class="primary" disabled>Check GitHub PR #14</button>
@@ -407,6 +408,7 @@
       <button type="button" id="crew-return" class="secondary" aria-expanded="false" aria-controls="crew-route" hidden>Request revision</button>
       <button type="button" id="crew-exhibit" class="primary" hidden>Preview on stand</button>
       <button type="button" id="crew-recheck" class="secondary" hidden>Recheck source</button>
+      <button type="button" id="crew-resume" class="primary" hidden>Review a revised sample</button>
       <button type="button" id="crew-reset" class="text-action" hidden>Reset preview</button>
      </div>
      <fieldset id="crew-route" class="crew-route" hidden><legend>What needs to change?</legend>

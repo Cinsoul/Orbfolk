@@ -1,4 +1,4 @@
-import {HANDOFF_LABELS, workshopHandoff} from './workshop-handoff.js';
+import {HANDOFF_LABELS, workerStatus, workshopHandoff} from './workshop-handoff.js';
 import {readWorkshopSource, SourceProblem} from './workshop-source.js';
 
 const roles={
@@ -11,6 +11,7 @@ export function initWorkshopCrew(panel) {
  const stage=by('stage'),poster=by('poster'),role=by('role'),note=by('check'),evidence=by('evidence');
  const receive=by('receive'),accept=by('approve'),revise=by('return'),reset=by('reset');
  const live=by('live'),exhibit=by('exhibit'),recheck=by('recheck');
+ const resume=by('resume'),revisionNote=by('revision-note');
  const route=by('route'),provenance=by('provenance'),deliverable=by('deliverable');
  const people=[...panel.querySelectorAll('[data-crew-worker]')];
  const handoff=workshopHandoff();
@@ -27,6 +28,15 @@ export function initWorkshopCrew(panel) {
   const {phase,item}=handoff;
   const [label,status]=HANDOFF_LABELS[phase];
   stage.dataset.phase=phase;
+  const states=workerStatus(handoff,Boolean(request));
+  ['rivet','frame'].forEach((id,i)=>{
+    if(by(id+'-status').textContent!==states[i])by(id+'-status').textContent=states[i];
+  });
+  resume.hidden=phase!=='returned'||!item||Boolean(item.sha)||!handoff.returnedTo;
+  revisionNote.hidden=!item?.revisedBy;
+  revisionNote.textContent=item?.revisedBy==='frame'?'Showcase revised · engineering sample v'+item.engineeringRevision+' unchanged.':
+    item?.revisedBy==='rivet'?'Engineering sample v'+item.engineeringRevision+' · review the handoff again.':'';
+  by('storyboard-opening').textContent=item?.revisedBy==='frame'?'Open Particle on a close-up of the explorer':'Choose a point on Particle';
   by('phase').textContent=label;
   by('work-status').textContent=started&&phase==='idle'?'Work just arrived.':
      phase==='returned'&&handoff.returnedTo==='frame'?'Returned to Frame for a showcase revision. Engineering evidence is unchanged.':
@@ -109,6 +119,7 @@ export function initWorkshopCrew(panel) {
   else motionTimeline(.9,t=>player.disposition(place,t/.9));
  }
  receive.onclick=()=>{if(handoff.beginSample())arrival();};
+ resume.onclick=()=>{if(handoff.resumeSample()){player?.draw(0);arrival();}};
  async function verify(action){
   if(request||!panel.open||!ready)return;
   const expected=action==='load'?undefined:handoff.item?.sha;
@@ -154,7 +165,7 @@ export function initWorkshopCrew(panel) {
   if(!handoff.returnTo(who))return;
   select(who);paint();
   if(who==='rivet')move('bench');else player?.draw(player.duration);
-  reset.focus({preventScroll:true});
+  (resume.hidden?reset:resume).focus({preventScroll:true});
  };
  exhibit.onclick=()=>{
   if(handoff.item?.sha)return verify('exhibit');
