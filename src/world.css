@@ -671,7 +671,7 @@ body[data-world-view="own"] .planet,body[data-world-view="own"] .planet canvas{t
 
 .profile-public .profile-primary{margin:6px 0 12px}
 .profile-public .profile-primary:not(:has(button:not([hidden]))){display:none}
-#public-pin-field[hidden],#public-preview-pin[hidden]{display:none}
+#public-pin-field[hidden]{display:none}
 #public-pin-field select{display:block;width:100%;min-height:44px}
 
 .work-proposal{margin-block:2px 12px;min-height:44px}
@@ -792,3 +792,62 @@ dialog.create-world{width:min(930px,calc(100% - 24px));overflow:hidden;border-ra
  #exhibit-dialog{max-height:76dvh}
  #exhibit-dialog:has(#exhibit-content-form:not([hidden])){max-height:82dvh}
 }
+
+#public-link-prepare{margin:0 0 18px}
+#public-link-existing input{font-size:16px}
+.public-download-next{border-top:1px solid #343434;margin-top:16px;padding-top:12px}
+.public-download-next h3{font:600 1rem/1.35 var(--sans);margin:0 0 6px}
+.public-download-next p{margin:0 0 9px}
+.public-download-next code{color:#eee;overflow-wrap:anywhere}
+
+/* Curator preview: the orbit, not an extra settings card, is the selector. */
+#submission-dialog{width:min(900px,calc(100% - 24px));background:#101010}
+#submission-dialog .public-preview-layout{grid-template-columns:minmax(0,1.48fr) minmax(0,1fr)}
+#public-preview{border:0;border-right:1px solid #303030;border-radius:0;background:transparent;padding:0 18px 0 0}
+#public-preview .exhibit-orbit{height:auto;aspect-ratio:2/1;margin:9px 0 0;background:#090909;overflow:visible;border:0;border-radius:10px}
+#public-preview .exhibit-orbit>canvas{display:block;width:100%;height:100%;opacity:1}
+#public-preview .identity-avatar{left:6px;bottom:0;width:42px;height:45px}
+#public-preview .identity-avatar canvas{width:38px;height:42px}
+.public-orbit-controls,.public-orbit-controls>div{position:absolute;inset:0}
+.public-orbit-controls{cursor:grab;touch-action:pan-y;border-radius:8px}
+.public-orbit-controls:active{cursor:grabbing}
+.public-orbit-controls:focus-visible,.public-orbit-pin:focus-visible{outline:1px solid #fff;outline-offset:3px}
+.public-orbit-pin{position:absolute;display:grid;place-items:center;width:44px;height:44px;padding:0;transform:translate(-50%,-50%);border:0;background:transparent;color:#dadada;cursor:pointer;border-radius:50%}
+.public-orbit-pin[hidden],#public-building-choices label[hidden],#public-landmark-empty[hidden]{display:none}
+.public-orbit-pin::after{content:"";width:7px;height:7px;border:1px solid currentColor;border-radius:50%;background:#101010;transform:translateY(15px)}
+.public-orbit-pin[data-on-display="true"]::after{background:#fff;color:#fff;box-shadow:0 0 12px #fff8}
+#public-orbit-hint{margin:6px 0 0;font-size:.74rem}
+#public-stage-status{margin:6px 0 11px;color:#d8d8d8}
+#public-choices{padding:0;border:0;margin:0 0 14px}
+#public-choices legend{font-size:.9rem;font-weight:650;padding:0 0 6px}
+.public-landmark-option{border-top:1px solid #303030;padding:2px 0}
+#public-building-choices .checkline{min-height:43px}
+#public-building-choices .checkline input{accent-color:#f5f4ef}
+#public-building-choices .exhibit-choice{margin-inline-start:22px;color:#c4c4c4;font-weight:450}
+#public-preview-exhibits li{padding:7px 0 0}
+#public-preview-exhibits li>.folio{margin-bottom:5px}
+#public-preview-exhibits .exhibit-card .exhibit-summary{display:flex}
+#public-preview-exhibits .exhibit-card .exhibit-mark{display:grid}
+#public-preview-exhibits .exhibit-card .exhibit-outward{display:grid}
+@media(max-width:600px){
+ #submission-dialog .public-preview-layout{grid-template-columns:minmax(0,1fr);gap:16px}
+ #public-preview{border:0;border-bottom:1px solid #303030;padding:0 0 10px}
+}
+
+#submission-dialog.compact-public-step{width:min(450px,calc(100% - 24px))}
+#submission-dialog #submission-title{margin-bottom:17px}
+#submission-dialog #submission-title:focus:not(:focus-visible){outline:none}
+#public-details-step #public-pin-field{margin:8px 0}
+#public-selection-summary{margin:0 0 18px}
+.public-scope-note{margin:13px 0 9px}
+.public-step-actions{display:flex;flex-wrap:wrap;align-items:center;gap:5px 10px;padding-top:9px}
+.public-step-actions :is(button,a){min-height:44px}
+.public-step-actions a{display:inline-flex;align-items:center}
+#public-download-next.public-download-next{margin:0;border:0;padding:0}
+#public-next-path{display:block;border-block:1px solid #303030;padding:10px 0;margin:8px 0;overflow-wrap:anywhere;font-size:.86rem}
+@media(max-width:600px){
+ #submission-dialog,#submission-dialog.compact-public-step{position:fixed;inset:auto 0 0;margin:0;width:100%;max-width:none;max-height:88dvh;border-radius:18px 18px 0 0;padding:15px 18px calc(12px + env(safe-area-inset-bottom))}
+ #submission-dialog #public-curate-step>.public-step-actions{position:sticky;bottom:-1px;z-index:1;background:#101010;border-top:1px solid #303030;padding:9px 0 4px}
+}
+
+#submission-dialog :is(button,summary,a,label){-webkit-tap-highlight-color:transparent}
