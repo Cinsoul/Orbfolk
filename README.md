@@ -75,3 +75,7 @@ In World Studio, choose Quiet white, Tide, Ember, or Stardust. The live preview 
 Under **Design with AI**, copy the appearance-only brief to an AI you choose, then paste its JSON and select **Preview JSON**. The built-in aurora example works offline. A preview does not save or publish anything. No external AI call occurs in O Worlds. Do not paste private content into an outside AI unless you intend to share it.
 
 Version 1 accepts 1–3 six-digit HEX colors, a seed in 1–65535, a built-in particle shape, and bounded size, density, spread, speed, banding, and brightness. Extra fields, links, and executable content are rejected. A visit or intentionally submitted community character can carry the selected appearance, not its edit history or AI prompt. Motion is disabled under reduced-motion preferences.
+
+### Crew on Particle
+
+Rivet and Frame walk between points on the sphere when free. Select a worker for its current status or open **Workshop tasks** from Arthera Workshop. Assign a public Orbfolk pull request and Rivet goes to the workshop before checking its exact revision and test results. Frame goes to the Orbfolk showcase when asked to verify and preview an approved draft. The workers return to roaming after the action completes; delays or failed checks never count as completed work. Motion is skipped when reduced motion is enabled. Tasks are local to the current page; there is no connected AI provider, automatic publishing or GitHub write.

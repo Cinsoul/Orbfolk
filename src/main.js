@@ -1,5 +1,6 @@
 import {exhibitSpec,paintExhibit,FEATURED_EXHIBIT} from './exhibit.js';
 import {BUILD_KITS,buildingBlueprint,parseBuildingBlueprint} from './building-blueprint.js';
+import {mountSurfaceCrew,CREW_STATIONS} from './surface-crew.js';
 import {initWorkshopCrew} from './workshop-crew.js';
 import {rememberSurface,returnToSurface,terrainFoundation,drawCampusOnTerrain,workshopGuideAnchor} from './landmark-state.js';
 import {LANDMARKS,CHAPTER_LANDMARKS,publicLandmarkAt,publicLandmarkLink,workshopBrief} from './landmark-route.js';
@@ -28,6 +29,8 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  viewport.addEventListener('scroll',()=>{ if(viewport.scrollTop)viewport.scrollTop=0; });
  if(!canvasCtx)return;
  const by=id=>document.getElementById(id), ctx=canvasCtx;
+ const surfaceTeam=mountSurfaceCrew(viewport,selectSurfaceWorker);
+ let selectedSurfaceWorker=null,crewDelivery=null,crewRunVersion=0;
  const faces=[
   {tag:'2022 · London',title:'Bayes Business School',copy:'I started studying Business with Finance.',rgb:[255,255,255]},
   {tag:'2024 · France',title:'ESSEC · Global BBA',copy:'I studied on the Global BBA programme during my exchange year.',rgb:[255,255,255]},
@@ -71,6 +74,8 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    if(!size)return;
    const globe=livePlanetFrame();
    const {c,r,project:proj,ridgeY}=globe;
+   surfaceTeam.draw(globe,size,started&&mode==='seed');
+   if(selectedSurfaceWorker)paintSurfaceWorker();
    const hostMode=publicWalker(started,mode)==='host';
    const walkingPace=hostMode?.31:.52;
    const angle=q=>.45*Math.sin(q*walkingPace-.46);
@@ -292,6 +297,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    canvas.width=Math.round(size*d);canvas.height=Math.round(size*d);
    ctx.setTransform(d,0,0,d,0,0);draw();
  }
+ function crewInMotion(){return mode==='seed'&&started&&!document.hidden&&(!motion.matches||surfaceTeam.workers.some(w=>w.state==='heading'));}
  function tick(){
    const now=performance.now();
    const elapsed=last?Math.max(0,(now-last)/1000):0, dt=Math.min(.1,elapsed);last=now;
@@ -308,11 +314,12 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
      founderWalk.elapsed=Math.min(founderWalk.plan.duration,founderWalk.elapsed+Math.min(.24,elapsed));
      if(!walkingFounder())by('spoken').textContent='Explorer has arrived.';
    }
+   if(crewInMotion()&&!grab&&!document.querySelector('dialog[open]'))surfaceTeam.advance(dt,motion.matches);
    if(mode!=='seed'&&!walkSession)show(norm(Math.floor(turn/unit)));
    if(!document.hidden)draw();
-   if(spinning||grab||walkingFounder()||(walkSession&&!walkSession.done))frame=setTimeout(tick,33);else frame=0;
+   if(spinning||grab||walkingFounder()||(walkSession&&!walkSession.done)||(crewInMotion()&&!document.querySelector('dialog[open]')))frame=setTimeout(tick,33);else frame=0;
  }
- function restart(){if(!frame&&(spinning||grab||walkingFounder()||(walkSession&&!walkSession.done))){last=0;frame=setTimeout(tick,33);}}
+ function restart(){if(!frame&&(spinning||grab||walkingFounder()||(walkSession&&!walkSession.done)||crewInMotion())){last=0;frame=setTimeout(tick,33);}}
  function pause(){spinning=false;}
  const gesture=by('gesture-line');
  let seen=false;
@@ -348,7 +355,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    by('spoken').textContent=motion.matches?'Explorer has arrived.':'Explorer is walking to the selected spot.';
    draw();restart();return true;
  }
- document.addEventListener("visibilitychange",()=>{last=0;});
+ document.addEventListener("visibilitychange",()=>{last=0;if(!document.hidden)restart();});
  motion.addEventListener('change',()=>{if(motion.matches){pause();if(walkSession){walkSession.elapsed=Infinity;finishWalk();}if(founderWalk)founderWalk.elapsed=founderWalk.plan.duration;draw();}});
  canvas.addEventListener('keydown',e=>{
    if(!started)return;
@@ -481,6 +488,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
   by('public-link-open').hidden=!published;
   by('world-note-open').hidden=!published;
   if(!published)setPublicAddress(null);
+  if(mode==='seed'&&m!=='seed'){crewRunVersion++;surfaceTeam.clear();crew.reset();selectedSurfaceWorker=null;crewDelivery=null;by('surface-crew-card').hidden=true;}
   mode=m;document.body.dataset.worldView=m;syncExplorerAccess();active=w;displayed=-1;turn=0;phase=0;tilt=.376;
   faces.splice(0,faces.length,...(active?optionsForWorld(active):seedFaces));
   by('world-name').textContent=active?active.name:FIRST_WORLD.world.name;
@@ -1636,7 +1644,52 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  }
  for(const b of campusRoom.querySelectorAll('[data-campus-view]'))b.onclick=()=>setCampus(b.dataset.campusView);
  const workshopDialog=by('workshop-brief-dialog'),workshopForm=by('workshop-brief-form');
- const crew=initWorkshopCrew(by('workshop-crew'));
+ const crew=initWorkshopCrew(by('workshop-crew'),{sendWorker});
+ function selectSurfaceWorker(id){
+   selectedSurfaceWorker=id;
+   by('surface-crew-card').hidden=false;paintSurfaceWorker();
+ }
+ function paintSurfaceWorker(){
+   const w=surfaceTeam.workers.find(w=>w.id===selectedSurfaceWorker);
+   if(!w)return;
+   const name=w.id==='rivet'?'Rivet':'Frame';
+   const nameNode=by('surface-crew-name'),status=by('surface-crew-status');
+   const line=w.state==='heading'?'Walking to '+CREW_STATIONS[w.job.station].label:
+     w.state==='working'?(crewDelivery?.id===w.id?crewDelivery.label:'Working')+'…':
+     crewDelivery?.id===w.id&&crewDelivery.result?crewDelivery.result:'Roaming Particle · no active work order';
+   if(nameNode.textContent!==name)nameNode.textContent=name;
+   if(status.textContent!==line)status.textContent=line;
+ }
+ function openCrewDesk(opener){
+   showPublicLandmark('arthera',opener);if(!campusRoom.open)return;
+   const panel=by('workshop-crew');panel.open=true;
+   if(selectedSurfaceWorker)crew.select(selectedSurfaceWorker);
+   const entry=panel.querySelector('summary');entry.focus({preventScroll:true});entry.scrollIntoView({block:'nearest'});
+ }
+ by('surface-crew-open').onclick=e=>openCrewDesk(e.currentTarget);
+ by('surface-crew-close').onclick=()=>{
+   const worker=surfaceTeam.workers.find(w=>w.id===selectedSurfaceWorker);
+   by('surface-crew-card').hidden=true;selectedSurfaceWorker=null;
+   (worker&&!worker.el.hidden?worker.el:canvas).focus({preventScroll:true});
+ };
+ function sendWorker(id,station,label,work){
+   const version=++crewRunVersion;
+   if(campusRoom.open)campusRoom.close();
+   crewDelivery={id,label,result:''};
+   selectSurfaceWorker(id);
+   const ok=surfaceTeam.assign(id,station,async()=>{
+     let success=false;try{success=await work();}catch{}
+     if(version!==crewRunVersion)return;
+     surfaceTeam.finish(id);
+     crewDelivery.result=success?(id==='rivet'?'Checks passed · ready for creative handoff':'Draft verified · ready in the work orders'):
+       'Work paused · open the work order for details';
+     paintSurfaceWorker();draw();restart();
+   },motion.matches);
+   if(!ok)return false;
+   paintSurfaceWorker();draw();restart();
+   return true;
+ }
+
  function draftWorkshop(){
    const draft=workshopBrief(location.href,by('workshop-topic').value,by('workshop-proposal').value);
    by('workshop-draft').value=draft??'';

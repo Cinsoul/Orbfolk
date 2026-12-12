@@ -102,6 +102,10 @@
 </div>
 
 <div id="started-content" hidden>
+  <section id="surface-crew-card" class="surface-crew-card" aria-label="Planet worker" hidden>
+   <div><strong id="surface-crew-name"></strong><p id="surface-crew-status" role="status"></p></div>
+   <div><button type="button" class="text-action" id="surface-crew-open">Work orders</button><button type="button" id="surface-crew-close" class="text-action" aria-label="Hide worker status">Close</button></div>
+  </section>
   <div class="world-actions" aria-label="World actions">
     <button class="primary" id="studio-open" type="button">My world</button>
     <button class="secondary" id="community-open" type="button" aria-haspopup="dialog">Community</button>
@@ -412,20 +416,16 @@
     <div id="workshop-exhibit" class="exhibit-card"></div>
    </details>
    <details id="workshop-crew" class="workshop-crew">
-    <summary>Meet Rivet &amp; Frame <small>Local demo</small></summary>
-    <div id="crew-stage" class="crew-stage">
-     <picture id="crew-poster"><source media="(min-width: 768px)"><img alt="Rivet and Frame beside the small work block"></picture>
-     <span class="crew-phase" id="crew-phase">01 · Idle</span>
-    </div>
+    <summary>Workshop tasks</summary>
     <div class="crew-people" aria-label="Workshop roles">
      <button type="button" data-crew-worker="rivet" aria-pressed="false"><span class="job-dot rivet-dot" aria-hidden="true"></span><strong>Rivet</strong><span class="job-label">Engineering</span><span class="crew-job-state" id="crew-rivet-status">Waiting</span></button>
      <button type="button" data-crew-worker="frame" aria-pressed="false"><span class="job-dot frame-dot" aria-hidden="true"></span><strong>Frame</strong><span class="job-label">Showcase</span><span class="crew-job-state" id="crew-frame-status">Waiting</span></button>
     </div>
     <p class="crew-role soft" id="crew-role" aria-live="polite" hidden></p>
     <div class="crew-work-card">
-     <span class="folio">HANDOFF PREVIEW</span>
+     <span class="folio">CURRENT WORK ORDER</span>
      <h4 id="crew-work-title">From prototype to Demo</h4>
-     <p id="crew-work-status" class="soft" role="status">Nothing has arrived. Both workers are waiting.</p>
+     <p id="crew-work-status" class="soft" role="status">No active work order. The crew is out on the planet.</p>
      <section id="crew-deliverable" class="crew-deliverable" hidden aria-label="Showcase draft"><p class="folio">FRAME’S SHOWCASE · STORYBOARD SAMPLE</p><ol><li id="crew-storyboard-opening">Choose a point on Particle</li><li>Walk toward and away from the camera</li><li>Open the explorer’s profile</li></ol></section>
      <details id="crew-provenance" class="crew-provenance" hidden><summary>Source &amp; checks</summary><dl id="crew-item" hidden><div><dt>Source</dt><dd id="crew-source"></dd></div><div><dt>Revision</dt><dd id="crew-revision"></dd></div></dl>
      <a id="crew-evidence" class="read-link" target="_blank" rel="noopener noreferrer" hidden>Open exact GitHub revision ↗</a></details>
@@ -438,16 +438,14 @@
       <button type="button" class="secondary" id="crew-creative-import">Review result</button>
       <p id="crew-creative-status" class="soft" role="status"></p>
      </details>
-     <label>Orbfolk pull request number<input id="crew-pr-number" type="number" min="1" max="9999999" step="1" value="14" required></label>
+     <label>Orbfolk pull request number<input id="crew-pr-number" type="number" min="1" max="9999999" step="1" inputmode="numeric" placeholder="e.g. 24" required></label>
      <p class="soft" id="crew-check" role="status" hidden></p>
      <div class="world-actions">
       <button type="button" id="crew-live" class="primary" disabled>Check GitHub PR</button>
-      <button type="button" id="crew-receive" class="secondary" disabled>Try a sample</button>
       <button type="button" id="crew-approve" class="primary" hidden>Approve for preview</button>
       <button type="button" id="crew-return" class="secondary" aria-expanded="false" aria-controls="crew-route" hidden>Request revision</button>
       <button type="button" id="crew-exhibit" class="primary" hidden>Preview on stand</button>
       <button type="button" id="crew-recheck" class="secondary" hidden>Recheck source</button>
-      <button type="button" id="crew-resume" class="primary" hidden>Review a revised sample</button>
       <button type="button" id="crew-release-export" class="secondary" hidden>Download approved draft</button>
       <button type="button" id="crew-unapprove" class="text-action" hidden>Withdraw approval</button>
       <button type="button" id="crew-reset" class="text-action" hidden>Reset preview</button>
