@@ -16,7 +16,7 @@ import {STARTER_BUILDINGS,PLOTS,buildingSpec,occupant,customSite,worldPoint,proj
 import community from './community.mjs';
 import {parsePlanetPack,communityWorld,PLANET_PACK_MAX_BYTES,publishedPack,packSubmissionTarget} from './registry.mjs';
 import {worldNameConflict,worldNameKey} from './world-names.js';
-import {DEFAULT_EXPLORER_SCALE,explorerProfileEnabled,HOST_WALK,hostArmArt,hostHeading,hostLegArt,publicWalker,surfaceStride,welcomeDescentPose} from './walker-motion.js';
+import {DEFAULT_EXPLORER_SCALE,explorerProfileEnabled,HOST_WALK,hostArmArt,hostHeading,hostLegArt,publicWalker,surfaceStride,welcomeRimPose} from './walker-motion.js';
 import {createParticleAvatar,particleYaw} from './particle-avatar.js';
 import {mountResidentNotes} from './resident-notes.js';
 import {pickSurface,ridgeContact,ridgeForward,planSurfaceWalk,distanceOnWalk,sampleSurfaceWalk,projectSurfacePose} from './surface-walk.js';
@@ -279,8 +279,8 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    by("swing-arm").setAttribute("transform","rotate("+(-(walking?.arm??0)-stride*15).toFixed(1)+" 4 -23)");
  }
  function drawWelcomeWalker(art,globe){
-   const pose=welcomeDescentPose(welcomeTime,globe,motion.matches);
-   art.setAttribute('transform','translate('+pose.x.toFixed(2)+' '+pose.y.toFixed(2)+') scale('+DEFAULT_EXPLORER_SCALE+')');
+   const pose=welcomeRimPose(welcomeTime,globe,motion.matches);
+   art.setAttribute('transform','translate('+pose.x.toFixed(2)+' '+pose.y.toFixed(2)+') rotate('+pose.rotation.toFixed(2)+') scale('+DEFAULT_EXPLORER_SCALE+')');
    art.setAttribute('opacity',pose.alpha.toFixed(3));
    const path=(id,points)=>by('trail-'+id).setAttribute('d',points.map((p,i)=>(i?'L':'M')+p.x.toFixed(2)+' '+p.y.toFixed(2)).join(' '));
    const head=by('trail-head');head.setAttribute('cx',pose.head.x.toFixed(2));head.setAttribute('cy',pose.head.y.toFixed(2));
