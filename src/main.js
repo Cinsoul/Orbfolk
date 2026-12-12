@@ -633,8 +633,8 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
   }
   by('discovery-return').hidden=true;
   published=m==='seed'?FIRST_WORLD:m==='community'?publicRecord:null;
-  by('public-link-open').hidden=!published;
-  by('world-note-open').hidden=!published;
+  by('received-note-open').hidden=!published;
+  by('community-files').open=false;
   if(!published)setPublicAddress(null);
   if(mode==='seed'&&m!=='seed'){crewRunVersion++;surfaceTeam.clear(w=>!w.worldId);crew.reset();crewDelivery=null;}
   if(mode!==m)dismissCrewCard(false);
@@ -1146,6 +1146,9 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
   const update=()=>{if(published){const saved=following.has(directoryWorldId(published));follow.textContent=saved?'Unfollow':'Follow';follow.setAttribute('aria-pressed',String(saved));}};
   update();by('profile-visitor-status').textContent='';
   follow.onclick=()=>{if(published)by('profile-visitor-status').textContent=toggleFollowing(directoryWorldId(published));update();};
+  by('world-note-open').hidden=!published;
+  by('public-link-open').hidden=!published;
+  by('own-avatar-library').hidden=mode!=='own';
   by('profile-landmark').hidden=mode!=='seed';
   by('profile-journey').hidden=mode!=='seed';
   by('profile-visit').onclick=()=>{close(profile);by('world-name').focus({preventScroll:true});};

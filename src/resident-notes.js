@@ -47,7 +47,7 @@ export function mountResidentNotes({reviewed,getWorld,getPlace,href}){
  const by=id=>document.getElementById(id);
  const dlg=by('resident-notes'),compose=by('visitor-compose'),receive=by('visitor-receive');
  const generated=by('visitor-note-packet'),summary=by('visitor-note-preview');
- let world=null,opening=0,opener=null;
+ let world=null,place='doorstep',opening=0,opener=null;
  const status=text=>{by('visitor-note-status').textContent=text;};
  function resetCompose(){
   generated.value='';by('visitor-note-copy').disabled=true;by('visitor-packet-box').hidden=true;by('visitor-note-manual').open=false;
@@ -55,30 +55,28 @@ export function mountResidentNotes({reviewed,getWorld,getPlace,href}){
  function resetReceive(){
   summary.hidden=true;by('visitor-note-backlink').removeAttribute('href');by('visitor-receive-input').hidden=false;
  }
- function show(tab){
-  compose.hidden=tab!=='write';receive.hidden=tab!=='read';
-  dlg.querySelectorAll('[data-note-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.noteMode===tab)));
-  status('');
- }
- dlg.querySelectorAll('[data-note-mode]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.noteMode)));
  document.querySelectorAll('[data-open-visitor-notes]').forEach(b=>b.addEventListener('click',()=>{
   const selected=getWorld();
   if(!selected||dlg.open)return;
-  opening++;opener=b.closest('#world-more')?.querySelector('summary')??b;world=selected;
+  opening++;opener=b;world=selected;
   compose.reset();receive.reset();resetCompose();resetReceive();
-  const stops=visitorStops(world),select=by('visitor-note-place');
-  select.replaceChildren(...stops.map(item=>new Option(item.title,item.id)));
-  const initial=b.dataset.openVisitorNotes==='landmark'?getPlace():'doorstep';
-  if(stops.some(x=>x.id===initial))select.value=initial;
-  by('visitor-notes-world').textContent=world.world.name+' · @'+directoryWorldId(world);
-  show('write');dlg.showModal();by('resident-notes-title').focus({preventScroll:true});
+  by('visitor-note-options').open=false;
+  const action=b.dataset.openVisitorNotes,reading=action==='read';
+  const stops=visitorStops(world);
+  const destination=stops.find(x=>x.id===(action==='landmark'?getPlace():'doorstep'))??stops[0];
+  place=destination.id;
+  const title=by('resident-notes-title');
+  title.textContent=reading?'Open a received note':'Leave a note';
+  by('visitor-notes-world').textContent=world.world.name+' · @'+directoryWorldId(world)+(reading?'':' · '+destination.title);
+  compose.hidden=reading;receive.hidden=!reading;
+  status('');dlg.showModal();title.focus({preventScroll:true});
  }));
  compose.addEventListener('input',()=>{resetCompose();status('');});
  compose.addEventListener('submit',e=>{
   e.preventDefault();if(!world)return;
   try{
    const packet=makeVisitorNote({from:by('visitor-note-from').value.trim().replace(/^@/,'').toLowerCase(),
-    to:directoryWorldId(world),place:by('visitor-note-place').value,note:by('visitor-note-text').value},reviewed);
+    to:directoryWorldId(world),place,note:by('visitor-note-text').value},reviewed);
    generated.value=JSON.stringify(packet,null,2);
    by('visitor-packet-box').hidden=false;by('visitor-note-copy').disabled=false;
    status('Note prepared. Nothing was sent or saved.');by('visitor-note-copy').focus({preventScroll:true});

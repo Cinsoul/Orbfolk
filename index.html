@@ -103,11 +103,6 @@
     <button class="secondary" id="community-open" type="button" aria-haspopup="dialog">Community</button>
     <button class="text-action" id="discovery-return" type="button" hidden>Back to other worlds</button>
     <details id="world-more" class="world-more"><summary>More</summary><div class="more-panel">
-      <button class="text-action" type="button" id="collaboration-desk-open" aria-haspopup="dialog">Collaboration desk</button>
-      <button class="text-action" type="button" data-open-avatar-library aria-haspopup="dialog">Avatar library</button>
-      <button class="text-action" type="button" id="world-note-open" data-open-visitor-notes="world" aria-haspopup="dialog">Visitor notes</button>
-      <button class="text-action" type="button" id="visit-open">Import a visit file</button>
-      <button class="text-action" type="button" id="public-link-open">Share public link</button>
       <details id="journey-places" class="journey-places"><summary>Places and people</summary><div><button type="button" class="text-action" data-landmark="bayes">Bayes</button><button type="button" class="text-action" data-landmark="essec">ESSEC</button><button type="button" class="text-action" data-landmark="arthera">Arthera</button><button type="button" class="text-action" data-landmark="particle-lab">Orbfolk</button><button type="button" class="text-action" data-find-worker="rivet">Rivet</button><button type="button" class="text-action" data-find-worker="frame">Frame</button></div></details>
       <button class="text-action" type="button" id="seed-return" hidden>Back to Xindi’s world</button>
       <button class="text-action" type="button" id="export-visit" hidden>Share a visit file</button>
@@ -181,15 +176,12 @@
  <div class="dialog-head"><p class="folio">BETWEEN WORLDS</p><button type="button" class="text-action" data-close="resident-notes">Close</button></div>
  <h2 id="resident-notes-title" tabindex="-1">Visitor notes</h2>
  <p id="visitor-notes-world" class="identity-meta"></p>
- <div class="avatar-library-options resident-note-modes" role="group" aria-label="Note action">
-  <button type="button" data-note-mode="write" aria-pressed="true">Leave a note</button>
-  <button type="button" data-note-mode="read" aria-pressed="false">Preview a received note</button>
- </div>
  <form id="visitor-compose">
-  <p class="soft">Write a short note for this world. You decide who receives it; Orbfolk does not send it.</p>
-  <label>Public landmark <select id="visitor-note-place"></select></label>
-  <label>Your public world ID <span class="soft">(optional)</span><input id="visitor-note-from" maxlength="33" placeholder="@your-world" autocomplete="off" spellcheck="false"></label>
+  <p class="soft">Orbfolk prepares a note for you to share. It doesn’t send it.</p>
   <label>Your note<textarea id="visitor-note-text" rows="3" required maxlength="280" placeholder="What would you like to tell the host?"></textarea></label>
+  <details id="visitor-note-options"><summary>Add your public world ID</summary>
+   <label>Public world ID (optional)<input id="visitor-note-from" maxlength="33" placeholder="@your-world" autocomplete="off" spellcheck="false"></label>
+  </details>
   <button type="submit" class="primary">Prepare note</button>
   <div id="visitor-packet-box" hidden>
    <button id="visitor-note-copy" class="secondary" type="button" disabled>Copy note</button>
@@ -243,6 +235,7 @@
    <button type="button" id="profile-import-use" class="text-action" hidden>Fill in my details</button>
    <p class="soft">This only fills in the form. It doesn’t verify ownership or change the public profile.</p>
   </section>
+   <button type="button" class="text-action" data-open-avatar-library aria-haspopup="dialog">Browse avatar models</button>
   <label>Display name<input id="profile-edit-name" autocomplete="off" maxlength="44" required></label>
   <label>Bio<textarea id="profile-edit-bio" maxlength="150" rows="3"></textarea></label>
   <details class="identity-options"><summary>Social links</summary><label>X<input data-social="X" type="url" maxlength="250" placeholder="https://"></label><label>Instagram<input data-social="Instagram" type="url" maxlength="250" placeholder="https://"></label><label>YouTube<input data-social="YouTube" type="url" maxlength="250" placeholder="https://"></label><label>GitHub<input data-social="GitHub" type="url" maxlength="250" placeholder="https://"></label><label>LinkedIn<input data-social="LinkedIn" type="url" maxlength="250" placeholder="https://"></label></details>
@@ -292,6 +285,12 @@
   <div class="discovery-pages" id="discovery-pages" hidden><button class="secondary" id="discovery-prev" type="button">Previous worlds</button><button class="secondary" id="discovery-next" type="button">More worlds</button></div>
   <p id="community-empty" class="soft" hidden>No worlds match. Try a different name, ID or motion style.</p>
   <p class="soft">Only reviewed public worlds appear here. Following is saved on this device and is not a mutual friendship.</p>
+  <details class="community-files" id="community-files"><summary>Open a file</summary>
+   <div class="context-actions">
+    <button class="text-action" type="button" id="visit-open" aria-haspopup="dialog">Import a visit file</button>
+    <button class="text-action" type="button" id="received-note-open" data-open-visitor-notes="read" aria-haspopup="dialog" hidden>Open a received note</button>
+   </div>
+  </details>
   <a id="contribute-guide" class="read-link" href="https://github.com/Cinsoul/Orbfolk/blob/main/CONTRIBUTING.md">How to contribute ↗</a>
 </dialog>
 <dialog id="about" class="story-dialog" aria-labelledby="journey-title"><div class="dialog-head"><p class="folio">XINDI WANG</p><button class="text-action" type="button" data-close="about">Close</button></div>
@@ -385,7 +384,7 @@
   <h2 id="campus-title">Bayes Business School</h2><p class="soft" id="campus-role"></p>
   <p id="campus-description"></p>
   <p id="campus-sources" class="campus-sources"></p>
-  <button type="button" class="secondary campus-notes" data-open-visitor-notes="landmark" aria-haspopup="dialog">Visitor notes</button>
+  <button type="button" class="secondary campus-notes" data-open-visitor-notes="landmark" aria-haspopup="dialog">Leave a note</button>
   <section id="particle-lab-journal" class="workshop-visit" aria-labelledby="particle-lab-title" hidden>
    <p class="creator-credit"><img src="./assets/o-worlds.svg" alt="" width="20" height="20">Creator of Orbfolk</p>
    <h3 id="particle-lab-title">Three stages of an experiment</h3>
@@ -469,6 +468,7 @@
    <div class="world-actions">
     <button type="button" id="workshop-share" class="secondary" aria-haspopup="dialog">Share this workshop</button>
     <button type="button" id="workshop-collab" class="primary" aria-haspopup="dialog">Draft a collaboration</button>
+    <button type="button" id="collaboration-desk-open" class="text-action" aria-haspopup="dialog">Collaboration desk</button>
    </div>
   </section>
   </article>
@@ -503,6 +503,11 @@
   <li><time>Dec 2025</time><span><strong>Named the project Arthera</strong></span></li>
  </ol></section>
  <footer class="profile-actions profile-primary"><button type="button" id="profile-visit" class="primary">Back to world</button><button type="button" id="profile-follow" class="secondary">Follow</button><button type="button" id="public-to-mine" class="secondary">My world</button></footer>
+ <div class="context-actions" aria-label="World profile actions">
+  <button class="text-action" type="button" id="world-note-open" data-open-visitor-notes="world" aria-haspopup="dialog" hidden>Leave a note</button>
+  <button class="text-action" type="button" id="public-link-open" aria-haspopup="dialog" hidden>Share public link</button>
+  <button class="text-action" type="button" id="own-avatar-library" data-open-avatar-library aria-haspopup="dialog" hidden>Avatar library</button>
+ </div>
  <p id="profile-visitor-status" class="soft" role="status"></p>
  </dialog>
  <dialog id="submission-dialog" class="public-preview-dialog" aria-labelledby="submission-title"><form id="submission-form">
