@@ -1,0 +1,49 @@
+// Local demonstration of one work item. No identity, storage, or network authority.
+const DEMO_VERSION = 'particle-demo@1';
+export const HANDOFF_LABELS = Object.freeze({
+  idle:['01 · Idle','Nothing has arrived. Both workers are waiting.'],
+  eyes:['02 · Look','Frame notices the work first.'],
+  turn:['03 · Inspect','Frame turns to inspect the work.'],
+  confirm:['04 · Confirm','Rivet gives a single nod.'],
+  review:['Ready for review','Check the handoff before accepting the sample.'],
+  accepted:['Sample accepted','Preview only. Nothing was shared or published.'],
+  returned:['Back on the bench','Returned here for revision. No GitHub comment or message was sent.'],
+  exhibit:['Private exhibit preview','Frame moved the work onto the display stand. Nothing was published.'],
+  stale:['Source needs a new review','The previous review is cleared. Check the source again.'],
+});
+
+export function workshopHandoff() {
+  let phase='idle', item=null, played=false;
+  return {
+    get phase(){return phase;},
+    get item(){return item;},
+    // IDs will come from validated work receipts when a real data source is added.
+    beginSample(){
+      if (played || phase!=='idle') return false;
+      item=Object.freeze({id:DEMO_VERSION,title:'Particle workshop handoff',source:'Bundled example',revision:'Demo v1'});
+      played=true;return true;
+    },
+    beginReal(receipt){
+      if (played || phase!=='idle' || !/^[0-9a-f]{40}$/.test(receipt?.sha??'') || !Number.isInteger(receipt.count) || receipt.count<1) return false;
+      item=receipt;played=true;return true;
+    },
+    invalidate(){phase='stale';},
+    exhibit(){
+      if(phase!=='accepted')return false;
+      phase='exhibit';return true;
+    },
+    progress(next){
+      const order=['idle','eyes','turn','confirm','review'];
+      const i=order.indexOf(phase), j=order.indexOf(next);
+      if (!item || i<0 || j<=i) return false;
+      phase=next;return true;
+    },
+    decide(accept){
+      if(phase!=='review' || typeof accept!=='boolean')return false;
+      phase=accept?'accepted':'returned';return true;
+    },
+    reset(){
+      phase='idle';item=null;played=false;
+    },
+  };
+}
