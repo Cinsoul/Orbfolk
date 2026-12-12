@@ -1037,6 +1037,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    by('exhibit-owner-actions').hidden=!owner;
    by('exhibit-visitor').hidden=!present.exhibit;
    by('exhibit-return').hidden=!visitor;
+   by('exhibit-propose').hidden=mode!=='community'||!published||!present.exhibit;
    open(exhibitDialog);
  }
  by('exhibit-edit').onclick=()=>{
@@ -1872,7 +1873,6 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  }
  function showSource(entry){
    if(!entry)return;
-   cardLine('strong',entry.title);
    const a=cardLine('a','View GitHub evidence ↗');
    a.href=entry.url;a.target='_blank';a.rel='noopener noreferrer';a.className='text-action';
  }
@@ -1892,21 +1892,25 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    const role=w.role??(w.id==='rivet'?'Engineering':'Showcase');
    const name=w.name??(w.id==='rivet'?'Rivet':'Frame');
    const fail=crewDelivery?.id===w.id&&crewDelivery.result?.startsWith('Work paused');
+   const blocked=kind==='recheck'||(kind==='assign'&&fail);
    const status=w.state==='heading'?'Walking to '+stationName(w):w.state==='working'?
-      (w.worldId?'At '+stationName(w)+' · '+w.task.title:(crewDelivery?.label??'Working')+'…'):
-      w.worldId?(w.task?.done?'Completed by you · '+w.task.title:'Roaming · no active task'):
+      (w.worldId?'At '+stationName(w)+' · waiting for you to mark it done':(crewDelivery?.label??'Working')+'…'):
+      w.worldId?(w.task?.done?'Marked done by you':'Roaming · no active task'):
+      blocked?(source.note||'The source needs a new check before work can continue'):
       kind==='source'?(source.item.count+' passing checks · '+source.item.revision):
-      kind==='result'?'Showcase verified · private preview':
-      kind==='approve'?(source.origin==='starter'?'Private demo outline · review before sharing':'Draft ready for your review'):
-      kind==='showcase'?'You approved this draft for preview':
-      kind==='import'?'Engineering verified · bring back a creative draft':
+      kind==='result'?'Ready in the showcase · private preview':
+      kind==='approve'?(source.origin==='starter'?'Private demo outline ready for review':'Draft ready for your review'):
+      kind==='showcase'?'Approved for private preview':
+      kind==='import'?(source.phase==='returned'?'Returned for a showcase revision':'Engineering checked · waiting for the creative draft'):
       kind==='waiting'?'Waiting for Rivet to verify a PR':
-      kind==='progress'?'Checking the current revision…':
-      fail||kind==='recheck'?(source.note||'The source needs a new check'):'Roaming · no active work order';
-   for(const [id,value] of [['surface-crew-role',role],['surface-crew-name',name],['surface-crew-status',status]]){
+      kind==='progress'?'Working on the current revision…':'Roaming · no active work order';
+   const task=w.worldId?(w.task?.title??''):source.item?.title||
+      (['heading','working'].includes(w.state)?crewDelivery?.label??'':'');
+   const taskLine=by('surface-crew-task');taskLine.hidden=!task;
+   for(const [id,value] of [['surface-crew-role',role],['surface-crew-name',name],['surface-crew-status',status],['surface-crew-task',task]]){
      const node=by(id);if(node.textContent!==value)node.textContent=value;
    }
-   const key=JSON.stringify([w.id,kind,w.state,w.task?.done,source?.item?.sha,source?.delivery?.title,source?.delivery?.post,source?.origin]);
+   const key=JSON.stringify([w.id,kind,w.state,w.task?.done,source?.phase,source?.returnedTo,source?.item?.sha,source?.delivery?.title,source?.delivery?.post,source?.origin]);
    if(key===crewCardKey)return;
    const restoreFocus=cardContent.contains(document.activeElement);
    crewCardKey=key;cardContent.replaceChildren();
@@ -1930,7 +1934,13 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    }
    if(kind==='assign')cardForm({name:'Orbfolk pull request',button:'Assign check'},'number',value=>crew.assign(Number(value)));
    if(kind==='recheck')cardButton('Check latest revision',()=>crew.assign());
-   if(kind==='source')showSource(source.item);
+   if(kind==='source'){
+     showSource(source.item);
+     if(source.item.sha&&surfaceTeam.workers.some(worker=>worker.id==='frame'&&visibleWorker(worker))){
+       const next=cardButton('View Frame’s handoff',()=>selectSurfaceWorker('frame'));
+       next.className='text-action';
+     }
+   }
    if(kind==='import'){
      if(source.phase==='review')cardButton('Prepare local demo outline',()=>crew.sendDraft());
      const help=showToolBrief();
@@ -1980,7 +1990,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    const version=++crewRunVersion;
    if(campusRoom.open)campusRoom.close();
    crewDelivery={id,label,result:''};
-   if(follow||selectedSurfaceWorker==='rivet')selectSurfaceWorker(id,false);
+   if(follow)selectSurfaceWorker(id,false);
    const ok=surfaceTeam.assign(id,station,async()=>{
      let success=false;try{success=await work();}catch{}
      if(version!==crewRunVersion)return;
@@ -2098,7 +2108,8 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  by('avatar-hit').hidden=true;
  canvas.hidden=false;by('planet').classList.add('ready');
  show(0);resize();new ResizeObserver(resize).observe(canvas);restart();
- mountResidentNotes({reviewed:community,getWorld:()=>published,getPlace:()=>landmarkId,href:()=>location.href});
+ mountResidentNotes({reviewed:community,getWorld:()=>published,getPlace:()=>landmarkId,
+   getWork:b=>b.dataset.workKey??(mode==='community'&&exhibitPart?.exhibit?'plot-'+exhibitPart.building.plot:null),href:()=>location.href});
  const fromLink=publicWorldAt(location.href,community),fromPlace=publicLandmarkAt(location.href);
  if(fromLink){
    visitPublished(fromLink);

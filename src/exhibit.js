@@ -88,7 +88,8 @@ export function youtubeVideoId(value){
 }
 
 export function exhibitSource(url){
- const host=new URL(url).hostname;
+ const {hostname:host,pathname}=new URL(url);
+ if(['x.com','www.x.com','twitter.com','www.twitter.com'].includes(host)&&/^\/[\w]{1,15}\/status\/\d+\/?$/.test(pathname))return {kind:'X post',host,action:'View post on X'};
  if(host==='github.com')return {kind:'GitHub project',host,action:'View on GitHub'};
  if(['youtube.com','www.youtube.com','m.youtube.com','youtu.be'].includes(host))return {kind:'YouTube demo',host,action:'Watch on YouTube'};
  return {kind:'Website',host,action:'Open website'};
@@ -148,7 +149,7 @@ export function paintExhibit(container,exhibit,{image='',caption='',showAction=f
  meta.className='exhibit-meta';meta.id='exhibit-source-'+(++nextCard);source.className='exhibit-host';
  link.setAttribute('aria-describedby',meta.id);
  title.textContent=exhibit.title;
- source.textContent=host==='github.com'?'GitHub':kind==='YouTube demo'?'YouTube':host;meta.append(source);
+ source.textContent=host==='github.com'?'GitHub':kind==='YouTube demo'?'YouTube':kind==='X post'?'X':host;meta.append(source);
  const repository=githubRepository(exhibit.url);
  if(repository){
    const stars=document.createElement('span');stars.className='exhibit-stars';stars.hidden=true;meta.append(stars);

@@ -691,3 +691,7 @@ body[data-world-view="own"] .planet,body[data-world-view="own"] .planet canvas{t
 .profile-public .profile-primary:not(:has(button:not([hidden]))){display:none}
 #public-pin-field[hidden],#public-preview-pin[hidden]{display:none}
 #public-pin-field select{display:block;width:100%;min-height:44px}
+
+.work-proposal{margin-block:2px 12px;min-height:44px}
+.surface-crew-summary{min-width:0}
+.surface-crew-summary #surface-crew-task{color:#f0efeb;font-weight:600;overflow-wrap:anywhere}

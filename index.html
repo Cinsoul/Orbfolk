@@ -95,7 +95,7 @@
    <header><div><p id="surface-crew-role" class="folio"></p><h2 id="surface-crew-name" tabindex="-1"></h2></div>
     <button type="button" id="surface-crew-close" class="text-action" aria-label="Close worker card"><span aria-hidden="true">×</span></button>
    </header>
-   <p id="surface-crew-status" role="status"></p>
+   <div class="surface-crew-summary"><p id="surface-crew-status" role="status"></p><p id="surface-crew-task" hidden></p></div>
    <div id="surface-crew-content"></div>
   </section>
   <div class="world-actions" aria-label="World actions">
@@ -175,11 +175,11 @@
  <p id="visitor-notes-world" class="identity-meta"></p>
  <form id="visitor-compose">
   <p class="soft">Orbfolk prepares a note for you to share. It doesn’t send it.</p>
-  <label>Your note<textarea id="visitor-note-text" rows="3" required maxlength="280" placeholder="What would you like to tell the host?"></textarea></label>
+  <label><span id="visitor-note-label">Your note</span><textarea id="visitor-note-text" rows="3" required maxlength="280" placeholder="What would you like to tell the host?"></textarea></label>
   <details id="visitor-note-options"><summary>Add your public world ID</summary>
    <label>Public world ID (optional)<input id="visitor-note-from" maxlength="33" placeholder="@your-world" autocomplete="off" spellcheck="false"></label>
   </details>
-  <button type="submit" class="primary">Prepare note</button>
+  <button type="submit" id="visitor-note-prepare" class="primary">Prepare note</button>
   <div id="visitor-packet-box" hidden>
    <button id="visitor-note-copy" class="secondary" type="button" disabled>Copy note</button>
    <details id="visitor-note-manual"><summary>Copy manually</summary><label>Note to share<textarea id="visitor-note-packet" rows="4" readonly spellcheck="false"></textarea></label></details>
@@ -195,6 +195,7 @@
    <h3 id="visitor-note-origin" tabindex="-1"></h3>
    <p id="visitor-note-context" class="identity-meta"></p>
    <p id="visitor-note-body"></p>
+   <a id="visitor-note-source" class="text-action" target="_blank" rel="noopener noreferrer" hidden>Open the original work</a>
    <a id="visitor-note-backlink" class="text-action" hidden>Visit their world</a>
    <p class="identity-meta">The sender’s identity is not verified.</p>
    <button type="button" class="text-action" id="visitor-note-again">Preview another note</button>
@@ -374,7 +375,9 @@
    <h2 id="workshop-heading" tabindex="-1">Arthera Workshop</h2>
    <p class="folio workshop-feature-label">OFFICIAL WEBSITE</p>
    <div id="workshop-exhibit" class="exhibit-card"></div>
+   <button type="button" class="text-action work-proposal" data-open-visitor-notes="work" data-work-key="arthera-site" aria-haspopup="dialog">Propose a collaboration on Arthera</button>
    <div id="workshop-repository" class="exhibit-card" aria-label="Aria Code repository"></div>
+   <button type="button" class="text-action work-proposal" data-open-visitor-notes="work" data-work-key="aria-code" aria-haspopup="dialog">Propose a collaboration on Aria Code</button>
    <div class="context-actions workshop-secondary">
     <button type="button" id="workshop-room-open" class="text-action" aria-expanded="false" aria-controls="campus-content">Explore the building</button>
     <button type="button" id="workshop-share" class="text-action" aria-haspopup="dialog">Share workshop</button>
@@ -678,6 +681,7 @@
   <div class="dialog-head"><p class="folio" id="exhibit-context"></p><button type="button" data-close="exhibit-dialog" class="text-action">Close</button></div>
   <h2 id="exhibit-building-title"></h2>
   <div class="exhibit-card" id="exhibit-content"></div>
+  <button id="exhibit-propose" type="button" class="text-action work-proposal" data-open-visitor-notes="work" aria-haspopup="dialog" hidden>Propose a collaboration</button>
   <p class="soft" id="exhibit-empty" hidden>No work is on display yet.</p>
   <div class="profile-actions" id="exhibit-owner-actions">
    <button class="secondary" type="button" id="exhibit-edit">Edit featured work</button>

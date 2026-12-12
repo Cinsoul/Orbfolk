@@ -78,3 +78,9 @@ test('an authored screenshot persists but travels only with the expressly select
  const exported=publicCharacter(draft,'example',{buildingIds:[mid],exhibitIds:[mid]});
  assert.equal(communityWorld(checkCharacter(exported)).marks[0].exhibit.previewImage,previewImage);
 });
+
+test('labels public X posts without treating other profiles or domains as posts',()=>{
+ assert.equal(exhibitSource('https://x.com/Orbfolk/status/1234').action,'View post on X');
+ assert.equal(exhibitSource('https://x.com/Orbfolk').kind,'Website');
+ assert.equal(exhibitSource('https://x.com.example.org/Orbfolk/status/1234').kind,'Website');
+});
