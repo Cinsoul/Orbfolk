@@ -710,6 +710,7 @@
   <p class="soft">Show one GitHub project, YouTube demo or website. It stays local unless you explicitly include it in a public submission.</p>
   <label>Work title<input id="building-exhibit-title" maxlength="64"></label>
   <label>Work link<input id="building-exhibit-url" inputmode="url" maxlength="240" placeholder="https://"></label>
+  <label>Demo link <span class="studio-optional">Optional</span><input id="building-exhibit-demoUrl" inputmode="url" maxlength="240" placeholder="https://"></label>
   <label>Short description <span class="studio-optional">Optional</span><input id="building-exhibit-description" maxlength="140"></label>
   <label>Screenshot link <span class="studio-optional">Optional</span><input id="building-exhibit-image" maxlength="240" inputmode="url" placeholder="https://github.com/…/blob/…/screenshot.png"></label>
   <p class="soft">Use a public GitHub PNG, JPEG or WebP. Without a custom image, a YouTube video shows its own thumbnail; websites remain link cards.</p>
@@ -770,6 +771,14 @@
    <label>Landmark name<input id="exhibit-name" maxlength="64" required></label>
    <label>Featured work title<input id="exhibit-work-title" maxlength="64" placeholder="e.g. Our launch demo"></label>
    <label>Public work link<input id="exhibit-work-url" maxlength="240" inputmode="url" placeholder="https://"></label>
+   <details id="exhibit-demo-options" class="landmark-disclosure"><summary>Add a demo link</summary>
+    <label>Demo link<input id="exhibit-work-demoUrl" maxlength="240" inputmode="url" placeholder="https://"></label>
+    <p class="soft">A demo becomes the main link. Your project link stays underneath.</p>
+   </details>
+   <section id="exhibit-live-panel" class="exhibit-live-panel" aria-labelledby="exhibit-live-heading" hidden>
+    <p class="folio" id="exhibit-live-heading">VISITOR CARD PREVIEW</p>
+    <div id="exhibit-live-preview" class="exhibit-card" inert></div>
+   </section>
    <details id="exhibit-work-extra" class="landmark-disclosure"><summary>Work description and preview image</summary>
     <label>Short description<input id="exhibit-work-description" maxlength="140"></label>
     <label>Public GitHub image link<input id="exhibit-work-previewImage" maxlength="240" inputmode="url"></label>

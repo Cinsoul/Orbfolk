@@ -59,32 +59,42 @@ export function createStarLookup(fetcher=globalThis.fetch, now=Date.now){
 }
 const fetchStars=createStarLookup();
 
-export function exhibitSpec(value){
- const fields=['title','description','url'];
- if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).some(key=>!fields.includes(key)&&key!=='previewImage')||
-   !fields.every(key=>Object.hasOwn(value,key)&&typeof value[key]==='string'))return null;
- const {title,description,url}=value;
- const plain=(str,limit)=>str===str.trim()&&str.length<=limit&&!/[<>\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/u.test(str);
- if(!title||!plain(title,64)||!plain(description,140)||!url.startsWith('https://')||!plain(url,240)||/[\\\s]/u.test(url))return null;
+const plain=(str,limit)=>str===str.trim()&&str.length<=limit&&!/[<>\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/u.test(str);
+function publicHttps(value){
+ if(typeof value!=='string'||!value.startsWith('https://')||!plain(value,240)||/[\\\s]/u.test(value))return null;
  try{
-   const parsed=new URL(url);
-   if(!parsed.hostname.includes('.')||parsed.hostname.endsWith('.')||parsed.username||parsed.password||parsed.port||parsed.origin==='null'||parsed.href.length>240)return null;
-   const preview=Object.hasOwn(value,'previewImage')?screenshotUrl(value.previewImage):'';
-   if(Object.hasOwn(value,'previewImage')&&!preview)return null;
-   return {title,description,url:parsed.href,...(preview?{previewImage:preview}:{})};
+   const u=new URL(value);
+   return u.hostname.includes('.')&&!u.hostname.endsWith('.')&&!u.username&&!u.password&&!u.port&&u.href.length<=240?u.href:null;
  }catch{return null;}
+}
+
+export function exhibitSpec(value){
+ const fields=['title','description','url'],optional=['demoUrl','previewImage'];
+ if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).some(key=>!fields.includes(key)&&!optional.includes(key))||
+   !fields.every(key=>Object.hasOwn(value,key)&&typeof value[key]==='string'))return null;
+ const {title,description}=value;
+ if(!title||!plain(title,64)||!plain(description,140))return null;
+ const url=publicHttps(value.url);
+ if(!url)return null;
+ const demo=Object.hasOwn(value,'demoUrl')?publicHttps(value.demoUrl):null;
+ const preview=Object.hasOwn(value,'previewImage')?screenshotUrl(value.previewImage):'';
+ if(Object.hasOwn(value,'demoUrl')&&!demo||Object.hasOwn(value,'previewImage')&&!preview)return null;
+ return {title,description,url,...(demo&&demo!==url?{demoUrl:demo}:{}),...(preview?{previewImage:preview}:{})};
 }
 
 // Owner card edits display content, never geometry, archive state or publication.
 export function landmarkCopy(story,work){
  const details=typeof story==='string'?story.trim().slice(0,220):'';
- const fields=Object.fromEntries(['title','url','description','previewImage'].flatMap(key=>{
+ const fields=Object.fromEntries(['title','url','description','demoUrl','previewImage'].flatMap(key=>{
   const value=typeof work?.[key]==='string'?work[key].trim():'';
   return value?[[key,value]]:[];
  }));
  if(!Object.keys(fields).length)return {details,exhibit:null};
  const exhibit=exhibitSpec({description:'',title:'',url:'',...fields});
- if(!exhibit)throw Error('Add a work title and an HTTPS link. Any preview image must be a public PNG, JPEG or WebP on GitHub.');
+ if(!exhibit){
+   if(fields.demoUrl&&!publicHttps(fields.demoUrl))throw Error('Use a public HTTPS link for the demo.');
+   throw Error('Add a work title and an HTTPS link. Any preview image must be a public PNG, JPEG or WebP on GitHub.');
+ }
  return {details,exhibit};
 }
 
@@ -125,18 +135,20 @@ let nextCard=0;
 export function paintExhibit(container,exhibit,{image='',caption='',showAction=false,loadMetadata=true,sourceLabel=''}={}){
  container.replaceChildren();
  if(!exhibit)return;
- const {kind,host,action}=exhibitSource(exhibit.url);
- const video=youtubeVideoId(exhibit.url),custom=image||screenshotUrl(exhibit.previewImage);
+ const primary=exhibit.demoUrl??exhibit.url;
+ const {kind,host,action:sourceAction}=exhibitSource(primary),action=exhibit.demoUrl?'Watch demo':sourceAction;
+ const video=youtubeVideoId(primary),demo=Boolean(exhibit.demoUrl||video);
+ const custom=image||screenshotUrl(exhibit.previewImage);
  const cover=video?'https://i.ytimg.com/vi/'+video+'/mqdefault.jpg':'';
  const preview=loadMetadata?(custom||cover):'';
  const link=document.createElement('a');link.className='exhibit-link';
- link.href=exhibit.url;link.target='_blank';link.rel='noopener noreferrer';link.referrerPolicy='no-referrer';
+ link.href=primary;link.target='_blank';link.rel='noopener noreferrer';link.referrerPolicy='no-referrer';
  link.setAttribute('aria-label',action+': '+exhibit.title+' (opens in a new tab)');
  const mark=document.createElement('span');mark.className='exhibit-mark';mark.setAttribute('aria-hidden','true');
- if(host==='github.com'){
+ if(host==='github.com'&&!demo){
    const github=document.createElement('img');github.src=new URL('./github-mark.svg',import.meta.url).href;
    github.alt='';github.width=19;github.height=19;mark.append(github);
- }else mark.append(icon(video?'play':'globe'));
+ }else mark.append(icon(demo?'play':'globe'));
  mark.hidden=Boolean(preview);
  if(preview){
    const visual=document.createElement('span'),img=document.createElement('img');visual.className='exhibit-screenshot';
@@ -148,7 +160,7 @@ export function paintExhibit(container,exhibit,{image='',caption='',showAction=f
      visual.remove();mark.hidden=false;
    });
    visual.append(img);
-   if(video){
+   if(demo){
      const play=document.createElement('span');play.className='exhibit-play';play.append(icon('play'));visual.append(play);
    }
    link.append(visual);img.src=preview;
@@ -157,14 +169,15 @@ export function paintExhibit(container,exhibit,{image='',caption='',showAction=f
  const outward=document.createElement('span'),source=document.createElement('span');
  row.className='exhibit-summary';body.className='exhibit-copy';title.className='exhibit-title';
  outward.className='exhibit-outward';
- if(showAction){outward.classList.add('exhibit-outward-labeled');outward.textContent=action;}
+ if(showAction&&!exhibit.demoUrl){outward.classList.add('exhibit-outward-labeled');outward.textContent=action;}
  outward.append(icon('external'));
  meta.className='exhibit-meta';meta.id='exhibit-source-'+(++nextCard);source.className='exhibit-host';
  link.setAttribute('aria-describedby',meta.id);
  title.textContent=exhibit.title;
- source.textContent=sourceLabel||(host==='github.com'?'GitHub':kind==='YouTube demo'?'YouTube':kind==='X post'?'X':host);meta.append(source);
+ const platform=host==='github.com'?'GitHub':kind==='YouTube demo'?'YouTube':kind==='X post'?'X':host;
+ source.textContent=sourceLabel||(exhibit.demoUrl?action+' · '+platform:platform);meta.append(source);
  const repository=githubRepository(exhibit.url);
- if(repository&&loadMetadata){
+ if(repository&&loadMetadata&&!exhibit.demoUrl){
    const stars=document.createElement('span');stars.className='exhibit-stars';stars.hidden=true;meta.append(stars);
    fetchStars(exhibit.url).then(count=>{
      if(count===null)return;
@@ -183,4 +196,13 @@ export function paintExhibit(container,exhibit,{image='',caption='',showAction=f
    link.setAttribute('aria-describedby',meta.id+' '+copy.id);
  }
  row.append(mark,body,outward);link.append(row);container.append(link);
+ if(exhibit.demoUrl){
+   const sourceLink=document.createElement('a');
+   sourceLink.className='exhibit-demo-source';sourceLink.href=exhibit.url;
+   sourceLink.target='_blank';sourceLink.rel='noopener noreferrer';sourceLink.referrerPolicy='no-referrer';
+   sourceLink.textContent=repository?'GitHub source':'Open project';
+   sourceLink.setAttribute('aria-label',sourceLink.textContent+': '+exhibit.title+' (opens in a new tab)');
+   container.append(sourceLink);
+ }
+
 }

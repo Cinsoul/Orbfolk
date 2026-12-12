@@ -882,3 +882,9 @@ dialog.create-world{width:min(930px,calc(100% - 24px));overflow:hidden;border-ra
 #exhibit-share-work{margin:6px 0 0}
 #exhibit-public-actions .text-action{padding-inline:0}
 :where(#landmark-room,#exhibit-dialog) :is(a,button,summary){-webkit-tap-highlight-color:transparent}
+
+.exhibit-demo-source{display:inline-flex;align-items:center;min-height:40px;padding-inline:4px;font-size:.78rem;color:#c8c8c8;text-decoration:underline;text-underline-offset:3px}
+.exhibit-live-panel{margin:9px 0 12px}
+.exhibit-live-panel[hidden]{display:none}
+.exhibit-live-panel>p{margin:0 0 6px}
+#exhibit-content .exhibit-screenshot img{max-height:132px}

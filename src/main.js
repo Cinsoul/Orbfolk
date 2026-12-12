@@ -1,6 +1,6 @@
 import {paintStudioExplorer,paintPlanetExplorer} from './studio-explorer.js';
 import {mountCollaborationDesk} from './collaboration-desk.js';
-import {exhibitSpec,paintExhibit,landmarkCopy,ARTHERA_WEBSITE,FEATURED_EXHIBIT} from './exhibit.js';
+import {paintExhibit,landmarkCopy,ARTHERA_WEBSITE,FEATURED_EXHIBIT} from './exhibit.js';
 import {BUILD_KITS,buildingBlueprint,parseBuildingBlueprint} from './building-blueprint.js';
 import {crewAction,crewMember,crewTask,CREW_LIMIT} from './crew-action.js';
 import {mountSurfaceCrew,CREW_STATIONS} from './surface-crew.js';
@@ -1052,6 +1052,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    by('building-name').value=part?.text??'';by('building-gallery-note').value=part?.details??'';
    for(const key of ['title','description','url'])by('building-exhibit-'+key).value=part?.exhibit?.[key]??'';
    by('building-exhibit-image').value=part?.exhibit?.previewImage??'';
+   by('building-exhibit-demoUrl').value=part?.exhibit?.demoUrl??'';
    by('building-exhibit-fields').open=Boolean(part?.exhibit);
    const b=part?.building??(first?BUILD_KITS.studio:null);
    for(const key of ['style','colour','floors','heading'])if(b)by('building-'+key).value=String(b[key]);
@@ -1077,16 +1078,16 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
      const b=buildingInput(),text=D.str(by('building-name').value,64);
      if(!b||!text||occupant(owned.marks,b.plot,editingBuilding?.id))throw Error('Choose a name and an available plot.');
      if(!editingBuilding&&owned.marks.length>=CAPACITY)throw Error('Your world is full. Remove an archived object first.');
-     const values=Object.fromEntries(['title','description','url'].map(key=>[key,by('building-exhibit-'+key).value.trim()]));
-     const image=by('building-exhibit-image').value.trim();
-     if(image)values.previewImage=image;
-     const exhibit=Object.values(values).some(Boolean)?exhibitSpec(values):null;
-     if(Object.values(values).some(Boolean)&&!exhibit){
+     const values=Object.fromEntries(['title','description','url','demoUrl'].map(key=>[key,by('building-exhibit-'+key).value]));
+     values.previewImage=by('building-exhibit-image').value;
+     let copy;
+     try{copy=landmarkCopy(by('building-gallery-note').value,values);}
+     catch(error){
        by('building-more').open=true;by('building-exhibit-fields').open=true;
-       by('building-exhibit-title').focus();
-       throw Error('Add a work title and HTTPS link. Screenshot links must point to a public PNG, JPEG or WebP file on GitHub.');
+       throw error;
      }
-     const mark={...(exhibit?{exhibit}:{}),id:editingBuilding?.id??D.id(),worldId:owned.id,text,author:owned.avatar.name,kind:'creation',shape:'beacon',archived:false,details:D.str(by('building-gallery-note').value,220),building:b};
+     const {details,exhibit}=copy;
+     const mark={...(exhibit?{exhibit}:{}),id:editingBuilding?.id??D.id(),worldId:owned.id,text,author:owned.avatar.name,kind:'creation',shape:'beacon',archived:false,details,building:b};
      persist({...owned,marks:editingBuilding?owned.marks.map(m=>m.id===mark.id?mark:m):[...owned.marks,mark]});
      const fromLandmark=Boolean(returnToLandmark);returnToLandmark=null;
      close(buildDialog);render('own',owned);focusBuilding(b);
@@ -1099,11 +1100,22 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  const collaborationDesk=mountCollaborationDesk(by('collaboration-desk'),{open,close});
  by('collaboration-desk-open').onclick=()=>collaborationDesk.show();
  const exhibitDialog=by('exhibit-dialog'),exhibitForm=by('exhibit-content-form');
- const exhibitKeys=['title','url','description','previewImage'];
+ const exhibitKeys=['title','url','demoUrl','description','previewImage'];
  const exhibitValues=()=>Object.fromEntries(exhibitKeys.map(key=>[key,by('exhibit-work-'+key).value]));
  let exhibitPart=null,exhibitOwner=false,directExhibit=null;
+ const exhibitLive=by('exhibit-live-preview');
+ function previewExhibitEditor(){
+   let work=null;
+   try{work=landmarkCopy('',exhibitValues()).exhibit;}catch{}
+   paintExhibit(exhibitLive,work,{loadMetadata:false});
+   by('exhibit-live-panel').hidden=!work;
+ }
+ exhibitForm.addEventListener('input',e=>{
+   if(e.target.id.startsWith('exhibit-work-'))previewExhibitEditor();
+ });
  function hideExhibitEditor(){
    exhibitForm.hidden=true;exhibitForm.reset();by('exhibit-edit').setAttribute('aria-expanded','false');
+   exhibitLive.replaceChildren();by('exhibit-live-panel').hidden=true;
    for(const panel of exhibitForm.querySelectorAll('details'))panel.open=false;
    by('exhibit-edit-error').textContent='';
  }
@@ -1140,7 +1152,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    by('exhibit-save-status').textContent='';
    by('exhibit-display').hidden=true;
    by('exhibit-edit').setAttribute('aria-expanded','true');by('exhibit-edit').hidden=true;
-   exhibitForm.hidden=false;
+   exhibitForm.hidden=false;previewExhibitEditor();
    by('exhibit-name').focus({preventScroll:true});
  }
  function exhibitHasUnsavedChanges(){
