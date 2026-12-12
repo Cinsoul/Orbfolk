@@ -1,3 +1,4 @@
+import {initWorkshopCrew} from './workshop-crew.js';
 import {rememberSurface,returnToSurface,terrainFoundation,drawCampusOnTerrain} from './landmark-state.js';
 import {LANDMARKS,CHAPTER_LANDMARKS,publicLandmarkAt,publicLandmarkLink,workshopBrief} from './landmark-route.js';
 import {bayesViewer} from './bayes-viewer.js';
@@ -1351,6 +1352,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  }
  for(const b of campusRoom.querySelectorAll('[data-campus-view]'))b.onclick=()=>setCampus(b.dataset.campusView);
  const workshopDialog=by('workshop-brief-dialog'),workshopForm=by('workshop-brief-form');
+ const crew=initWorkshopCrew(by('workshop-crew'));
  function draftWorkshop(){
    const draft=workshopBrief(location.href,by('workshop-topic').value,by('workshop-proposal').value);
    by('workshop-draft').value=draft??'';
@@ -1403,6 +1405,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  for(const b of places.querySelectorAll('[data-landmark]'))b.onclick=enterCampus;
  by('campus-close').onclick=()=>campusRoom.close();
  campusRoom.addEventListener('close',()=>{
+   crew.close();
    if(!surfaceMemory)return;
    ({turn,tilt,phase,spinning,resumeAt}=returnToSurface(surfaceMemory,performance.now()));
    grab=null;last=0;surfaceMemory=null;

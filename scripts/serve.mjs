@@ -1,8 +1,8 @@
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 const base=new URL('../dist/',import.meta.url);
-const types={html:'text/html; charset=utf-8',css:'text/css',js:'text/javascript',mjs:'text/javascript',svg:'image/svg+xml',json:'application/json',webp:'image/webp'};
-const pathPattern=/^(?:assets|releases\/[0-9a-f]{20})\/(?:[a-z0-9_-]+\/)*[a-z0-9_-]+\.(?:css|js|mjs|svg|json|webp)$/i;
+const types={html:'text/html; charset=utf-8',css:'text/css',js:'text/javascript',mjs:'text/javascript',svg:'image/svg+xml',json:'application/json',webp:'image/webp',txt:'text/plain; charset=utf-8'};
+const pathPattern=/^(?:assets|releases\/[0-9a-f]{20})\/(?:[a-z0-9_-]+\/)*[a-z0-9_-]+\.(?:css|js|mjs|svg|json|webp|txt)$/i;
 const args=process.argv.slice(2);
 const valueFor=flag=>args.includes(flag)?args[args.indexOf(flag)+1]:undefined;
 const port=Number(valueFor('--port')||args.find(arg=>/^\d+$/.test(arg))||process.env.PORT||4173);

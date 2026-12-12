@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><title>O Worlds · Every person is a world</title>
 <link rel="icon" href="./assets/o-worlds.svg" type="image/svg+xml">
-<meta http-equiv="Content-Security-Policy" content="connect-src 'none'; object-src 'none'; base-uri 'none'"><meta name="referrer" content="no-referrer"><meta name="description" content="Make a particle world, create an explorer, and share a visit with a friend.">
+<meta http-equiv="Content-Security-Policy" content="connect-src https://api.github.com; object-src 'none'; base-uri 'none'"><meta name="referrer" content="no-referrer"><meta name="description" content="Make a particle world, create an explorer, and share a visit with a friend.">
 <link rel="stylesheet" href="./assets/world.css">
 
 </head><body data-entry="intro"><a class="skip" href="#content">Skip to content</a><div class="shell">
@@ -370,6 +370,36 @@
   </section>
   <section id="workshop-visit" class="workshop-visit" aria-labelledby="workshop-heading" hidden>
    <p class="folio">PROJECT WORKBENCH</p><h3 id="workshop-heading">See what’s being built</h3>
+   <details id="workshop-crew" class="workshop-crew">
+    <summary>Meet Rivet &amp; Frame <small>Private preview</small></summary>
+    <div id="crew-stage" class="crew-stage">
+     <picture id="crew-poster"><source media="(min-width: 768px)"><img alt="Rivet and Frame beside the small work block"></picture>
+     <span class="crew-phase" id="crew-phase">01 · Idle</span>
+    </div>
+    <div class="crew-people" aria-label="Workshop roles">
+     <button type="button" data-crew-worker="rivet" aria-pressed="false">Rivet <span>Build</span></button>
+     <button type="button" data-crew-worker="frame" aria-pressed="false">Frame <span>Create</span></button>
+    </div>
+    <p class="crew-role soft" id="crew-role" aria-live="polite" hidden></p>
+    <div class="crew-work-card">
+     <span class="folio">HANDOFF PREVIEW</span>
+     <h4 id="crew-work-title">From prototype to Demo</h4>
+     <p id="crew-work-status" class="soft" role="status">Nothing has arrived. Both workers are waiting.</p>
+     <dl id="crew-item" hidden><div><dt>Source</dt><dd id="crew-source"></dd></div><div><dt>Revision</dt><dd id="crew-revision"></dd></div></dl>
+     <a id="crew-evidence" class="read-link" target="_blank" rel="noopener noreferrer" hidden>Open exact GitHub revision ↗</a>
+     <p class="soft" id="crew-check" role="status" hidden></p>
+     <div class="world-actions">
+      <button type="button" id="crew-live" class="primary" disabled>Check GitHub PR #14</button>
+      <button type="button" id="crew-receive" class="secondary" disabled>Try a sample</button>
+      <button type="button" id="crew-approve" class="primary" hidden>Approve for preview</button>
+      <button type="button" id="crew-return" class="secondary" hidden>Request revision</button>
+      <button type="button" id="crew-exhibit" class="primary" hidden>Preview on stand</button>
+      <button type="button" id="crew-recheck" class="secondary" hidden>Recheck source</button>
+      <button type="button" id="crew-reset" class="text-action" hidden>Reset preview</button>
+     </div>
+     <small class="soft">GitHub is read only. No accounts, archives, or publishing.</small>
+    </div>
+   </details>
    <nav aria-label="Arthera project links" class="workshop-links">
     <a href="https://github.com/artheras/aria-code" target="_blank" rel="noopener noreferrer">Aria Code source ↗</a>
     <a href="https://www.youtube.com/@xindiarthera" target="_blank" rel="noopener noreferrer">YouTube channel ↗</a>
