@@ -515,15 +515,16 @@
  <p id="mark-error" class="error" role="alert"></p><button type="submit" class="primary">Download contribution</button></form></dialog>
  <dialog id="building-dialog" aria-labelledby="building-title"><form id="building-form">
  <div class="dialog-head"><p class="folio">LOCAL BUILDING STUDIO</p><button data-close="building-dialog" type="button" class="text-action">Close</button></div>
- <h2 id="building-title">Design a building</h2><p class="soft">Choose a design and an empty plot. The foundation snaps to the surface, and the structure stays upright.</p>
+ <h2 id="building-title">Design a building</h2><p class="soft">Start with a template, make it yours and choose where it sits. Nothing is added until you place it.</p>
+ <fieldset class="building-kits"><legend>1. Choose a starting design</legend><div id="building-kit-options"></div></fieldset>
  <div class="building-studio"><canvas id="building-preview" width="240" height="140" role="img" aria-label="Building design preview"></canvas>
- <div><label>Building name<input id="building-name" maxlength="64" required></label>
- <label id="building-gallery-label" hidden>Exhibition note<textarea id="building-gallery-note" maxlength="220" rows="2"></textarea></label>
- <label>Template<select id="building-style"><option value="studio">Workshop</option><option value="campus">Campus</option><option value="tower">Tower</option><option value="gallery">Showcase gallery</option></select></label>
+ <div><p class="folio">2. MAKE IT YOURS</p><label>Building name<input id="building-name" maxlength="64" required></label>
+ <label>Building story <span class="studio-optional">Local only</span><textarea id="building-gallery-note" maxlength="220" rows="2" placeholder="What happened here, or what belongs on display?"></textarea></label>
+ <label hidden>Template<select id="building-style"><option value="studio">Workshop</option><option value="campus">Campus</option><option value="tower">Tower</option><option value="gallery">Showcase gallery</option></select></label>
  <label>Floors<select id="building-floors"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option></select></label>
  <label>Material colour<select id="building-colour"><option value="natural">Original</option><option value="sand">Sandstone</option><option value="moss">Moss</option><option value="ice">Glacier</option></select></label>
  <label>Facing<select id="building-heading"><option value="-2">Far left</option><option value="-1">Left</option><option value="0" selected>Front</option><option value="1">Right</option><option value="2">Far right</option></select></label></div></div>
- <fieldset class="plot-picker"><legend>Choose a plot around your planet</legend>
+ <fieldset class="plot-picker"><legend>3. Choose a plot around your planet</legend>
  <div class="plot-layout">
   <canvas id="building-map" width="320" height="320" aria-hidden="true"></canvas>
   <div><p class="soft" id="building-map-help">Tap a dot or drag across the map to preview that plot. Occupied plots don’t move your selection.</p>
@@ -531,8 +532,14 @@
   <p id="building-placement" class="soft" role="status"></p></div>
  </div>
  </fieldset>
+ <details class="identity-options" id="building-blueprint"><summary>Use or share a blueprint</summary>
+  <p class="soft">A blueprint transfers the design only: no building name, story, or site on your planet.</p>
+  <label>Blueprint JSON<textarea id="building-blueprint-data" maxlength="1024" rows="4" spellcheck="false"></textarea></label>
+  <div class="profile-actions"><button type="button" id="building-blueprint-apply" class="secondary">Preview blueprint</button><button type="button" id="building-blueprint-download" class="text-action">Download current design</button></div>
+  <p id="building-blueprint-status" class="soft" role="status"></p>
+ </details>
  <p id="building-error" class="error" role="alert"></p>
- <button type="submit" class="primary">Place building</button>
+ <button type="submit" class="primary" id="building-save">Place building</button>
  </form></dialog>
  <dialog id="object-editor" aria-labelledby="object-title"><form id="object-form">
  <div class="dialog-head"><p class="folio">LOCAL DRAFT</p><button data-close="object-editor" type="button" class="text-action">Close</button></div>
