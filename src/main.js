@@ -19,7 +19,8 @@ import {worldNameConflict,worldNameKey} from './world-names.js';
 import {DEFAULT_EXPLORER_SCALE,explorerProfileEnabled,HOST_WALK,hostArmArt,hostHeading,hostLegArt,publicWalker,surfaceStride,welcomeRimPose} from './walker-motion.js';
 import {createParticleAvatar,particleYaw} from './particle-avatar.js';
 import {mountResidentNotes} from './resident-notes.js';
-import {pickSurface,ridgeContact,ridgeForward,planSurfaceWalk,distanceOnWalk,sampleSurfaceWalk,projectSurfacePose} from './surface-walk.js';
+import {pickSurface,ridgeContact,ridgeForward,planSurfaceWalk,distanceOnWalk,sampleSurfaceWalk,projectSurfacePose,surfaceAtDistance,residentPose} from './surface-walk.js';
+import {residentWalker} from './resident-walker.js';
 import {makeSurface,planetFrame,surfaceDot,paintStyle} from './particle-surface.js';
 import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyle,sameStyle,styleBrief} from './planet-style.js';
 (() => {
@@ -31,6 +32,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  if(!canvasCtx)return;
  const by=id=>document.getElementById(id), ctx=canvasCtx;
  const surfaceTeam=mountSurfaceCrew(viewport,selectSurfaceWorker);
+ const residentArt=by('resident-walker'),paintResident=residentWalker(residentArt);
  let selectedSurfaceWorker=null,crewDelivery=null,crewRunVersion=0,crewCardKey='';
  const faces=[
   {tag:'2022 · London',title:'Bayes Business School',copy:'I started studying Business with Finance.',rgb:[255,255,255]},
@@ -47,6 +49,8 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  let spinning=!motion.matches, walkSession=null, started=false;
  let particleAvatar=null, particleAvatarRequested=false;
  let founderWalk=null, founderGround=null, founderBackdrop=null, lastGroundTap=null;
+ let ownWalk=null,ownGround=null;
+ const walkingOwn=()=>Boolean(!walkSession&&ownWalk&&ownWalk.elapsed<ownWalk.plan.duration);
  const walkingFounder=()=>Boolean(founderWalk&&founderWalk.elapsed<founderWalk.plan.duration);
  let surfaceSamples=[], surfaceSeed=0;
  const particleBins=Array.from({length:36},()=>[]);
@@ -186,7 +190,8 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
      particleAvatarRequested=true;
      createParticleAvatar(asset('./founder/particle-mesh.mjs'),()=>draw()).then(avatar=>{particleAvatar=avatar;draw();}).catch(error=>console.warn("Particle 3D unavailable; using the illustrated explorer.",error));
    }
-   by('walker-position').toggleAttribute('hidden',role!=='community');
+   const freeResident=started&&mode==='own'&&!walking;
+   by('walker-position').toggleAttribute('hidden',role!=='community'||freeResident);
    if(hostMode)host.dataset.pose=heading.view;
    const sprite=role==='host'?asset('./founder/xindi-'+(heading.view==='front'?'front':'three-quarter')+'.svg'):null;
    for(const layer of [image,by('host-torso')]){
@@ -248,14 +253,19 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
      painted3D=particleAvatar.paint(ctx,{x:walkerX,y:bodyY,heading:direction,
        stepA:footAt(hostGait.front),stepB:footAt(hostGait.back),swing:hostGait.arm*.016*Math.abs(screen),staticPose,metric});
    }
-   const occluded=Boolean(tracked&&tracked.depth<-.015);
+   const ownPose=freeResident?drawOwnWalker(globe):null;
+   residentArt.toggleAttribute('hidden',!ownPose?.visible);
+   const occluded=Boolean(tracked&&tracked.depth<-.015)||Boolean(ownPose&&!ownPose.visible);
    host.toggleAttribute('hidden',role!=='host'||painted3D||occluded);
    host.dataset.renderer=role==='host'?(occluded?'behind-surface':painted3D?'voxel-3d':'svg-fallback'):'inactive';
    host.dataset.walk=realPath?(walkingFounder()?'walking':'arrived'):'ridge';
    if(tracked)host.dataset.surfaceDepth=tracked.depth.toFixed(4);
    else delete host.dataset.surfaceDepth;
    hit.hidden=!explorerProfileEnabled(started,mode)||occluded;
-   if(tracked&&painted3D){
+   if(ownPose){
+     hit.style.left=(ownPose.center[0]/5).toFixed(2)+'%';
+     hit.style.top=(ownPose.center[1]*.4).toFixed(2)+'%';
+   }else if(tracked&&painted3D){
      const torso=size*.044;
      hit.style.left=(100*(tracked.x+tracked.up[0]*torso)/size).toFixed(2)+'%';
      hit.style.top=(200*(tracked.y-tracked.up[2]*torso)/size).toFixed(2)+'%';
@@ -277,6 +287,42 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
        " L"+fx.toFixed(2)+" "+fy.toFixed(2)+" l2.6 -.3");
    }
    by("swing-arm").setAttribute("transform","rotate("+(-(walking?.arm??0)-stride*15).toFixed(1)+" 4 -23)");
+ }
+ function drawOwnWalker(globe){
+   if(!ownGround){
+     const point=pickSurface(globe,globe.c-globe.r*.16,globe.cy-globe.r*.90,{guided:false});
+     ownGround={point,forward:ridgeForward(globe,point,.84)};
+   }
+   const {plan,elapsed}=ownWalk??{};
+   if(plan)ownGround=sampleSurfaceWalk(plan,elapsed);
+   const visible=(()=>{const [x,y,z]=globe.project(...ownGround.point);return z>=0&&y>=0&&y<=viewport.clientHeight&&x>=0&&x<=size;})();
+   let feet=[],arm=0,bob=0;
+   if(plan&&ownGround.moving){
+     const gait=surfaceStride(elapsed,q=>distanceOnWalk(plan,q),500,{rate:2.35,hold:.64,lift:.0048});
+     const blend=Math.min(1,Math.max(0,(elapsed-plan.pivot)*5),Math.max(0,(plan.duration-elapsed)*5));
+     feet=[gait.back,gait.front].map(foot=>({...surfaceAtDistance(plan,foot.x),lift:foot.lift*blend}));
+     arm=gait.arm*.143*blend;
+     bob=(1-Math.cos((elapsed-plan.pivot)*2.35*TAU*2))*.34*blend;
+   }
+   const pose=residentPose(globe,ownGround,{feet,arm,bob});
+   const center=pose.shoulders[0].map((v,i)=>(v+pose.shoulders[1][i])/2*.65+pose.head[i]*.35);
+   residentArt.dataset.walk=walkingOwn()?'walking':'idle';
+   residentArt.dataset.surfaceX=pose.ground[0].toFixed(3);
+   residentArt.dataset.surfaceY=pose.ground[1].toFixed(3);
+   if(walkingOwn()&&ownGround.moving)residentArt.dataset.direction=pose.forwardDepth>.20?'toward':pose.forwardDepth<-.20?'away':'across';
+   else delete residentArt.dataset.direction;
+   if(visible){
+     const look=appearance(active.avatar.appearance);
+     paintResident(pose,look,skinColours[look.skin],walkerPalette[active.avatar.outfit]??walkerPalette.sand);
+   }
+   if(walkingOwn()){
+     const [x,y,depth]=globe.project(...plan.goal);
+     if(depth>=0&&y<=viewport.clientHeight){
+       ctx.beginPath();ctx.arc(x,y,Math.max(2.8,size*.0046),0,TAU);
+       ctx.lineWidth=1;ctx.strokeStyle='#fff9';ctx.stroke();
+     }
+   }
+   return {visible,center};
  }
  function drawWelcomeWalker(art,globe){
    const pose=welcomeRimPose(welcomeTime,globe,motion.matches);
@@ -317,12 +363,16 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
      founderWalk.elapsed=Math.min(founderWalk.plan.duration,founderWalk.elapsed+Math.min(.24,elapsed));
      if(!walkingFounder())by('spoken').textContent='Explorer has arrived.';
    }
+   if(walkingOwn()&&!grab&&!document.hidden&&!document.querySelector('dialog[open]')){
+     ownWalk.elapsed=Math.min(ownWalk.plan.duration,ownWalk.elapsed+Math.min(.12,elapsed));
+     if(!walkingOwn())by('spoken').textContent='Explorer has arrived.';
+   }
    if(crewInMotion()&&!grab&&!document.querySelector('dialog[open]'))surfaceTeam.advance(dt,motion.matches,visibleWorker,Math.min(.85,elapsed));
    if(mode!=='seed'&&!walkSession)show(norm(Math.floor(turn/unit)));
    if(!document.hidden)draw();
-   if(spinning||grab||walkingFounder()||(walkSession&&!walkSession.done)||(crewInMotion()&&!document.querySelector('dialog[open]')))frame=setTimeout(tick,33);else frame=0;
+   if(spinning||grab||walkingFounder()||walkingOwn()||(walkSession&&!walkSession.done)||(crewInMotion()&&!document.querySelector('dialog[open]')))frame=setTimeout(tick,33);else frame=0;
  }
- function restart(){if(!frame&&(spinning||grab||walkingFounder()||(walkSession&&!walkSession.done)||crewInMotion())){last=0;frame=setTimeout(tick,33);}}
+ function restart(){if(!frame&&(spinning||grab||walkingFounder()||walkingOwn()||(walkSession&&!walkSession.done)||crewInMotion())){last=0;frame=setTimeout(tick,33);}}
  function pause(){spinning=false;}
  const gesture=by('gesture-line');
  let seen=false;
@@ -348,23 +398,28 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    show(norm(Math.floor(turn/unit)),true);draw();
  }
  function selectSurface(x,y){
-   if(mode!=='seed'||!started||!particleAvatar||!founderGround||!size)return false;
-   const globe=livePlanetFrame();
-   const target=pickSurface(globe,x,y);
+   if(!started||!size)return false;
+   const own=mode==='own';
+   const ground=own?ownGround:founderGround;
+   if(!ground||(!own&&(mode!=='seed'||!particleAvatar)))return false;
+   const target=pickSurface(livePlanetFrame(),x,y,{guided:!own});
    if(!target)return false;
-   const plan=planSurfaceWalk(founderGround.point,target,founderGround.forward);
+   const plan=planSurfaceWalk(ground.point,target,ground.forward,own?{minAngle:0,pace:.16}:undefined);
    if(!plan)return true; // Tapping the current position should not spin the scene.
-   pause();founderWalk={plan,elapsed:motion.matches?plan.duration:0};
+   pause();
+   const walk={plan,elapsed:motion.matches?plan.duration:0};
+   if(own)ownWalk=walk;else founderWalk=walk;
    by('spoken').textContent=motion.matches?'Explorer has arrived.':'Explorer is walking to the selected spot.';
    draw();restart();return true;
  }
  document.addEventListener("visibilitychange",()=>{last=0;if(!document.hidden)restart();});
- motion.addEventListener('change',()=>{if(motion.matches){pause();if(walkSession){walkSession.elapsed=Infinity;finishWalk();}if(founderWalk)founderWalk.elapsed=founderWalk.plan.duration;draw();}});
+ motion.addEventListener('change',()=>{if(motion.matches){pause();if(walkSession){walkSession.elapsed=Infinity;finishWalk();}if(founderWalk)founderWalk.elapsed=founderWalk.plan.duration;if(ownWalk)ownWalk.elapsed=ownWalk.plan.duration;draw();}});
  canvas.addEventListener('keydown',e=>{
    if(!started)return;
    const moveKey={w:[0,-1],s:[0,1],a:[-1,0],d:[1,0]}[e.key.toLowerCase()];
-   if(mode==='seed'&&moveKey&&founderGround&&particleAvatar&&!e.metaKey&&!e.ctrlKey&&!e.altKey){
-     const globe=livePlanetFrame(),spot=projectSurfacePose(globe,founderGround);
+   const ground=mode==='own'&&!walkSession?ownGround:mode==='seed'&&particleAvatar?founderGround:null;
+   if(moveKey&&ground&&!e.metaKey&&!e.ctrlKey&&!e.altKey){
+     const globe=livePlanetFrame(),spot=projectSurfacePose(globe,ground);
      const dx=moveKey[0]*size*.055,dy=moveKey[1]*size*.045;
      if(selectSurface(spot.x+dx,spot.y+dy))e.preventDefault();
      return;
@@ -396,7 +451,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
      if(selectSurface(e.clientX-rect.left,e.clientY-rect.top)){
        lastGroundTap={x:e.clientX,y:e.clientY,time:performance.now()};
        e.preventDefault();
-     }else toggleMotion();
+     }else if(mode!=='own')toggleMotion();
    }
    restart();
  }
@@ -482,7 +537,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    pause();turn=(i+.1)*unit;show(i,true);draw();
  }
  function render(m,w=null,publicRecord=null){
-  walkSession=null;founderWalk=null;founderGround=null;founderBackdrop=null;lastGroundTap=null;
+  walkSession=null;ownWalk=null;ownGround=null;founderWalk=null;founderGround=null;founderBackdrop=null;lastGroundTap=null;
   if(reviewOnPlanet&&m!=='own'){
     reviewOnPlanet=false;by('creative-walk-preview').hidden=true;clearCreative();
   }
@@ -506,11 +561,11 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
   surface=[];zonePage=0;by('add-object').hidden=m!=='own';by('build-open').hidden=m!=='own';
   const profileLabel='Open '+(active?.avatar.name??'Xindi Wang')+'’s profile';
   by('avatar-hit').setAttribute('aria-label',profileLabel);
-  const palette={sand:['#fff0ca','#f1cf9d','#a780b9'],moss:['#efebd4','#9de1ac','#497c65'],lilac:['#fff0e8','#c9bdff','#7957ad']};
-  const c=palette[active?.avatar.outfit??'sand'],g=by('walker-face');
+  const c=walkerPalette[active?.avatar.outfit??'sand'],g=by('walker-face');
   g.querySelector('circle').setAttribute('fill',skinColours[appearance(active?.avatar.appearance).skin]);paintTraits(walkerTraits,active?.avatar.appearance);g.querySelector(':scope > path').setAttribute('fill',c[1]);g.querySelector('rect').setAttribute('fill',c[2]);g.querySelector('#stride-front').setAttribute('stroke',c[1]);
   syncExhibitPins();syncRouteStudio();show(0);draw();restart();
  }
+ const walkerPalette={sand:['#fff0ca','#f1cf9d','#a780b9'],moss:['#efebd4','#9de1ac','#497c65'],lilac:['#fff0e8','#c9bdff','#7957ad']};
  const skinColours={porcelain:'#fff0ca',warm:'#dba174',brown:'#a26b4a',deep:'#69422e'};
  const outfitColours={sand:'#f1cf9d',moss:'#9de1ac',lilac:'#c9bdff'};
  const walkerTraits=document.createElementNS('http://www.w3.org/2000/svg','g');
@@ -948,7 +1003,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  function syncExplorerAccess(){
    by('avatar-hit').hidden=!explorerProfileEnabled(started,mode);
    if(by('avatar-hit').hidden)avatarHover=false;
-   by('hint').textContent=mode==='seed'
+   by('hint').textContent=mode==='seed'||mode==='own'
      ?'Drag to rotate the planet. Tap a point on the surface to walk there, or use W, A, S, D. Tap the explorer to open their profile. Space pauses or resumes rotation.'
      :'Drag the planet to explore. Tap the explorer to open their profile. Tap the planet or press Space to pause or resume. Arrow keys also work.';
  }
