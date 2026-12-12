@@ -433,6 +433,15 @@
       <button type="button" class="secondary" id="crew-creative-import">Review result</button>
       <p id="crew-creative-status" class="soft" role="status"></p>
      </details>
+     <details id="crew-visual-review" hidden><summary>Review a recorded demo</summary>
+      <p class="soft">Choose the exact local clip, download a review brief, then share both with your chosen tool. Orbfolk does not upload the video.</p>
+      <label>Local demo clip<input id="crew-review-clip" type="file" accept="video/mp4,video/webm,.mp4,.webm"></label>
+      <button type="button" class="secondary" id="crew-review-brief" disabled>Download visual review brief</button>
+      <label>Visual review JSON<textarea id="crew-review-json" rows="4" maxlength="8192" spellcheck="false"></textarea></label>
+      <button type="button" class="secondary" id="crew-review-import" disabled>Check and preview notes</button>
+      <p class="soft" id="crew-review-status" role="status"></p>
+      <ol id="crew-review-notes" hidden aria-label="Unapproved visual review notes"></ol>
+     </details>
      <label>Orbfolk pull request number<input id="crew-pr-number" type="number" min="1" max="9999999" step="1" inputmode="numeric" placeholder="e.g. 24" required></label>
      <p class="soft" id="crew-check" role="status" hidden></p>
      <div class="world-actions">

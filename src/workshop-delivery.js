@@ -11,22 +11,26 @@ export const TASK_ROLES=Object.freeze({
  engineering:'Engineering review',
  creative:'Demo and launch copy',
  research:'Market research',
+ assets:'Video asset direction',
 });
 export const TASK_TOOLS=Object.freeze({
  any:'Any tool',
  chatgpt:'ChatGPT / Dot',
  grok:'Grok',
+ gemini:'Gemini',
  claude:'Claude / Claude Code',
  aria:'Aria Code (local)',
 });
 const roleInstructions={
  engineering:'Review only this public revision. Return three things: what changed, how to reproduce the user flow, and what is still unverified. Tie observations to evidence. Do not modify the repository.',
  creative:'Draft three concrete shots and a short post. Separate evidence from proposed shots. Do not imply that footage was recorded, the project was deployed, or anything was posted.',
+ assets:'Create an optional intro, transition or background plate and a cover concept. For each, return a generation prompt, target aspect ratio, duration and suggested cut point. Clearly label generated footage. Do not recreate product UI or use a generated shot as proof that an interaction works.',
  research:'Suggest two audiences and two relevant public outreach channels. Return source links, observation dates, unknowns, and one manual pilot idea. Do not message prospects or publish anything.',
 };
 const toolInstructions={
  any:'Open this brief in your chosen tool or share it with a teammate.',
  chatgpt:'Paste or attach this brief in your own ChatGPT or Dot conversation. It is not a connection to your account or previous chats.',
+ gemini:'Use your own Gemini workspace. Generate only optional visual assets for asset direction; keep separately labeled, real product footage for all functional claims.',
  grok:'Paste or attach this brief in your own Grok conversation. For research, ask for directly linked public evidence; do not post to X.',
  claude:'Paste this brief in Claude, or pass it to Claude Code in a workspace you choose. Treat it as read-only review, not repository write access.',
  aria:'Open this brief in Aria Code with your chosen local model if available. Only grant the files needed for the task; this brief is not model configuration or execution permission.',

@@ -1,4 +1,5 @@
 import {workspaceTaskBrief,approvedReleaseText,frameStarterDraft,TASK_ROLES,TASK_TOOLS} from './workshop-delivery.js';
+import {durationFromLocalVideo,identifyReviewClip,parseVisualReview,visualReviewBrief} from './workshop-visual.js';
 import {HANDOFF_LABELS, workerStatus, workshopHandoff} from './workshop-handoff.js';
 import {readWorkshopSource, SourceProblem} from './workshop-source.js';
 
@@ -19,6 +20,53 @@ export function initWorkshopCrew(panel,{sendWorker=(_id,_station,_label,work,aft
  const people=[...panel.querySelectorAll('[data-crew-worker]')];
  const handoff=workshopHandoff();
  let request=null,queued=false,timer=0;
+ const visual=by('visual-review'),clipInput=by('review-clip'),reviewBrief=by('review-brief'),reviewImport=by('review-import');
+ const reviewText=by('review-json'),reviewStatus=by('review-status'),reviewList=by('review-notes');
+ let clip=null,clipVersion=0,clipSource='',reviewing=false;
+ function clearVisual(){
+  clip=null;clipVersion++;clipSource='';reviewList.replaceChildren();reviewList.hidden=true;
+  clipInput.value='';reviewText.value='';reviewStatus.textContent='';
+ }
+ function paintVisual(item,phase){
+  const open=Boolean(item?.sha)&&['review','accepted','exhibit'].includes(phase);
+  if(clipSource&&(!open||clipSource!==item?.sha))clearVisual();
+  visual.hidden=!open;if(!open)visual.open=false;
+  reviewBrief.disabled=reviewImport.disabled=!clip||Boolean(queued||request||reviewing);
+ }
+ clipInput.onchange=async()=>{
+  const file=clipInput.files?.[0],expected=handoff.item?.sha;
+  const version=++clipVersion;clip=null;clipSource=expected??'';
+  reviewList.replaceChildren();reviewList.hidden=true;reviewText.value='';paint();
+  if(!file||!expected){reviewStatus.textContent='';return;}
+  reviewStatus.textContent='Reading clip metadata on this device…';
+  try{
+   const identified=await identifyReviewClip(file,durationFromLocalVideo);
+   if(version!==clipVersion||expected!==handoff.item?.sha)return;
+   clip=identified;
+   reviewStatus.textContent=(clip.durationMs/1000).toFixed(2)+' seconds · clip fingerprint ready. No upload.';
+  }catch(e){if(version===clipVersion)reviewStatus.textContent=e.message;}
+  if(version===clipVersion)paint();
+ };
+ reviewBrief.onclick=()=>{
+  if(reviewBrief.disabled)return;
+  const brief=visualReviewBrief(handoff.item,clip);
+  downloadWorkshop(JSON.stringify(brief,null,2),'orbfolk-visual-review-pr-'+brief.source.pull+'.json','application/json');
+ };
+ reviewImport.onclick=async()=>{
+  if(reviewImport.disabled)return;
+  const version=clipVersion,expected=handoff.item?.sha;
+  let notes;
+  try{notes=parseVisualReview(reviewText.value,handoff.item,clip);}
+  catch(e){reviewStatus.textContent=e.message;return;}
+  reviewing=true;paint();
+  const valid=await verify('recheck',true);reviewing=false;
+  if(version!==clipVersion||expected!==handoff.item?.sha||!valid){paint();return;}
+  reviewList.replaceChildren(...notes.map(note=>{
+   const li=document.createElement('li'),label=document.createElement('strong'),copy=document.createElement('p');
+   label.textContent=(note.startMs/1000).toFixed(2)+'–'+(note.endMs/1000).toFixed(2)+' s · '+note.verdict;
+   copy.textContent=note.observation+' Next edit: '+note.nextEdit;li.append(label,copy);return li;
+  }));reviewList.hidden=false;reviewStatus.textContent='Editing notes only. No release was approved.';paint();
+ };
  const select=id=>{
   if(!Object.hasOwn(roles,id))return;
   role.hidden=false;role.textContent=roles[id];
@@ -73,10 +121,10 @@ export function initWorkshopCrew(panel,{sendWorker=(_id,_station,_label,work,aft
   reset.hidden=!item;
   for(const b of [accept,revise,exhibit,recheck,release,unapprove,reset])b.disabled=Boolean(request||queued);
   live.disabled=Boolean(request||queued);
-  onChange();
+  paintVisual(item,phase);onChange();
  }
  function resetWork(){
-  provenance.open=false;request?.abort();request=null;queued=false;clearTimeout(timer);handoff.reset();setNote();paint();
+  provenance.open=false;request?.abort();request=null;queued=false;clearTimeout(timer);clearVisual();handoff.reset();setNote();paint();
  }
  function dispatch(id,station,label,action){
   if(request||queued)return false;
