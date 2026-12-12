@@ -19,10 +19,10 @@ import community from './community.mjs';
 import {parsePlanetPack,communityWorld,PLANET_PACK_MAX_BYTES,publishedPack,packSubmissionTarget} from './registry.mjs';
 import {worldNameConflict,worldNameKey} from './world-names.js';
 import {DEFAULT_EXPLORER_SCALE,explorerProfileEnabled,HOST_WALK,hostArmArt,hostHeading,hostLegArt,publicWalker,surfaceStride,welcomeRimPose} from './walker-motion.js';
-import {createParticleAvatar,particleYaw} from './particle-avatar.js';
+import {createParticleAvatar} from './particle-avatar.js';
 import {mountResidentNotes} from './resident-notes.js';
-import {pickSurface,ridgeContact,ridgeForward,planSurfaceWalk,distanceOnWalk,sampleSurfaceWalk,projectSurfacePose,surfaceAtDistance,residentPose} from './surface-walk.js';
-import {buildingFootprints,doorOnGround,idleJourney,insideFootprint,makeResidentJourney,residentLeg} from './surface-navigation.js';
+import {pickSurface,ridgeForward,distanceOnWalk,sampleSurfaceWalk,projectSurfacePose,surfaceAtDistance,residentPose} from './surface-walk.js';
+import {buildingFootprints,founderFootprints,doorOnGround,idleJourney,insideFootprint,makeResidentJourney,residentLeg} from './surface-navigation.js';
 import {residentWalker} from './resident-walker.js';
 import {makeSurface,planetFrame,surfaceDot,paintStyle} from './particle-surface.js';
 import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyle,sameStyle,styleBrief} from './planet-style.js';
@@ -52,10 +52,11 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  let spinning=!motion.matches, walkSession=null, started=false;
  let particleAvatar=null, particleAvatarRequested=false;
  let founderWalk=null, founderGround=null, founderBackdrop=null, lastGroundTap=null;
- let ownWalk=null,ownGround=null,idleTimer=0;
+ let ownWalk=null,ownGround=null,idleTimer=0,idleDepth='in';
  const walkingOwn=()=>Boolean(!walkSession&&ownWalk&&ownWalk.elapsed<ownWalk.journey.duration);
  const ownFootprints=()=>buildingFootprints(active?.marks);
- const walkingFounder=()=>Boolean(founderWalk&&founderWalk.elapsed<founderWalk.plan.duration);
+ const walkingFounder=()=>Boolean(founderWalk&&founderWalk.elapsed<founderWalk.journey.duration);
+ const founderLots=founderFootprints();
  let surfaceSamples=[], surfaceSeed=0;
  const particleBins=Array.from({length:36},()=>[]);
  function show(index,explicit=false){
@@ -239,41 +240,36 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    }
 
    let painted3D=false, tracked=null;
-   const realPath=hostMode&&particleAvatar&&founderWalk;
+   const realPath=hostMode&&particleAvatar;
    if(realPath){
-     const {plan,elapsed}=founderWalk;
-     const sample=sampleSurfaceWalk(plan,elapsed), pose=projectSurfacePose(globe,sample);
-     founderGround=sample;
-     tracked=pose;
-     const goal=proj(...plan.goal);
-     if(walkingFounder()&&goal[2]>0){
-       ctx.beginPath();ctx.arc(goal[0],goal[1],Math.max(3.5,size*.0062),0,TAU);
-       ctx.strokeStyle='#f1dbad';ctx.lineWidth=1;ctx.stroke();
+     if(!founderGround)founderGround=spawnGround(globe,founderLots);
+     const leg=founderWalk&&residentLeg(founderWalk.journey,founderWalk.elapsed);
+     const sample=leg?sampleSurfaceWalk(leg.plan,leg.elapsed):founderGround;
+     const pose=projectSurfacePose(globe,sample);
+     founderGround=sample;tracked=pose;
+     if(walkingFounder()&&!founderWalk.idle){
+       const goal=proj(...founderWalk.journey.goal);
+       if(goal[2]>0){
+         ctx.beginPath();ctx.arc(goal[0],goal[1],Math.max(3.5,size*.0062),0,TAU);
+         ctx.strokeStyle='#f1dbad';ctx.lineWidth=1;ctx.stroke();
+       }
      }
      if(pose.depth>=-.015){
-       const travel=q=>distanceOnWalk(plan,q);
-       const gait=surfaceStride(elapsed,travel,size,{rate:1.92,hold:.64,lift:.0038,staticPose:!sample.moving});
+       const stride=sample.moving&&leg?surfaceStride(leg.elapsed,q=>distanceOnWalk(leg.plan,q),size,
+         {rate:1.92,hold:.64,lift:.0038}):null;
        const angularScale=r*metric/20.7;
-       const gaitStep=step=>[(step.x-sample.distance)*angularScale,step.lift*metric/20.7];
+       const gaitStep=step=>step?[(step.x-sample.distance)*angularScale,step.lift*metric/20.7]:[0,0];
        painted3D=particleAvatar.paint(ctx,{x:pose.x,y:pose.y,heading:0,basis:pose.basis,
-        stepA:gaitStep(gait.front),stepB:gaitStep(gait.back),swing:sample.moving?gait.arm*.013:0,staticPose:!sample.moving,metric});
+        stepA:gaitStep(stride?.front),stepB:gaitStep(stride?.back),swing:(stride?.arm??0)*.013,staticPose:!sample.moving,metric});
      }
-   }else if(hostMode&&particleAvatar){
-     const direction=walking?(walking.done?0:lane.facing):Math.cos(phase*walkingPace-.46);
-     const staticPose=motion.matches||Boolean(walking?.done);
-     const yaw=particleYaw(direction,staticPose), screen=Math.sin(yaw);
-     // Keep feet under the body near a turnaround; never divide by a vanishing stride direction.
-     const footAt=step=>[(step.x-walkerX)*metric/20.7*screen/Math.max(.38,screen*screen),step.lift*metric/20.7];
-     const point=ridgeContact(globe,walkerX);founderGround={point,forward:ridgeForward(globe,point,yaw)};
-     painted3D=particleAvatar.paint(ctx,{x:walkerX,y:bodyY,heading:direction,
-       stepA:footAt(hostGait.front),stepB:footAt(hostGait.back),swing:hostGait.arm*.016*Math.abs(screen),staticPose,metric});
    }
    const ownPose=freeResident?drawOwnWalker(globe):null;
    residentArt.toggleAttribute('hidden',!ownPose?.visible);
    const occluded=Boolean(tracked&&tracked.depth<-.015)||Boolean(ownPose&&!ownPose.visible);
    host.toggleAttribute('hidden',role!=='host'||painted3D||occluded);
    host.dataset.renderer=role==='host'?(occluded?'behind-surface':painted3D?'voxel-3d':'svg-fallback'):'inactive';
-   host.dataset.walk=realPath?(walkingFounder()?'walking':'arrived'):'ridge';
+   host.dataset.walk=realPath?(walkingFounder()?'walking':'idle'):'ridge';
+   host.dataset.intent=walkingFounder()?(founderWalk.idle?'wander':'chosen'):'rest';
    if(tracked)host.dataset.surfaceDepth=tracked.depth.toFixed(4);
    else delete host.dataset.surfaceDepth;
    hit.hidden=!explorerProfileEnabled(started,mode)||occluded;
@@ -318,14 +314,14 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    }
    by("swing-arm").setAttribute("transform","rotate("+(-(walking?.arm??0)-stride*15).toFixed(1)+" 4 -23)");
  }
+ function spawnGround(globe,obstacles){
+   const starts=[[-.1,-.81],[.32,-.78],[-.40,-.66],[.36,-.58],[0,-.46],[0,-.3]];
+   const spots=starts.map(([u,v])=>pickSurface(globe,globe.c+globe.r*u,globe.cy+globe.r*v,{guided:false}));
+   const point=spots.find(p=>!insideFootprint(p,obstacles)&&!doorOnGround(p,obstacles))??spots[0];
+   return {point,forward:ridgeForward(globe,point,.84)};
+ }
  function drawOwnWalker(globe){
-   if(!ownGround){
-     const starts=[[-.16,-.90],[.35,-.89],[-.48,-.63],[.36,-.58],[0,-.46],[0,-.3]];
-     const obstacles=ownFootprints();
-     const spots=starts.map(([u,v])=>pickSurface(globe,globe.c+globe.r*u,globe.cy+globe.r*v,{guided:false}));
-     const point=spots.find(p=>!insideFootprint(p,obstacles))??spots[0];
-     ownGround={point,forward:ridgeForward(globe,point,.84)};
-   }
+   if(!ownGround)ownGround=spawnGround(globe,ownFootprints());
    const {plan,elapsed}=(ownWalk&&residentLeg(ownWalk.journey,ownWalk.elapsed))??{};
    if(plan)ownGround=sampleSurfaceWalk(plan,elapsed);
    const visible=(()=>{const [x,y,z]=globe.project(...ownGround.point);return z>=0&&y>=0&&y<=viewport.clientHeight&&x>=0&&x<=size;})();
@@ -342,6 +338,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    residentArt.dataset.walk=walkingOwn()?'walking':'idle';
    residentArt.dataset.surfaceX=pose.ground[0].toFixed(3);
    residentArt.dataset.surfaceY=pose.ground[1].toFixed(3);
+   residentArt.dataset.surfaceDepth=pose.ground[2].toFixed(4);
    residentArt.dataset.intent=walkingOwn()?(ownWalk.idle?'wander':'chosen'):'rest';
    if(walkingOwn()&&ownGround.moving)residentArt.dataset.direction=pose.forwardDepth>.20?'toward':pose.forwardDepth<-.20?'away':'across';
    else delete residentArt.dataset.direction;
@@ -384,7 +381,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    const now=performance.now();
    const elapsed=last?Math.max(0,(now-last)/1000):0, dt=Math.min(.1,elapsed);last=now;
    if(!started&&!motion.matches&&!document.hidden)welcomeTime+=Math.min(.15,elapsed);
-   if(spinning&&!(walkingOwn()&&ownWalk.idle)&&!grab&&!document.hidden&&!document.querySelector('dialog[open]')&&!avatarHover&&![...landmarkPins.values(),...exhibitPins.values()].some(pin=>!pin.hidden&&pin.matches(':hover'))&&![by('avatar-hit'),by('journey-enter'),...landmarkPins.values(),...exhibitPins.values()].includes(document.activeElement)&&now>=resumeAt){
+   if(spinning&&!(walkingOwn()&&ownWalk.idle)&&!(walkingFounder()&&founderWalk.idle)&&!grab&&!document.hidden&&!document.querySelector('dialog[open]')&&!avatarHover&&![...landmarkPins.values(),...exhibitPins.values()].some(pin=>!pin.hidden&&pin.matches(':hover'))&&![by('avatar-hit'),by('journey-enter'),...landmarkPins.values(),...exhibitPins.values()].includes(document.activeElement)&&now>=resumeAt){
      const ramp=resumeAt?Math.min(1,(now-resumeAt)/480):1;
      const eased=ramp*ramp*(3-2*ramp);
      turn+=dt*unit/7.5*eased*(active?.style?.speed??1);phase+=dt*.68*eased;
@@ -394,8 +391,12 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
      if(arrivalFrame(walkSession.elapsed,walkSession.speed,walkSession.arrival).complete)finishWalk();
    }
    if(walkingFounder()&&!grab&&!document.hidden&&!document.querySelector('dialog[open]')){
-     founderWalk.elapsed=Math.min(founderWalk.plan.duration,founderWalk.elapsed+Math.min(.24,elapsed));
-     if(!walkingFounder())by('spoken').textContent='Explorer has arrived.';
+     founderWalk.elapsed=Math.min(founderWalk.journey.duration,founderWalk.elapsed+Math.min(.12,elapsed));
+     if(!walkingFounder()){
+       if(!founderWalk.idle)by('spoken').textContent='Explorer has arrived.';
+       if(founderWalk.idle&&spinning)resumeAt=now+450;
+       scheduleIdle();
+     }
    }
    if(walkingOwn()&&!grab&&!document.hidden&&!document.querySelector('dialog[open]')){
      ownWalk.elapsed=Math.min(ownWalk.journey.duration,ownWalk.elapsed+Math.min(.12,elapsed));
@@ -440,13 +441,17 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    const own=mode==='own';
    const ground=own?ownGround:founderGround;
    if(!ground||(!own&&(mode!=='seed'||!particleAvatar)))return false;
-   const target=pickSurface(livePlanetFrame(),x,y,{guided:!own});
+   const target=pickSurface(livePlanetFrame(),x,y,{guided:false});
    if(!target)return false;
    if(own){startOwnJourney(target);return true;}
-   const plan=planSurfaceWalk(ground.point,target,ground.forward);
-   if(!plan)return true;
+   const journey=makeResidentJourney(ground,target,founderLots);
+   if(!journey?.duration){
+     if(!journey)by('spoken').textContent='That spot is blocked. Choose open ground.';
+     return true;
+   }
    pause();
-   founderWalk={plan,elapsed:motion.matches?plan.duration:0};
+   founderWalk={journey,door:doorOnGround(target,founderLots)?.id??null,idle:false,elapsed:motion.matches?journey.duration:0};
+   scheduleIdle();
    by('spoken').textContent=motion.matches?'Explorer has arrived.':'Explorer is walking to the selected spot.';
    draw();restart();return true;
  }
@@ -465,40 +470,49 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
      :(door?'Walking to the entrance of '+door+'.':'Explorer is walking to the selected spot.');
    scheduleIdle();draw();restart();return true;
  }
+ function canWander(){
+   return started&&['own','seed'].includes(mode)&&!document.hidden&&!motion.matches&&
+     !walkingOwn()&&!walkingFounder()&&!(mode==='own'?ownWalk:founderWalk)?.door;
+ }
  function scheduleIdle(){
    clearTimeout(idleTimer);idleTimer=0;
-   if(!started||mode!=='own'||document.hidden||motion.matches||walkingOwn()||ownWalk?.door)return;
+   if(!canWander())return;
    idleTimer=setTimeout(tryIdle,8000+Math.random()*5000);
  }
  function tryIdle(){
    idleTimer=0;
-   if(!started||mode!=='own'||motion.matches||document.hidden||walkingOwn()||ownWalk?.door)return;
-   const r=viewport.getBoundingClientRect();
-   if(grab||walkSession||!ownGround||document.querySelector('dialog[open]')||r.bottom<=0||r.top>=innerHeight
-      ||(canHover.matches&&avatarHover)||[...exhibitPins.values()].some(pin=>!pin.hidden&&((canHover.matches&&pin.matches(':hover'))||pin===document.activeElement))){
+   if(!canWander())return;
+   const r=viewport.getBoundingClientRect(),own=mode==='own',ground=own?ownGround:founderGround;
+   if(grab||walkSession||!ground||document.querySelector('dialog[open]')||r.bottom<=0||r.top>=innerHeight
+      ||(canHover.matches&&avatarHover)||document.activeElement===by('avatar-hit')
+      ||[...exhibitPins.values(),...landmarkPins.values()].some(pin=>!pin.hidden&&((canHover.matches&&pin.matches(':hover'))||pin===document.activeElement))){
      scheduleIdle();return;
    }
-   const journey=idleJourney(livePlanetFrame(),viewport.clientHeight,ownGround,ownFootprints());
+   const journey=idleJourney(livePlanetFrame(),viewport.clientHeight,ground,own?ownFootprints():founderLots,Math.random,idleDepth);
    if(!journey){scheduleIdle();return;}
-   ownWalk={journey,door:null,idle:true,elapsed:0};
+   idleDepth=journey.depthMove==='in'?'out':'in';
+   const walk={journey,door:null,idle:true,elapsed:0};
+   if(own)ownWalk=walk;else founderWalk=walk;
    draw();restart();
  }
  function interruptIdle(){
    if(ownWalk?.idle&&walkingOwn()){ownWalk=null;draw();}
+   if(founderWalk?.idle&&walkingFounder()){founderWalk=null;draw();}
    scheduleIdle();
  }
- for(const type of ['pointerdown','keydown'])document.addEventListener(type,()=>{if(mode==='own')interruptIdle();},true);
- document.addEventListener('close',()=>{if(mode==='own')scheduleIdle();},true);
+ for(const type of ['pointerdown','keydown'])document.addEventListener(type,()=>{if(mode==='own'||mode==='seed')interruptIdle();},true);
+ document.addEventListener('close',()=>{if(mode==='own'||mode==='seed')scheduleIdle();},true);
  document.addEventListener('visibilitychange',()=>{
    last=0;
-   if(mode==='own')interruptIdle();
+   if(mode==='own'||mode==='seed')interruptIdle();
    if(!document.hidden)restart();
  });
  motion.addEventListener('change',()=>{
    if(motion.matches){
      pause();
      if(walkSession){walkSession.elapsed=Infinity;finishWalk();}
-     if(founderWalk)founderWalk.elapsed=founderWalk.plan.duration;
+     if(founderWalk?.idle)founderWalk=null;
+     else if(founderWalk)founderWalk.elapsed=founderWalk.journey.duration;
      if(ownWalk?.idle)ownWalk=null;
      else if(ownWalk)ownWalk.elapsed=ownWalk.journey.duration;
      draw();
@@ -630,8 +644,8 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  }
  function render(m,w=null,publicRecord=null){
   // Give a newly opened private world a stable camera for direct controls.
-  if(m==='own'&&mode!=='own')pause();
-  walkSession=null;ownWalk=null;ownGround=null;founderWalk=null;founderGround=null;founderBackdrop=null;lastGroundTap=null;
+  if(m==='own'&&mode!=='own'||m==='seed')pause();
+  walkSession=null;ownWalk=null;ownGround=null;founderWalk=null;founderGround=null;founderBackdrop=null;lastGroundTap=null;idleDepth='in';
   if(reviewOnPlanet&&m!=='own'){
     reviewOnPlanet=false;by('creative-walk-preview').hidden=true;clearCreative();
   }
@@ -1021,7 +1035,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
      notice(disk?'Building placed on plot '+(b.plot+1)+'. Saved on this device.':'Building placed for this session. Storage is unavailable.');
    }catch(err){by('building-error').textContent=err.message;}
  };
- const open=d=>{if(!d.open){if(mode==='own')interruptIdle();d.showModal();}},close=d=>{if(d.open)d.close();};
+ const open=d=>{if(!d.open){if(mode==='own'||mode==='seed')interruptIdle();d.showModal();}},close=d=>{if(d.open)d.close();};
  for(const b of document.querySelectorAll('[data-close]'))b.onclick=()=>close(by(b.dataset.close));
  const collaborationDesk=mountCollaborationDesk(by('collaboration-desk'),{open,close});
  by('collaboration-desk-open').onclick=()=>collaborationDesk.show();
@@ -1692,11 +1706,11 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  const communityDialog=by('community');
  function startExperience(withHint=false){
     if(started)return;
-    started=true;document.body.dataset.entry='active';document.body.dataset.worldView=mode;
+    started=true;if(mode==='seed')pause();document.body.dataset.entry='active';document.body.dataset.worldView=mode;
     by('start-explore').hidden=true;by('start-create').hidden=true;by('world-heading').hidden=false;by('header-actions').hidden=false;
     by('started-content').hidden=false;by('quiet-footer').hidden=false;by('orbit-banner').hidden=false;by('hint').hidden=false;syncExplorerAccess();canvas.tabIndex=0;
     if(withHint&&!seen&&!motion.matches){gesture.hidden=false;setTimeout(hideGesture,3500);}
-    draw();
+    draw();scheduleIdle();
  }
  by('start-explore').onclick=()=>{startExperience(true);by('world-name').focus({preventScroll:true});};
  by('start-explore').disabled=false;
@@ -2074,7 +2088,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
      if(sources.childNodes.length)sources.append(' · ');
      const link=document.createElement('a');link.textContent=label;link.href=url;sources.append(link);
    }
-   campusRoom.showModal();
+   interruptIdle();campusRoom.showModal();
    campusRoom.scrollTop=0;
    if(isWorkshop)by('workshop-heading').focus({preventScroll:true});
    else{showCampusView();by('campus-close').focus();}
