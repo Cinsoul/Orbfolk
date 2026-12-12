@@ -96,6 +96,10 @@ export function drawCampusOnTerrain(ctx,foundation,id="bayes",view={}){
     for(let i=0;i<4;i++){const x=left+4+i*(right-left-6)/4;
      poly(wall([[x,y],[x+5,y],[x+5,y-4],[x,y-4]]),style.glass);}
    }
+   if(view.privateDoor){
+    poly(wall([[-3,0],[3,0],[3,-7],[-3,-7]]),'#292724');
+    poly(wall([[-1.4,0],[1.4,0],[1.4,-5],[-1.4,-5]]),'#f3d19b');
+   }
   }else if(id==='particle-lab'){
    poly(wall([[-38,0],[30,0],[30,-17],[-38,-17]]),'#4c555a','#252b2d');
    poly(wall([[30,0],[42,-8],[42,-25],[30,-17]]),'#30393e');
