@@ -37,3 +37,15 @@ export async function validateWorkshopImage(file,want){
  if(hash!==want)throw Error('This screenshot does not match the submitted checksum.');
  return new Blob([buffer],{type:'image/png'});
 }
+
+// Only public source metadata and numeric totals reach the visitor-style card.
+// Imported notes, browser environment and file checksum are private review data.
+export function validationExhibit(item,result,receipt){
+ if(!item?.sha||result?.sha!==item.sha||result.pull!==item.number||
+    receipt?.sha!==item.sha||receipt.number!==item.number||
+    !Number.isSafeInteger(receipt.count)||receipt.count<1||
+    result.tests?.failed!==0||!Number.isSafeInteger(result.tests.passed)||result.tests.passed<1)return null;
+ return Object.freeze({title:receipt.title,revision:item.sha.slice(0,7),
+  url:'https://github.com/Cinsoul/Orbfolk/pull/'+item.number+'/commits/'+item.sha,
+  passingChecks:receipt.count,localPassed:result.tests.passed});
+}

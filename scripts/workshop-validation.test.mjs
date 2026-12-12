@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import A from 'node:assert/strict';
-import {validationBrief,parseValidation,validateWorkshopImage} from '../src/workshop-validation.js';
+import {validationBrief,parseValidation,validateWorkshopImage,validationExhibit} from '../src/workshop-validation.js';
 import {createHash} from 'node:crypto';
 const item={sha:'a'.repeat(40),number:33,count:2,title:'Planet view'};
 const picture=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jZ1sAAAAASUVORK5CYII=','base64');
@@ -21,4 +21,14 @@ test('only the original local PNG bytes match a receipt',async()=>{
  const altered=Buffer.from(picture);altered[20]^=1;
  await A.rejects(validateWorkshopImage(new Blob([altered]),digest),/checksum/);
  await A.rejects(validateWorkshopImage(new Blob([Buffer.alloc(40)]),digest),/PNG screenshot/);
+});
+test('exhibit allows only exact, passing evidence and projects only visitor-safe fields',()=>{
+ const result=parseValidation(JSON.stringify(valid),item);
+ const card=validationExhibit(item,result,item);
+ A.deepEqual(card,{title:'Planet view',revision:'aaaaaaa',passingChecks:2,localPassed:154,
+  url:'https://github.com/Cinsoul/Orbfolk/pull/33/commits/'+item.sha});
+ A.equal(validationExhibit(item,result,{...item,sha:'b'.repeat(40)}),null);
+ A.equal(validationExhibit(item,result,{...item,number:34}),null);
+ A.equal(validationExhibit(item,result,{...item,count:0}),null);
+ A.equal(validationExhibit(item,{...result,tests:{passed:154,failed:1}},item),null);
 });
