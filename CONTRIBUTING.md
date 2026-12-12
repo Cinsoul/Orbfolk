@@ -18,7 +18,7 @@ For code changes, explain the visitor-facing effect and how you tested it. Keep 
 
 From **Profile → Preview a planet pack**, open a JSON file, paste JSON or load the starter. The preview checks the same schema as GitHub; nothing is saved or uploaded. See the [DIY example](community/examples/diy-planet.json) for particle colors and motion, avatar options and two building templates. Review the rendered style, avatar and highlighted number placements before you download the reviewed JSON. You can write the file by hand or ask your own AI to update the example, using only its supported fields.
 
-- Use up to eight buildings, one per plot. Plots in JSON are **0–7**; the visible map labels them **1–8**. Use `studio`, `campus`, or `tower`; `natural`, `sand`, `moss`, or `ice`; 1–4 floors; and an integer facing from −2 to 2.
+- Use up to eight buildings, one per plot. Plots in JSON are **0–7**; the visible map labels them **1–8**. Use `studio`, `campus`, `gallery`, or `tower`; `natural`, `sand`, `moss`, or `ice`; 1–4 floors; and an integer facing from −2 to 2.
 - From your local world, **Contribute explorer** also exports selected building names and layouts. Buildings, bio and social links are opt-in. The JSON never contains original images, archived landmarks, notes, private positions or a whole-world backup.
 - A preview is not a submission. When you’re ready, put just the reviewed JSON in `community/characters/<id>.json` in your fork and open a pull request. GitHub PRs and their diffs are public. Automatic publication happens after a maintainer merges and Pages succeeds, not when the file is previewed or when the PR is opened.
 - If your published design isn't right, go to **Preview a planet pack → Revise a published planet**, enter its exact ID and load the public copy. Edit locally and preview again. The editor shows the exact existing GitHub file to replace; keep both its filename and `id`. Review your changes against the latest GitHub file, then submit another PR; the same public URL will show the new design after publication. For removal, ask a maintainer or submit a PR removing your own file. Don't edit another person's profile.
@@ -32,3 +32,9 @@ The editor checks the current public catalog and shows a warning for a duplicate
 #### Ownership and profiles (planned, not available yet)
 
 When accounts are added, keep a stable account ID, a profile record owned by that account, and stable world/object IDs. Account owners should be able to edit drafts, review what will appear publicly, and explicitly migrate or export their local data. Sign-in details, private photos, and unreviewed milestones are not part of the public profile. Renaming a world must not change its ID or public links. After adding a backend, enforce public name uniqueness in a transaction using the same normalization rather than trusting the browser warning. A cached or local “no match” must never act as a reservation.
+
+### Feature a work inside a building
+
+In your own world, choose **Design a building → Add a featured work**. Give one project, demo or website a title and an HTTPS link; the description is optional. Enter the building and choose **Preview as visitor**. The preview does not share your world.
+
+For a public submission, select the building and separately select **Include work**. Confirm the title, description and link in the public preview. A reviewed building in a planet pack can contain one optional `exhibit` with `title`, `description` and `url`. Works are links, not embedded pages, and are not included in private visit files. Private building stories are never sent in public submissions.

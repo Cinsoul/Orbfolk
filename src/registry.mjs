@@ -1,3 +1,4 @@
+import {exhibitSpec} from './exhibit.js';
 import {buildingSpec,PLOTS} from './planet-construction.js';
 import {planetStyle} from './planet-style.js';
 import { appearance, appearanceOptions } from './world-zones.js';
@@ -62,12 +63,14 @@ export function checkCharacter(item, filename) {
     if(!Array.isArray(world.buildings)||world.buildings.length>PLOTS.length)fail('Use up to eight public buildings.');
     const plots=new Set();
     buildings=world.buildings.map(item=>{
-      record(item,['name','plot','style','colour','floors','heading'],'Building');
+      record(item,['name','plot','style','colour','floors','heading','exhibit'],'Building');
       const buildingName=plain(item.name,64,'Building name'),spec=buildingSpec(item);
       if(!spec)fail('Use a built-in building with a valid plot, material, height and facing.');
       if(plots.has(spec.plot))fail('Only one building per plot.');
       plots.add(spec.plot);
-      return {name:buildingName,...spec};
+      const exhibit=Object.hasOwn(item,'exhibit')?exhibitSpec(item.exhibit):null;
+      if(Object.hasOwn(item,'exhibit')&&!exhibit)fail('An exhibit needs a title, optional description and a valid HTTPS link.');
+      return {name:buildingName,...spec,...(exhibit?{exhibit}:{})};
     });
   }
   return {version,id,name,bio,outfit,...(look?{appearance:look}:{}),world:{name:world.name,palette:world.palette,rule:world.rule,...(Object.hasOwn(world,'style')?{style:planetStyle(world.style)}:{}),...(buildings?{buildings}:{})},links:links.map(({type,url})=>({type,url}))};
@@ -88,7 +91,7 @@ export function communityWorld(character){
   return {id:worldId,name:world.name,theme:world.palette,rule:world.rule,style:world.style,
     avatar:{name,bio,outfit,appearance,links},marks:(world.buildings??[]).map(item=>({
       id:worldId+'-plot-'+item.plot,worldId,text:item.name,author:name,kind:'creation',
-      shape:'beacon',archived:false,details:'',building:buildingSpec(item)
+      shape:'beacon',archived:false,details:'',building:buildingSpec(item),...(item.exhibit?{exhibit:item.exhibit}:{})
     }))};
 }
 

@@ -409,12 +409,7 @@
      </span>
      <span class="guide-label"><strong>Workshop guide</strong><small>See what’s on display</small></span>
     </summary>
-    <div class="guide-feature">
-     <span class="folio guide-caption"><span aria-hidden="true"></span> PUBLIC PROJECT</span>
-     <strong>Aria Code</strong>
-     <p class="soft">Explore the source for Arthera’s local-first coding assistant.</p>
-     <a href="https://github.com/artheras/aria-code" target="_blank" rel="noopener noreferrer">View source on GitHub ↗</a>
-    </div>
+    <div id="workshop-exhibit" class="exhibit-card"></div>
    </details>
    <details id="workshop-crew" class="workshop-crew">
     <summary>Meet Rivet &amp; Frame <small>Local demo</small></summary>
@@ -518,6 +513,7 @@
    <h3 id="public-preview-name"></h3>
    <p id="public-preview-handle" class="identity-meta"></p>
    <p id="public-preview-bio" class="identity-bio" hidden></p>
+   <ul id="public-preview-exhibits" class="public-preview-links" aria-label="Selected public works" hidden></ul>
    <ul id="public-preview-links" class="public-preview-links" aria-label="Selected public links" hidden></ul>
   </section>
   <div class="public-sharing-controls">
@@ -601,9 +597,27 @@
   <div class="profile-actions"><button type="button" id="building-blueprint-apply" class="secondary">Preview blueprint</button><button type="button" id="building-blueprint-download" class="text-action">Download current design</button></div>
   <p id="building-blueprint-status" class="soft" role="status"></p>
  </details>
+ <details class="identity-options" id="building-exhibit-fields">
+  <summary>Add a featured work</summary>
+  <p class="soft">Show one GitHub project, YouTube demo or website. It stays local unless you explicitly include it in a public submission.</p>
+  <label>Work title<input id="building-exhibit-title" maxlength="64"></label>
+  <label>Work link<input id="building-exhibit-url" inputmode="url" maxlength="240" placeholder="https://"></label>
+  <label>Short description <span class="studio-optional">Optional</span><input id="building-exhibit-description" maxlength="140"></label>
+ </details>
  <p id="building-error" class="error" role="alert"></p>
  <button type="submit" class="primary" id="building-save">Place building</button>
  </form></dialog>
+ <dialog id="exhibit-dialog" aria-labelledby="exhibit-building-title">
+  <div class="dialog-head"><p class="folio" id="exhibit-context"></p><button type="button" data-close="exhibit-dialog" class="text-action">Close</button></div>
+  <h2 id="exhibit-building-title"></h2>
+  <div class="exhibit-card" id="exhibit-content"></div>
+  <p class="soft" id="exhibit-empty" hidden>No work is on display yet.</p>
+  <div class="profile-actions" id="exhibit-owner-actions">
+   <button class="secondary" type="button" id="exhibit-edit">Edit featured work</button>
+   <button class="text-action" type="button" id="exhibit-visitor">Preview as visitor</button>
+  </div>
+  <button class="text-action" type="button" id="exhibit-return" hidden>Back to owner view</button>
+ </dialog>
  <dialog id="object-editor" aria-labelledby="object-title"><form id="object-form">
  <div class="dialog-head"><p class="folio">LOCAL DRAFT</p><button data-close="object-editor" type="button" class="text-action">Close</button></div>
  <h2 id="object-title">Add to your world</h2><p class="soft">Turn a chapter of your life into a milestone, or place something you made in the Creations district. This stays on this device until you share it.</p>

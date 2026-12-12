@@ -1,3 +1,4 @@
+import {exhibitSpec,paintExhibit,FEATURED_EXHIBIT} from './exhibit.js';
 import {BUILD_KITS,buildingBlueprint,parseBuildingBlueprint} from './building-blueprint.js';
 import {initWorkshopCrew} from './workshop-crew.js';
 import {rememberSurface,returnToSurface,terrainFoundation,drawCampusOnTerrain,workshopGuideAnchor} from './landmark-state.js';
@@ -23,7 +24,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  const asset=path=>new URL(path,import.meta.url).href;
  const canvas=document.getElementById('sphere'), canvasCtx=canvas.getContext('2d');
  const surfaceGuide=document.getElementById('surface-guide');let surfaceGuideArrived=false;
- const viewport=canvas.closest('.planet');
+ const viewport=canvas.closest('.planet'), exhibitPins=new Map();
  viewport.addEventListener('scroll',()=>{ if(viewport.scrollTop)viewport.scrollTop=0; });
  if(!canvasCtx)return;
  const by=id=>document.getElementById(id), ctx=canvasCtx;
@@ -135,7 +136,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
      if(c.id==='arthera'&&mode==='seed')guidePoint=workshopGuideAnchor(foundation,size,c.view.mirror);
      if(c.id===walkSession?.target)lane=routeLane(x,size,foundation.width);
      painted.push(c);
-     const pin=landmarkPins.get(c.id);
+     const pin=landmarkPins.get(c.id)??exhibitPins.get(c.id);
      if(!pin)continue;
      pin.style.left=(100*hit.left/size).toFixed(2)+'%';pin.style.top=(200*hit.top/size).toFixed(2)+'%';
    }
@@ -146,6 +147,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
      if(!surfaceGuideArrived){surfaceGuideArrived=true;surfaceGuide.dataset.arrival='once';}
    }else delete surfaceGuide.dataset.arrival;
    for(const [id,pin] of landmarkPins)pin.hidden=!started||!painted.some(c=>c.id===id);
+   for(const [id,pin] of exhibitPins)pin.hidden=!started||!painted.some(c=>c.id===id);
    if(mode==='seed'){
      const primary=painted.reduce((a,b)=>!a||Math.abs(b.view.x-size/2)<Math.abs(a.view.x-size/2)?b:a,null);
      show(primary?CHAPTER_LANDMARKS.indexOf(primary.id):norm(Math.floor(turn/unit)));
@@ -293,7 +295,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  function tick(){
    const now=performance.now();
    const elapsed=last?Math.max(0,(now-last)/1000):0, dt=Math.min(.1,elapsed);last=now;
-   if(spinning&&!grab&&!document.hidden&&!document.querySelector('dialog[open]')&&!avatarHover&&!(!surfaceGuide.hidden&&surfaceGuide.matches(':hover'))&&!Array.from(landmarkPins.values()).some(pin=>!pin.hidden&&pin.matches(':hover'))&&!by('journey-places').open&&![by('avatar-hit'),by('journey-enter'),surfaceGuide,...landmarkPins.values()].includes(document.activeElement)&&now>=resumeAt){
+   if(spinning&&!grab&&!document.hidden&&!document.querySelector('dialog[open]')&&!avatarHover&&!(!surfaceGuide.hidden&&surfaceGuide.matches(':hover'))&&![...landmarkPins.values(),...exhibitPins.values()].some(pin=>!pin.hidden&&pin.matches(':hover'))&&!by('journey-places').open&&![by('avatar-hit'),by('journey-enter'),surfaceGuide,...landmarkPins.values(),...exhibitPins.values()].includes(document.activeElement)&&now>=resumeAt){
      const ramp=resumeAt?Math.min(1,(now-resumeAt)/480):1;
      const eased=ramp*ramp*(3-2*ramp);
      turn+=dt*unit/7.5*eased*(active?.style?.speed??1);phase+=dt*.68*eased;
@@ -437,6 +439,11 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
        const locate=document.createElement('button');locate.type='button';locate.className='text-action';locate.textContent='See on planet';
        locate.setAttribute('aria-label','See '+part.text+' on planet');locate.onclick=()=>focusBuilding(part.building);
        li.append(locate);
+       const enter=document.createElement('button');enter.type='button';enter.className='text-action';
+       enter.textContent=part.exhibit?'View featured work':'Open building';
+       enter.setAttribute('aria-label','Open '+part.text);
+       enter.onclick=()=>showExhibit(part);
+       li.append(enter);
      }
      if(mode==='own'){
        if(part.building&&!part.archived){const edit=document.createElement('button');edit.type='button';edit.className='text-action';edit.textContent='Edit building';edit.onclick=()=>editBuilding(part);li.append(edit);}
@@ -445,7 +452,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
        button.onclick=()=>{
          if(part.archived&&part.building&&occupant(owned.marks,part.building.plot,part.id)){notice('That plot already has a building. Move it before restoring this one.');return;}
          persist({...owned,marks:owned.marks.map(m=>m.id===part.id?{...m,archived:!m.archived}:m)});
-         active=owned;syncRouteStudio();faces.splice(0,faces.length,...optionsForWorld(active));displayed=-1;zonePage=0;show(i);draw();
+         active=owned;syncExhibitPins();syncRouteStudio();faces.splice(0,faces.length,...optionsForWorld(active));displayed=-1;zonePage=0;show(i);draw();
          by('district-nav').querySelector('[data-zone="'+i+'"]').focus();
        };li.append(button);
        if(part.archived){
@@ -489,7 +496,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
   const palette={sand:['#fff0ca','#f1cf9d','#a780b9'],moss:['#efebd4','#9de1ac','#497c65'],lilac:['#fff0e8','#c9bdff','#7957ad']};
   const c=palette[active?.avatar.outfit??'sand'],g=by('walker-face');
   g.querySelector('circle').setAttribute('fill',skinColours[appearance(active?.avatar.appearance).skin]);paintTraits(walkerTraits,active?.avatar.appearance);g.querySelector(':scope > path').setAttribute('fill',c[1]);g.querySelector('rect').setAttribute('fill',c[2]);g.querySelector('#stride-front').setAttribute('stroke',c[1]);
-  syncRouteStudio();show(0);draw();restart();
+  syncExhibitPins();syncRouteStudio();show(0);draw();restart();
  }
  const skinColours={porcelain:'#fff0ca',warm:'#dba174',brown:'#a26b4a',deep:'#69422e'};
  const outfitColours={sand:'#f1cf9d',moss:'#9de1ac',lilac:'#c9bdff'};
@@ -811,6 +818,8 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    by('building-title').textContent=part?'Edit your building':'Design a building';
    by('building-save').textContent=part?'Save changes':'Place building';
    by('building-name').value=part?.text??'';by('building-gallery-note').value=part?.details??'';
+   for(const key of ['title','description','url'])by('building-exhibit-'+key).value=part?.exhibit?.[key]??'';
+   by('building-exhibit-fields').open=Boolean(part?.exhibit);
    const b=part?.building;
    for(const [key,value] of Object.entries(b??{}))if(key!=='plot')by('building-'+key).value=String(value);
    const list=by('building-plots');list.replaceChildren();
@@ -834,14 +843,62 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
      const b=buildingInput(),text=D.str(by('building-name').value,64);
      if(!b||!text||occupant(owned.marks,b.plot,editingBuilding?.id))throw Error('Choose a name and an available plot.');
      if(!editingBuilding&&owned.marks.length>=CAPACITY)throw Error('Your world is full. Remove an archived object first.');
-     const mark={id:editingBuilding?.id??D.id(),worldId:owned.id,text,author:owned.avatar.name,kind:'creation',shape:'beacon',archived:false,details:D.str(by('building-gallery-note').value,220),building:b};
+     const values=Object.fromEntries(['title','description','url'].map(key=>[key,by('building-exhibit-'+key).value.trim()]));
+     const exhibit=Object.values(values).some(Boolean)?exhibitSpec(values):null;
+     if(Object.values(values).some(Boolean)&&!exhibit){
+       by('building-exhibit-fields').open=true;
+       by('building-exhibit-title').focus();
+       throw Error('Add a work title and a valid HTTPS link. The description is optional.');
+     }
+     const mark={...(exhibit?{exhibit}:{}),id:editingBuilding?.id??D.id(),worldId:owned.id,text,author:owned.avatar.name,kind:'creation',shape:'beacon',archived:false,details:D.str(by('building-gallery-note').value,220),building:b};
      persist({...owned,marks:editingBuilding?owned.marks.map(m=>m.id===mark.id?mark:m):[...owned.marks,mark]});
      close(buildDialog);render('own',owned);focusBuilding(b);
+     if(exhibit)showExhibit(mark);
      notice(disk?'Building placed on plot '+(b.plot+1)+'. Saved on this device.':'Building placed for this session. Storage is unavailable.');
    }catch(err){by('building-error').textContent=err.message;}
  };
  const open=d=>{if(!d.open)d.showModal();},close=d=>{if(d.open)d.close();};
  for(const b of document.querySelectorAll('[data-close]'))b.onclick=()=>close(by(b.dataset.close));
+ const exhibitDialog=by('exhibit-dialog');
+ let exhibitPart=null;
+ function showExhibit(part,visitor=false){
+   const present=active?.marks?.find(m=>m.id===part.id&&!m.archived&&m.building);
+   if(!present)return;
+   exhibitPart=present;
+   const owner=mode==='own'&&!visitor;
+   by('exhibit-context').textContent=visitor?'VISITOR PREVIEW · NOT PUBLISHED':owner?'YOUR BUILDING · LOCAL DRAFT':'FEATURED WORK';
+   by('exhibit-building-title').textContent=present.text;
+   by('exhibit-empty').hidden=Boolean(present.exhibit);
+   by('exhibit-content').hidden=!present.exhibit;
+   paintExhibit(by('exhibit-content'),present.exhibit);
+   by('exhibit-owner-actions').hidden=!owner;
+   by('exhibit-visitor').hidden=!present.exhibit;
+   by('exhibit-return').hidden=!visitor;
+   open(exhibitDialog);
+ }
+ by('exhibit-edit').onclick=()=>{
+   const part=exhibitPart;
+   if(mode!=='own'||!part)return;
+   close(exhibitDialog);editBuilding(part);
+   by('building-exhibit-fields').open=true;by('building-exhibit-title').focus();
+ };
+ by('exhibit-visitor').onclick=()=>{if(exhibitPart){showExhibit(exhibitPart,true);by('exhibit-return').focus();}};
+ by('exhibit-return').onclick=()=>{if(exhibitPart){showExhibit(exhibitPart);by('exhibit-visitor').focus();}};
+ function syncExhibitPins(){
+   for(const pin of exhibitPins.values())pin.remove();
+   exhibitPins.clear();
+   for(const part of active?.marks??[]){
+     if(!part.building||part.archived)continue;
+     const pin=document.createElement('button'),label=document.createElement('span');
+     pin.type='button';pin.hidden=true;pin.className='campus-pin exhibit-pin';
+     pin.setAttribute('aria-label','Enter '+part.text);
+     pin.setAttribute('aria-haspopup','dialog');
+     label.textContent=part.text;pin.append(label);viewport.append(pin);
+     pin.onclick=()=>showExhibit(part);
+     exhibitPins.set(part.id,pin);
+   }
+ }
+ paintExhibit(by('workshop-exhibit'),FEATURED_EXHIBIT);
  function openWorldStudio(){
   by('studio-title').textContent=owned?'Edit your world':'Create a world';
   by('studio-save').textContent=owned?'Save changes':'Create my world';
@@ -1255,8 +1312,10 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  function publicCandidate(){
    const linkTypes=[...by('public-link-choices').querySelectorAll('input:checked')].map(input=>input.value);
    const id=by('submission-id').value.trim();
-   const buildingIds=[...by('public-building-choices').querySelectorAll('input:checked')].map(input=>input.value);
-   return publicCharacter(owned,id,{bio:by('public-bio').checked,linkTypes,buildingIds});
+   const lists=by('public-building-choices');
+   const buildingIds=[...lists.querySelectorAll('input[data-building]:checked')].map(input=>input.value);
+   const exhibitIds=[...lists.querySelectorAll('input[data-exhibit]:checked')].map(input=>input.value);
+   return publicCharacter(owned,id,{bio:by('public-bio').checked,linkTypes,buildingIds,exhibitIds});
  }
  function validatedPublic(candidate){
    const c=parsePlanetPack(JSON.stringify(candidate));
@@ -1278,6 +1337,16 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
      name.append(document.createTextNode(item.type));address.textContent=item.url;
      row.append(name,address);links.append(row);
    }
+   const works=by('public-preview-exhibits');works.replaceChildren();
+   for(const item of candidate.world.buildings??[]){
+     if(!item.exhibit)continue;
+     const li=document.createElement('li'),label=document.createElement('strong'),url=document.createElement('span');
+     label.textContent=item.name+' · '+item.exhibit.title;url.textContent=item.exhibit.url;
+     li.append(label,url);
+     if(item.exhibit.description){const copy=document.createElement('span');copy.textContent=item.exhibit.description;li.append(copy);}
+     works.append(li);
+   }
+   works.hidden=!works.children.length;
    problem.textContent='';download.disabled=true;
    if(!candidate.id)return;
    try{validatedPublic(candidate);download.disabled=false;}catch(err){problem.textContent=err.message;}
@@ -1291,7 +1360,15 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    for(const mark of owned.marks.filter(m=>m.building&&!m.archived)){
      const label=document.createElement('label'),input=document.createElement('input');
      label.className='checkline';input.type='checkbox';input.value=mark.id;
+     input.dataset.building='true';
      label.append(input,document.createTextNode('Building: '+mark.text));buildings.append(label);
+     if(mark.exhibit){
+       const work=document.createElement('label'),choice=document.createElement('input');
+       work.className='checkline exhibit-choice';choice.type='checkbox';choice.dataset.exhibit='true';
+       choice.value=mark.id;choice.disabled=true;
+       work.append(choice,document.createTextNode('Include work: '+mark.exhibit.title));buildings.append(work);
+       input.addEventListener('input',()=>{choice.disabled=!input.checked;if(choice.disabled)choice.checked=false;});
+     }
    }
    for(const item of owned.avatar.links){
      const label=document.createElement('label'),input=document.createElement('input');
@@ -1375,7 +1452,9 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
      const plots=by('planet-pack-plots');
      for(const mark of w.marks){
        const li=document.createElement('li'),b=mark.building;
-       li.textContent='Plot '+(b.plot+1)+' · '+mark.text+' · '+b.style+', '+b.floors+' floor'+(b.floors===1?'':'s');plots.append(li);
+       li.textContent='Plot '+(b.plot+1)+' · '+mark.text+' · '+b.style+', '+b.floors+' floor'+(b.floors===1?'':'s');
+       if(mark.exhibit){const work=document.createElement('div');work.className='exhibit-card';paintExhibit(work,mark.exhibit);li.append(work);}
+       plots.append(li);
      }
      const map=by('planet-pack-map');map.hidden=!w.marks.length;
      const ctx=map.getContext('2d');
