@@ -1,3 +1,4 @@
+import {buildingSpec,PLOTS} from './planet-construction.js';
 import {planetStyle} from './planet-style.js';
 import { appearance, appearanceOptions } from './world-zones.js';
 export const palettes = ['snow', 'ember', 'tide'];
@@ -40,7 +41,7 @@ export function checkCharacter(item, filename) {
   if (filename && filename !== id + '.json') fail('The filename must be ' + id + '.json.');
   plain(name, 44, 'Display name'); plain(bio, 150, 'Bio', true);
   if (!outfits.includes(outfit)) fail('Pick a supported outfit.');
-  record(world, ['name', 'palette', 'rule', 'style'], 'World');
+  record(world, ['name', 'palette', 'rule', 'style', 'buildings'], 'World');
   plain(world.name, 46, 'World name');
   if (!palettes.includes(world.palette) || !behaviours.includes(world.rule)) fail('Pick a supported palette and particle rule.');
   if (!Array.isArray(links) || links.length > 5) fail('Use up to five optional social links.');
@@ -56,5 +57,37 @@ export function checkCharacter(item, filename) {
         !hosts[pair.type].includes(u.hostname) || u.pathname === '/' ||
         /[%\\]/.test(u.pathname)) fail('Use a public HTTPS profile URL, without tracking parameters.');
   }
-  return {version,id,name,bio,outfit,...(look?{appearance:look}:{}),world:{name:world.name,palette:world.palette,rule:world.rule,...(Object.hasOwn(world,'style')?{style:planetStyle(world.style)}:{})},links:links.map(({type,url})=>({type,url}))};
+  let buildings;
+  if(Object.hasOwn(world,'buildings')){
+    if(!Array.isArray(world.buildings)||world.buildings.length>PLOTS.length)fail('Use up to eight public buildings.');
+    const plots=new Set();
+    buildings=world.buildings.map(item=>{
+      record(item,['name','plot','style','colour','floors','heading'],'Building');
+      const buildingName=plain(item.name,64,'Building name'),spec=buildingSpec(item);
+      if(!spec)fail('Use a built-in building with a valid plot, material, height and facing.');
+      if(plots.has(spec.plot))fail('Only one building per plot.');
+      plots.add(spec.plot);
+      return {name:buildingName,...spec};
+    });
+  }
+  return {version,id,name,bio,outfit,...(look?{appearance:look}:{}),world:{name:world.name,palette:world.palette,rule:world.rule,...(Object.hasOwn(world,'style')?{style:planetStyle(world.style)}:{}),...(buildings?{buildings}:{})},links:links.map(({type,url})=>({type,url}))};
+}
+
+export const PLANET_PACK_MAX_BYTES=4096;
+export function parsePlanetPack(raw,filename){
+  if(typeof raw!=='string'||new TextEncoder().encode(raw).length>PLANET_PACK_MAX_BYTES)
+    fail('Keep the planet pack to 4 KiB or less.');
+  let data;
+  try{data=JSON.parse(raw);}catch{fail('Use valid JSON without a Markdown code fence.');}
+  return checkCharacter(data,filename);
+}
+
+// Render reviewed and locally previewed worlds with the same building layout.
+export function communityWorld(character){
+  const {id,name,bio,outfit,appearance,links,world}=character,worldId='published-'+id;
+  return {id:worldId,name:world.name,theme:world.palette,rule:world.rule,style:world.style,
+    avatar:{name,bio,outfit,appearance,links},marks:(world.buildings??[]).map(item=>({
+      id:worldId+'-plot-'+item.plot,worldId,text:item.name,author:name,kind:'creation',
+      shape:'beacon',archived:false,details:'',building:buildingSpec(item)
+    }))};
 }

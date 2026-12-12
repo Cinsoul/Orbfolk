@@ -516,3 +516,12 @@ body[data-entry="active"][data-world-view="own"] .orbital{width:min(955px,100%,m
 .profile-recovery .soft{margin:0 0 8px}
 .profile-recovery .profile-actions button{min-height:44px}
 #profile-import-status:not(:empty){margin-top:10px}
+
+#planet-pack-open{min-height:44px}
+#planet-pack-preview{margin-top:1rem}
+#planet-pack-preview[hidden]{display:none}
+#planet-pack-plots{padding-left:1.35rem}
+#planet-pack-plots li{margin:.35rem 0}
+
+#planet-pack-map{display:block;width: min(100%,220px);height:auto}
+#planet-pack-map[hidden]{display:none}
