@@ -477,6 +477,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
   mode=m;document.body.dataset.worldView=m;syncExplorerAccess();active=w;displayed=-1;turn=0;phase=0;tilt=.376;
   faces.splice(0,faces.length,...(active?optionsForWorld(active):seedFaces));
   by('world-name').textContent=active?active.name:FIRST_WORLD.world.name;
+  by('first-building').hidden=m!=='own'||!active||active.marks.some(mark=>Boolean(mark.building));
   by('world-mode').textContent=m==='seed'?'PERSONAL WORLD':m==='community'?'COMMUNITY WORLD · REVIEWED PROFILE':m==='own'?(disk?'LOCAL STUDIO · SAVED ON THIS DEVICE':'LOCAL STUDIO · NOT SAVED'):'VISITOR COPY · OFFLINE';
   by('studio-open').textContent=mode==='own'?'Edit world':'My world';
   by('world-tools').hidden=!active;by('world-tools').open=mode==='own';
@@ -825,7 +826,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    buildingForm.querySelector('button[type="submit"]').disabled=!chosen;
    open(buildDialog);previewBuilding();drawPlotMap();announcePlot(null);
  }
- by('build-open').onclick=()=>editBuilding();
+ by('first-building-open').onclick=by('build-open').onclick=()=>editBuilding();
  buildingForm.onchange=()=>{previewBuilding();drawPlotMap();announcePlot(null);};
  buildingForm.onsubmit=e=>{
    e.preventDefault();if(mode!=='own'||!owned)return;
@@ -856,6 +857,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  }
  function openMine(){
    if(!owned){openWorldStudio();return;}
+   startExperience();
    if(mode!=='own'){notice('');render('own',owned);}
    by('world-name').focus({preventScroll:true});
  }
@@ -867,7 +869,8 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
   persist({...history,style:draftStyle,id:owned?.id??D.id(),name:by('world-input').value,theme:owned?.theme??'snow',rule:by('rule-input').value,marks:owned?.marks??[],route:owned?.route,
     avatar:{...(owned?.avatar??profileDraft),name:owned?.avatar.name??by('avatar-name').value,outfit:by('outfit-input').value,appearance:readLook()}});
   if(profileDraft&&disk){profileDraft=null;try{localStorage.removeItem(profileDraftKey);}catch{}}
-  close(studio);render('own',owned);notice(disk?(nameMatch?'Draft saved locally. Choose a different name before publishing.':'Draft saved on this device.'):'Storage unavailable here. Export a copy before closing.');
+  const first=!started;
+  close(studio);startExperience();render('own',owned);if(first)by('world-name').focus({preventScroll:true});notice(disk?(nameMatch?'Draft saved locally. Choose a different name before publishing.':'Draft saved on this device.'):'Storage unavailable here. Export a copy before closing.');
  }catch(err){by('studio-error').textContent=err.message;}};
  function syncExplorerAccess(){
    by('avatar-hit').hidden=!explorerProfileEnabled(started,mode);
@@ -1421,7 +1424,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  function startExperience(withHint=false){
     if(started)return;
     started=true;document.body.dataset.entry='active';document.body.dataset.worldView=mode;
-    by('start-explore').hidden=true;by('world-heading').hidden=false;by('header-actions').hidden=false;
+    by('start-explore').hidden=true;by('start-create').hidden=true;by('world-heading').hidden=false;by('header-actions').hidden=false;
     by('started-content').hidden=false;by('quiet-footer').hidden=false;by('orbit-banner').hidden=false;by('hint').hidden=false;syncExplorerAccess();canvas.tabIndex=0;
     if(withHint&&!seen&&!motion.matches){gesture.hidden=false;setTimeout(hideGesture,3500);}
     draw();
@@ -1433,6 +1436,9 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  },true);
  by('start-explore').onclick=()=>{startExperience(true);by('world-name').focus({preventScroll:true});};
  by('start-explore').disabled=false;
+ by('start-create').textContent=owned?'Enter my world':'Create my world';
+ by('start-create').onclick=openMine;
+ by('start-create').disabled=false;
  function openCommunity(restoreVisit=false){
     startExperience();
     if(!restoreVisit){scope='following';directoryIndex=0;by('world-search').value='';by('world-flow').value='';}

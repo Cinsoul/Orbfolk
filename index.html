@@ -11,7 +11,11 @@
   <div class="world-heading" id="world-heading" hidden><p id="world-mode" class="folio">PERSONAL WORLD</p><h1 id="world-name" tabindex="-1">Particle</h1></div>
   <div class="intro-action">
     <h1 aria-label="Every person is a world."><span>Every person</span> <span>is a world<span class="hero-period">.</span></span></h1>
-    <button class="primary" type="button" id="start-explore" disabled>Start exploring</button>
+    <div class="welcome-actions">
+      <button class="primary" type="button" id="start-explore" disabled>Explore Particle</button>
+      <button class="secondary" type="button" id="start-create" disabled>Create my world</button>
+    </div>
+    <p class="welcome-note">No account needed to start.</p>
   </div>
   <div class="orbital">
     <div class="sr" id="orbit-banner" hidden aria-label="Current journey chapter">
@@ -117,6 +121,10 @@
     </div></details>
   </div>
   <p class="world-status" role="status" id="world-status"></p>
+  <section class="first-building" id="first-building" hidden aria-label="Add your first building">
+   <div><strong>Make a place for one thing</strong><p>A school, a project, or a room to show your work. Start with an empty plot.</p></div>
+   <button class="secondary" type="button" id="first-building-open">Place your first building</button>
+  </section>
   <section class="route-studio" id="creative-walk-preview" hidden aria-label="Unsaved route proposal">
     <p id="creative-walk-status" role="status">Preview only. Nothing has been saved.</p>
     <button id="creative-walk-back" type="button" class="secondary">Back to proposal</button>
