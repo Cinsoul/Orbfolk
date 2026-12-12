@@ -23,3 +23,21 @@ export function parseWorkshopDelivery(raw,item){
  if(!Array.isArray(d.shots)||d.shots.length!==3)throw Error('Include exactly three shots.');
  return Object.freeze({...d,title:plain(d.title,100),shots:Object.freeze(d.shots.map(s=>plain(s,180))),post:plain(d.post,280)});
 }
+
+// Plain text makes this downloadable without rendering untrusted creative markup.
+export function approvedReleaseText(handoff,receipt){
+ const {phase,item,delivery}=handoff;
+ if(!['accepted','exhibit'].includes(phase)||!item?.sha||!delivery)throw Error('Approve a real creative result before exporting.');
+ const {source}=workshopBriefFile(receipt);
+ if(source.pull!==item.number||source.sha!==item.sha)throw Error('The source changed. Approve a result for the new revision.');
+ if(!Number.isSafeInteger(source.verifiedChecks)||source.verifiedChecks<1)throw Error('No verified checks for this revision.');
+ const draft=parseWorkshopDelivery(JSON.stringify(delivery),receipt);
+ const url='https://github.com/Cinsoul/Orbfolk/pull/'+source.pull+'/commits/'+source.sha;
+ return [
+  'ORBFOLK WORKSHOP — APPROVED FOR MANUAL REVIEW',draft.title,'',
+  'SOURCE','Orbfolk PR #'+source.pull,url,'Commit: '+source.sha,'Passing checks at export: '+source.verifiedChecks,'',
+  'DEMO SHOT LIST',...draft.shots.map((shot,i)=>(i+1)+'. '+shot),'',
+  'POST DRAFT',draft.post,'',
+  'Local approval only. This file does not publish, send or certify the creative claims. Review before sharing.'
+ ].join('\n')+'\n';
+}
