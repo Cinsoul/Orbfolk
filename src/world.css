@@ -325,9 +325,14 @@ body[data-entry="active"] .world-heading{margin-bottom:clamp(18px,3.2svh,38px)}
  body[data-entry="intro"] .intro-action{margin-bottom:32px}
 }
 
-/* Personal worlds get more of the viewport; the welcome entry stays quiet. */
+/* Enlarge the stage rather than zooming the canvas. The terrain keeps its
+   headroom and projected buildings, walker, hit areas and guide stay aligned. */
 body[data-entry="active"][data-world-view="seed"] .orbital,
-body[data-entry="active"][data-world-view="own"] .orbital{width:min(955px,100%,max(490px,calc(200svh - 490px)))}
+body[data-entry="active"][data-world-view="own"] .orbital{width:min(1040px,100%,max(490px,calc(200svh - 490px)))}
+@media(max-width:690px) and (orientation:portrait){
+ body[data-entry="active"][data-world-view="seed"] .orbital,
+ body[data-entry="active"][data-world-view="own"] .orbital{width:min(100% + 24px,100vw - 8px)}
+}
 .my-profile{width:min(510px,calc(100% - 28px))}
 .profile-actions,.community-scopes,.community-card-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .community-scopes{margin:0 0 12px}
