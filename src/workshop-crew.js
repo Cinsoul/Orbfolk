@@ -1,13 +1,13 @@
-import {workshopBriefFile,approvedReleaseText} from './workshop-delivery.js';
+import {workshopBriefFile,approvedReleaseText,frameStarterDraft} from './workshop-delivery.js';
 import {HANDOFF_LABELS, workerStatus, workshopHandoff} from './workshop-handoff.js';
 import {readWorkshopSource, SourceProblem} from './workshop-source.js';
 
 const roles={
  rivet:'Rivet prepares a traceable version of the prototype for handoff.',
- frame:'Frame checks the handoff and presents approved work in the private preview.',
+ frame:'Frame prepares a local demo outline from the checked PR, then waits for your review.',
 };
 
-export function initWorkshopCrew(panel,{sendWorker=(_id,_station,_label,work)=>work(),onChange=()=>{}}={}) {
+export function initWorkshopCrew(panel,{sendWorker=(_id,_station,_label,work,after)=>{Promise.resolve(work()).then(after);return true;},onChange=()=>{}}={}) {
  const by=id=>panel.querySelector('#crew-'+id);
  const role=by('role'),note=by('check'),evidence=by('evidence');
  const accept=by('approve'),revise=by('return'),reset=by('reset');
@@ -40,7 +40,7 @@ export function initWorkshopCrew(panel,{sendWorker=(_id,_station,_label,work)=>w
   by('work-status').textContent=queued&&!request?'Worker is walking to the work site.':phase==='idle'&&!item&&!request?'No active work order. The crew is out on the planet.':
      phase==='returned'&&handoff.returnedTo==='frame'?'Returned to Frame for a showcase revision. Engineering evidence is unchanged.':
      phase==='returned'&&handoff.returnedTo==='rivet'?'Returned to Rivet for engineering changes. The current showcase is no longer ready for review.':
-     phase==='review'&&item?.sha?(delivery?'Review the imported draft against the checked revision.':'Engineering checks passed. Bring back a creative result before approving.'):
+     phase==='review'&&item?.sha?(delivery?'Review the draft against the checked revision.':'Engineering checks passed. Frame can prepare a private demo outline.'):
      phase==='accepted'?'Approved for local preview. You still decide whether to open the display stand.':status;
   by('work-title').textContent=item?.title??'From prototype to Demo';
   by('item').hidden=!item;
@@ -48,6 +48,7 @@ export function initWorkshopCrew(panel,{sendWorker=(_id,_station,_label,work)=>w
   deliverable.hidden=!['review','accepted','exhibit'].includes(phase)||Boolean(item?.sha);
   const actual=by('actual-delivery');
   actual.hidden=!delivery||!['review','accepted','exhibit'].includes(phase);
+  by('actual-origin').textContent=handoff.origin==='starter'?'FRAME · LOCAL OUTLINE':'FRAME · IMPORTED DRAFT';
   by('actual-title').textContent=delivery?.title??'';
   by('actual-post').textContent=delivery?.post??'';
   const shots=by('actual-shots');shots.replaceChildren();
@@ -83,9 +84,15 @@ export function initWorkshopCrew(panel,{sendWorker=(_id,_station,_label,work)=>w
   queued=true;paint();
   const sent=sendWorker(id,station,label,async()=>{
    try{return await verify(action,true);}finally{queued=false;paint();}
-  });
+  },succeeded=>{
+   if(action==='load'&&succeeded&&handoff.phase==='review'&&!handoff.delivery)sendDraft();
+  },{follow:action!=='draft'});
   if(sent===false){queued=false;paint();return false;}
   return true;
+ }
+ function sendDraft(){
+  return handoff.phase==='review'&&Boolean(handoff.item?.sha)&&!handoff.delivery
+    &&dispatch('frame','showcase','Preparing a private demo outline','draft');
  }
  async function verify(action,fromPlanet=false){
   if(request||(!fromPlanet&&(!panel.open||queued))||(action==='approve'&&(handoff.phase!=='review'||!handoff.delivery)))return false;
@@ -109,6 +116,11 @@ export function initWorkshopCrew(panel,{sendWorker=(_id,_station,_label,work)=>w
     if(handoff.phase==='stale')handoff.reset();
     if(!handoff.beginReal(receipt))return false;
     handoff.progress('review');paint();
+   }else if(action==='draft'){
+    if(handoff.phase!=='review'||handoff.delivery||handoff.item?.sha!==receipt.sha)return false;
+    handoff.attachDelivery(JSON.stringify(frameStarterDraft(receipt)),'starter');
+    setNote('Private outline ready. Review it before approving. Nothing was recorded or published.');
+    paint();
    }else if(action==='approve'&&handoff.decide(true)){paint();focus=exhibit;}
    else if(action==='exhibit'&&handoff.exhibit()){paint();focus=recheck;}
    else if(action==='export'){
@@ -180,7 +192,7 @@ export function initWorkshopCrew(panel,{sendWorker=(_id,_station,_label,work)=>w
  reset.onclick=()=>{resetWork();live.focus({preventScroll:true});};
  paint();
  return {close(){panel.open=false;},reset:resetWork,select,importDelivery,
-  snapshot:()=>({phase:handoff.phase,item:handoff.item,delivery:handoff.delivery,returnedTo:handoff.returnedTo,busy:Boolean(request||queued),note:note.textContent}),
+  snapshot:()=>({phase:handoff.phase,item:handoff.item,delivery:handoff.delivery,origin:handoff.origin,returnedTo:handoff.returnedTo,busy:Boolean(request||queued),note:note.textContent}),
   assign(number){
    if(!handoff.item){
     if(!Number.isSafeInteger(number)||number<1||number>9999999)return false;
@@ -188,6 +200,7 @@ export function initWorkshopCrew(panel,{sendWorker=(_id,_station,_label,work)=>w
    }else if(handoff.phase!=='stale'&&!(handoff.phase==='returned'&&handoff.returnedTo==='rivet'))return false;
    return dispatch('rivet','arthera','Checking public pull request','load');
   },
+  sendDraft,
   approve(){return verify('approve',true);},
   showcase(){return handoff.phase==='accepted'&&dispatch('frame','showcase','Verifying the approved showcase','exhibit');},
   downloadBrief(){
