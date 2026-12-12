@@ -27,8 +27,14 @@ export function surfaceCrew(){
  }
  return {
    workers,
+   add(id,member,index){
+     if(workers.some(w=>w.id===id))return null;
+     const points=Object.values(paths)[index%2].map(([lon,lat])=>[lon+(index>1?.23:0),lat-(index>1?.12:0)]);
+     const worker={...make(id,points),...member};workers.push(worker);return worker;
+   },
    assign(id,station,arriveAt,reduced=false){
-     const w=workers.find(w=>w.id===id),target=Object.hasOwn(CREW_STATIONS,station)?CREW_STATIONS[station]:null;
+     const w=workers.find(w=>w.id===id),target=w?.worldId&&station?.point?.length===3&&station.point.every(Number.isFinite)?station:
+       Object.hasOwn(CREW_STATIONS,station)?CREW_STATIONS[station]:null;
      if(!w||!target||w.job||typeof arriveAt!=='function')return false;
      w.job={station,arrive:arriveAt};w.state='heading';place(w,target.point);
      if(reduced||!w.plan)arrive(w);
@@ -39,9 +45,10 @@ export function surfaceCrew(){
      if(!w?.job)return false;
      w.job=null;w.plan=null;w.pose={...w.pose,moving:false};w.state='roaming';w.wait=1.4;return true;
    },
-   clear(){for(const w of workers){w.job=null;w.plan=null;w.pose={...w.pose,moving:false};w.state='roaming';w.wait=.7;}},
-   advance(dt,reduced=false){
+   clear(show=()=>true){for(const w of workers){if(!show(w))continue;w.job=null;w.plan=null;w.pose={...w.pose,moving:false};w.state='roaming';w.wait=.7;}},
+   advance(dt,reduced=false,show=()=>true,jobDt=dt){
      for(const w of workers){
+       if(!show(w))continue;
        if(w.state==='working')continue;
        if(reduced){if(w.state==='heading')arrive(w);else w.pose={...w.pose,moving:false};continue;}
        if(!w.plan){
@@ -49,8 +56,8 @@ export function surfaceCrew(){
          place(w,w.path[w.next]);w.next=(w.next+1)%w.path.length;
          if(!w.plan){w.wait=.3;continue;}
        }
-       const speed=w.job?1.8:.85;
-       w.elapsed=Math.min(w.plan.duration,w.elapsed+dt*speed);
+       const step=w.job?jobDt*Math.max(1.8,w.plan.duration/4.5):dt*.85;
+       w.elapsed=Math.min(w.plan.duration,w.elapsed+step);
        w.pose=sampleSurfaceWalk(w.plan,w.elapsed);
        if(w.pose.done)arrive(w);
      }
@@ -62,17 +69,19 @@ const shape='<svg viewBox="0 0 30 39" aria-hidden="true"><path d="M6 11V5h4V2h12
 
 export function mountSurfaceCrew(viewport,onSelect){
  const crew=surfaceCrew();
- for(const w of crew.workers){
+ function mount(w){
    const el=document.createElement('button');el.type='button';el.hidden=true;
    el.className='surface-worker';el.dataset.surfaceWorker=w.id;
-   el.setAttribute('aria-label',w.id==='rivet'?'Rivet, engineering worker':'Frame, showcase worker');
+   el.setAttribute('aria-label',w.name?w.name+', '+w.role:w.id==='rivet'?'Rivet, engineering worker':'Frame, showcase worker');
+   if(w.uniform)el.dataset.uniform=w.uniform;
    const art=document.createElement('span');art.innerHTML=shape;el.append(art);viewport.append(el);
    el.onclick=()=>onSelect(w.id);
    w.el=el;w.art=art;
  }
+ crew.workers.forEach(mount);
  function draw(globe,size,visible){
    for(const w of crew.workers){
-     const q=visible?projectSurfacePose(globe,w.pose):null;
+     const q=visible(w)?projectSurfacePose(globe,w.pose):null;
      w.el.hidden=!q||q.depth<.026||q.y>size*.48;
      if(w.el.hidden)continue;
      w.el.style.left=(100*q.x/size)+'%';w.el.style.top=(200*q.y/size)+'%';
@@ -85,5 +94,5 @@ export function mountSurfaceCrew(viewport,onSelect){
      w.el.dataset.state=w.state;
    }
  }
- return {...crew,draw};
+ return {...crew,draw,add(id,member,index){const w=crew.add(id,member,index);if(w)mount(w);return w;}};
 }

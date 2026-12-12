@@ -7,7 +7,7 @@ const roles={
  frame:'Frame checks the handoff and presents approved work in the private preview.',
 };
 
-export function initWorkshopCrew(panel,{sendWorker=(_id,_station,_label,work)=>work()}={}) {
+export function initWorkshopCrew(panel,{sendWorker=(_id,_station,_label,work)=>work(),onChange=()=>{}}={}) {
  const by=id=>panel.querySelector('#crew-'+id);
  const role=by('role'),note=by('check'),evidence=by('evidence');
  const accept=by('approve'),revise=by('return'),reset=by('reset');
@@ -72,27 +72,29 @@ export function initWorkshopCrew(panel,{sendWorker=(_id,_station,_label,work)=>w
   reset.hidden=!item;
   for(const b of [accept,revise,exhibit,recheck,release,unapprove,reset])b.disabled=Boolean(request||queued);
   live.disabled=Boolean(request||queued);
+  onChange();
  }
  function resetWork(){
   provenance.open=false;request?.abort();request=null;queued=false;clearTimeout(timer);handoff.reset();setNote();paint();
  }
  function dispatch(id,station,label,action){
-  if(request||queued)return;
-  if(action==='load'&&!handoff.item&&!pr.reportValidity())return;
+  if(request||queued)return false;
+  if(action==='load'&&!handoff.item&&!pr.reportValidity())return false;
   queued=true;paint();
   const sent=sendWorker(id,station,label,async()=>{
    try{return await verify(action,true);}finally{queued=false;paint();}
   });
-  if(sent===false){queued=false;paint();}
+  if(sent===false){queued=false;paint();return false;}
+  return true;
  }
  async function verify(action,fromPlanet=false){
-  if(request||(!fromPlanet&&(!panel.open||queued)))return false;
+  if(request||(!fromPlanet&&(!panel.open||queued))||(action==='approve'&&(handoff.phase!=='review'||!handoff.delivery)))return false;
   let success=false;
   const expected=action==='load'?undefined:handoff.item?.sha;
   const number=handoff.item?.number??(pr.validity.valid?Number(pr.value):NaN);
   if(action!=='load'&&!expected)return;
   const controller=new AbortController();request=controller;paint();
-  setNote('Checking the public GitHub revision and its checks…');
+  setNote('Checking the public GitHub revision and its checks…');onChange();
   const timeout=setTimeout(()=>controller.abort('timeout'),10000);
   let focus;
   try{
@@ -154,11 +156,12 @@ export function initWorkshopCrew(panel,{sendWorker=(_id,_station,_label,work)=>w
  by('creative-import').onclick=()=>{
   if(creative.hidden||request)return;
   try{
-   handoff.attachDelivery(creativeText.value);
+   importDelivery(creativeText.value);
    creativeText.value='';creativeError.textContent='Result loaded. Review it before approving.';paint();
    by('actual-title').focus({preventScroll:true});
   }catch(e){creativeError.textContent=e.message;}
  };
+ function importDelivery(raw){if(request||queued)throw Error('Wait for the current check to finish.');const result=handoff.attachDelivery(raw);paint();return result;}
  accept.onclick=()=>{
   if(handoff.item?.sha){if(handoff.delivery)return verify('approve');return;}
   if(handoff.decide(true)){paint();exhibit.focus({preventScroll:true});}
@@ -176,5 +179,21 @@ export function initWorkshopCrew(panel,{sendWorker=(_id,_station,_label,work)=>w
  recheck.onclick=()=>verify('recheck');
  reset.onclick=()=>{resetWork();live.focus({preventScroll:true});};
  paint();
- return {close(){panel.open=false;},reset:resetWork,select};
+ return {close(){panel.open=false;},reset:resetWork,select,importDelivery,
+  snapshot:()=>({phase:handoff.phase,item:handoff.item,delivery:handoff.delivery,returnedTo:handoff.returnedTo,busy:Boolean(request||queued),note:note.textContent}),
+  assign(number){
+   if(!handoff.item){
+    if(!Number.isSafeInteger(number)||number<1||number>9999999)return false;
+    pr.value=String(number);
+   }else if(handoff.phase!=='stale'&&!(handoff.phase==='returned'&&handoff.returnedTo==='rivet'))return false;
+   return dispatch('rivet','arthera','Checking public pull request','load');
+  },
+  approve(){return verify('approve',true);},
+  showcase(){return handoff.phase==='accepted'&&dispatch('frame','showcase','Verifying the approved showcase','exhibit');},
+  downloadBrief(){
+   if(creative.hidden||request||queued)return false;
+   const brief=workshopBriefFile(handoff.item);
+   downloadWorkshop(JSON.stringify(brief,null,2),'orbfolk-frame-pr-'+brief.source.pull+'.json','application/json');return true;
+  }
+ };
 }

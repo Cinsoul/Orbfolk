@@ -102,9 +102,12 @@
 </div>
 
 <div id="started-content" hidden>
-  <section id="surface-crew-card" class="surface-crew-card" aria-label="Planet worker" hidden>
-   <div><strong id="surface-crew-name"></strong><p id="surface-crew-status" role="status"></p></div>
-   <div><button type="button" class="text-action" id="surface-crew-open">Work orders</button><button type="button" id="surface-crew-close" class="text-action" aria-label="Hide worker status">Close</button></div>
+  <section id="surface-crew-card" class="surface-crew-card" aria-labelledby="surface-crew-name" hidden>
+   <header><div><p id="surface-crew-role" class="folio"></p><h2 id="surface-crew-name" tabindex="-1"></h2></div>
+    <button type="button" id="surface-crew-close" class="text-action" aria-label="Close worker card"><span aria-hidden="true">×</span></button>
+   </header>
+   <p id="surface-crew-status" role="status"></p>
+   <div id="surface-crew-content"></div>
   </section>
   <div class="world-actions" aria-label="World actions">
     <button class="primary" id="studio-open" type="button">My world</button>
@@ -115,9 +118,10 @@
       <button class="text-action" type="button" id="world-note-open" data-open-visitor-notes="world" aria-haspopup="dialog">Visitor notes</button>
       <button class="text-action" type="button" id="visit-open">Import a visit file</button>
       <button class="text-action" type="button" id="public-link-open">Share public link</button>
-      <details id="journey-places" class="journey-places"><summary>Places</summary><div><button type="button" class="text-action" data-landmark="bayes">Bayes</button><button type="button" class="text-action" data-landmark="essec">ESSEC</button><button type="button" class="text-action" data-landmark="arthera">Arthera</button><button type="button" class="text-action" data-landmark="particle-lab">Orbfolk</button></div></details>
+      <details id="journey-places" class="journey-places"><summary>Places and people</summary><div><button type="button" class="text-action" data-landmark="bayes">Bayes</button><button type="button" class="text-action" data-landmark="essec">ESSEC</button><button type="button" class="text-action" data-landmark="arthera">Arthera</button><button type="button" class="text-action" data-landmark="particle-lab">Orbfolk</button><button type="button" class="text-action" data-find-worker="rivet">Rivet</button><button type="button" class="text-action" data-find-worker="frame">Frame</button></div></details>
       <button class="text-action" type="button" id="seed-return" hidden>Back to Xindi’s world</button>
       <button class="text-action" type="button" id="export-visit" hidden>Share a visit file</button>
+      <button class="text-action" type="button" id="local-crew-open" hidden>Manage crew</button>
       <button class="text-action" type="button" id="creative-open" hidden>Collaborate by file</button>
       <button class="text-action" type="button" id="review-open" hidden>Review a landmark</button>
       <button class="text-action" type="button" id="share-character" hidden>Contribute explorer</button>
@@ -570,6 +574,17 @@
   <label>Object shape<select id="mark-shape"><option value="beacon">Beacon</option><option value="keepsake">Keepsake</option><option value="constellation">Constellation</option></select></label>
   <label>A short note (optional)<textarea id="mark-details" maxlength="220" rows="2"></textarea></label>
  <p id="mark-error" class="error" role="alert"></p><button type="submit" class="primary">Download contribution</button></form></dialog>
+ <dialog id="local-crew-dialog" aria-labelledby="local-crew-title"><form id="local-crew-form">
+  <div class="dialog-head"><p class="folio">YOUR WORLD · THIS SESSION</p><button type="button" class="text-action" data-close="local-crew-dialog">Close</button></div>
+  <h2 id="local-crew-title">Your crew</h2><p class="soft">Name a worker and give it a role, then select it on the planet to assign a task. This is a local preview, not a connected AI service.</p>
+  <ul class="local-crew-list" id="local-crew-list" aria-label="Your workers"></ul>
+  <fieldset id="local-crew-fields">
+   <label>Worker name<input id="local-crew-name" maxlength="28" required></label>
+   <label>Responsibility<input id="local-crew-role" maxlength="60" placeholder="e.g. Exhibit curator" required></label>
+   <label>Uniform<select id="local-crew-uniform"><option value="clay">Clay</option><option value="blue">Blue</option><option value="moss">Moss</option></select></label>
+   <p id="local-crew-error" class="error" role="status"></p><button type="submit" class="primary">Add worker</button>
+  </fieldset>
+ </form></dialog>
  <dialog id="building-dialog" aria-labelledby="building-title"><form id="building-form">
  <div class="dialog-head"><p class="folio">LOCAL BUILDING STUDIO</p><button data-close="building-dialog" type="button" class="text-action">Close</button></div>
  <h2 id="building-title">Design a building</h2><p class="soft">Start with a template, make it yours and choose where it sits. Nothing is added until you place it.</p>
