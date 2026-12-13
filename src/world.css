@@ -987,3 +987,9 @@ dialog.create-world{width:min(930px,calc(100% - 24px));overflow:hidden;border-ra
 .release-task-dialog .release-source-check summary{cursor:pointer;min-height:44px;align-content:center}
 .release-task-dialog .release-source-check summary small{margin-inline-start:.4rem;color:#c6c2ba;font-weight:400}
 .release-task-dialog [data-release-ci-status]:empty{display:none}
+
+/* Only Particle reserves two-finger gestures; the rest of the page still scrolls. */
+body[data-entry="active"][data-world-view="seed"] .planet,
+body[data-entry="active"][data-world-view="seed"] .planet canvas,
+body[data-entry="active"][data-world-view="seed"] .planet button{touch-action:none}
+body[data-entry="active"][data-world-view="seed"] .planet canvas[data-manual-zoom]{mask-image:none}

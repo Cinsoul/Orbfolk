@@ -1,3 +1,4 @@
+import {DEFAULT_PLANET_ZOOM,PLANET_ZOOM_MIN,PLANET_ZOOM_MAX,zoomedPlanetFrame,setPlanetZoom,wheelZoomFactor,pinchGeometry,inPlanetViewport} from './planet-zoom.js';
 import {mountReleaseTask} from './release-task-view.js';
 import {paintParticleTerrain,paintChapterInset,particleFloorRadius,founderFootPlacement} from './particle-terrain.js';
 import {paintStudioExplorer,paintPlanetExplorer} from './studio-explorer.js';
@@ -52,6 +53,26 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  const motion=matchMedia('(prefers-reduced-motion: reduce)');
  const canHover=matchMedia('(hover: hover)');
  let spinning=!motion.matches, walkSession=null, started=false;
+ let viewZoom=DEFAULT_PLANET_ZOOM,pinch=null,suppressZoomClickUntil=0;
+ const zoomPointers=new Map();
+ function canZoomPlanet(){return started&&mode==='seed';}
+ function basePlanetFrame(){
+   return planetFrame(size,turn,tilt,!started,started&&(mode==='seed'||mode==='own'),mode==='seed'?corridorLens:0);
+ }
+ function pointOnCanvas(e){
+   const rect=canvas.getBoundingClientRect();
+   return {x:e.clientX-rect.left,y:e.clientY-rect.top};
+ }
+ function zoomPlanet(requested,from,to=from,previous=viewZoom){
+   if(!canZoomPlanet()||!size)return;
+   pause();
+   viewZoom=setPlanetZoom(previous,basePlanetFrame(),size,viewport.clientHeight,requested,from,to);
+   founderBackdrop=null;
+   draw();
+ }
+ function resetPlanetZoom(){
+   viewZoom=DEFAULT_PLANET_ZOOM;founderBackdrop=null;draw();restart();
+ }
  let manualSurvey=false,corridorLens=0,founderChapter=null,founderPlaqueWidth=0;
  let particleAvatar=null, particleAvatarRequested=false;
  let founderWalk=null, founderGround=null, founderBackdrop=null, lastGroundTap=null;
@@ -113,19 +134,22 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    if(!started||mode!=='seed'||spinning||walkSession)return 0;
    // During the gesture the existing amount stays fixed. The visitor owns
    // the drag, and the camera eases only once the gesture is released.
-   if(grab)return corridorLens;
+   if(grab||viewZoom!==DEFAULT_PLANET_ZOOM)return corridorLens;
    return corridorLensStrength(turn,STARTER_BUILDINGS.essec.longitude,manualSurvey);
  }
  function lensInMotion(){
    return !document.hidden&&!document.querySelector('dialog[open]')&&Math.abs(lensTarget()-corridorLens)>.002;
  }
  function livePlanetFrame(){
-   return planetFrame(size,turn,tilt,!started,started&&(mode==='seed'||mode==='own'),mode==='seed'?corridorLens:0);
+   const base=basePlanetFrame();
+   return canZoomPlanet()?zoomedPlanetFrame(base,viewZoom,size):base;
  }
  function draw(){
    if(!size)return;
    if(motion.matches&&!document.querySelector('dialog[open]'))corridorLens=lensTarget();
    canvas.dataset.corridorLens=corridorLens.toFixed(3);
+   canvas.dataset.planetZoom=(canZoomPlanet()?viewZoom.scale:1).toFixed(4);
+   canvas.toggleAttribute('data-manual-zoom',canZoomPlanet()&&viewZoom!==DEFAULT_PLANET_ZOOM);
    const globe=livePlanetFrame();
    const {c,r,project:proj,ridgeY}=globe;
    surfaceTeam.draw(globe,size,w=>started&&visibleWorker(w),motion.matches,mode==='seed'?particleFloorRadius:undefined);
@@ -138,7 +162,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    const tint=colorValue().map(v=>Math.round(v+(255-v)*.25)).join(',');
    ctx.clearRect(0,0,size,size);
    const freezeBackdrop=hostMode&&founderWalk&&!active?.style&&!spinning&&!grab;
-   const backdropReady=freezeBackdrop&&founderBackdrop?.turn===turn&&founderBackdrop?.tilt===tilt&&founderBackdrop?.lens===corridorLens&&founderBackdrop.canvas.width===canvas.width;
+   const backdropReady=freezeBackdrop&&founderBackdrop?.turn===turn&&founderBackdrop?.tilt===tilt&&founderBackdrop?.lens===corridorLens&&founderBackdrop.zoom===viewZoom&&founderBackdrop.canvas.width===canvas.width;
    if(backdropReady){
      ctx.drawImage(founderBackdrop.canvas,0,0,size,size);
    }else if(active?.style){
@@ -164,7 +188,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
      const backdrop=founderBackdrop?.canvas??document.createElement('canvas');
      backdrop.width=canvas.width;backdrop.height=canvas.height;
      backdrop.getContext('2d').drawImage(canvas,0,0);
-     founderBackdrop={canvas:backdrop,turn,tilt,lens:corridorLens};
+     founderBackdrop={canvas:backdrop,turn,tilt,lens:corridorLens,zoom:viewZoom};
    }
    if(started&&mode==='seed')paintParticleTerrain(ctx,globe);
    const items = active ? surface : [];
@@ -184,16 +208,19 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    const candidates=mode==='seed'
      ?Object.entries(STARTER_BUILDINGS).map(([id,site])=>({id,site}))
      :(walkSession?.previewMarks??active?.marks)?.filter(m=>m.building&&!m.archived).map(m=>({id:m.id,site:customSite(m.building),building:m.building}))??[];
+   const zoomed=canZoomPlanet()&&viewZoom!==DEFAULT_PLANET_ZOOM;
    const visible=candidates.map(c=>({...c,view:projectedSite(c.site,proj,size,turn)})).filter(c=>c.view);
    const painted=[];
    const privateLots=mode==='own'&&!walkSession;
    let lane=null,flower=null;
    for(const c of (started?visible:[]).sort((a,b)=>Number(b.id===walkSession?.target)-Number(a.id===walkSession?.target)||b.view.depth-a.view.depth)){
      const {x}=c.view;
-     if(painted.some(p=>Math.abs(p.view.x-x)<size*.106)||painted.length>=(mode==='seed'?2:3))continue;
+     if((!zoomed&&painted.some(p=>Math.abs(p.view.x-x)<size*.106))||painted.length>=(mode==='seed'?2:3))continue;
      const mesh=mode==='seed'?sphericalLandmarkGeometry(globe,c.site,c.id):null;
      if(mesh){
-       if(mesh.bounds.top<0||mesh.bounds.bottom>size/2-2)continue;
+       const b=mesh.bounds;
+       if(zoomed?(b.right<0||b.left>size||b.bottom<0||b.top>viewport.clientHeight)
+                 :(b.top<0||b.bottom>size/2-2))continue;
        paintSphericalLandmark(ctx,mesh);c.meshBounds=mesh.bounds;painted.push(c);
        const work=c.id==='arthera'?flowerWork:null;
        const garden=landmarkGarden(globe,c.site,c.id,work);
@@ -222,7 +249,8 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
      c.pin=pin;c.pinTop=hit.top;
      pin.style.left=(100*hit.left/size).toFixed(2)+'%';pin.style.top=(200*hit.top/size).toFixed(2)+'%';
    }
-   for(const [id,pin] of landmarkPins)pin.hidden=!started||!painted.some(c=>c.id===id);
+   for(const [id,pin] of landmarkPins)pin.hidden=!started||!painted.some(c=>c.id===id&&(!zoomed||!c.pinPoint||
+     inPlanetViewport(c.pinPoint.left,c.pinPoint.top,size,viewport.clientHeight,10)));
    for(const [id,pin] of exhibitPins)pin.hidden=!started||!painted.some(c=>c.id===id);
    let chapterAnchor=null;
    if(mode==='seed'){
@@ -337,7 +365,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
        const gaitStep=(step,lift)=>[strideOf(step)*angularScale,(step?.lift??0)*metric/20.7+lift*angularScale];
        painted3D=particleAvatar.paint(ctx,{x:pose.x,y:pose.y,heading:0,basis:pose.basis,
         stepA:gaitStep(stride?.front,support.liftA),stepB:gaitStep(stride?.back,support.liftB),
-        swing:(stride?.arm??0)*.013,staticPose:!sample.moving,terrainSupport:true,metric});
+        swing:(stride?.arm??0)*.013,staticPose:!sample.moving,terrainSupport:true,metric:metric/viewZoom.scale});
      }
    }
    if(!realPath)delete host.dataset.groundLift;
@@ -371,12 +399,14 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
        }
      }
    }else if(tracked&&painted3D){
-     const torso=size*.044;
+     const torso=size*.044*viewZoom.scale;
      hit.style.left=(100*(tracked.x+tracked.up[0]*torso)/size).toFixed(2)+'%';
      hit.style.top=(200*(tracked.y-tracked.up[2]*torso)/size).toFixed(2)+'%';
    }else hit.style.top=(200*(bodyY-size*(role==='host'?.045:.040))/size).toFixed(2)+'%';
-   hit.style.setProperty('--hit-height',role==='host'?(size*.102).toFixed(1)+'px':'46px');
-   hit.style.setProperty('--hit-width',role==='host'?(size*.068).toFixed(1)+'px':'46px');
+   if(zoomed&&!hit.hidden&&!inPlanetViewport(parseFloat(hit.style.left)*size/100,
+       parseFloat(hit.style.top)*size/200,size,viewport.clientHeight,10))hit.hidden=true;
+   hit.style.setProperty('--hit-height',role==='host'?(size*.102*viewZoom.scale).toFixed(1)+'px':'46px');
+   hit.style.setProperty('--hit-width',role==='host'?(size*.068*viewZoom.scale).toFixed(1)+'px':'46px');
    const blossom=by('work-flower'), edge=22.5;
    const doorPoint=painted.find(({id})=>id==='arthera')?.pinPoint;
    const targets=adjacentGardenTargets(flower,doorPoint);
@@ -649,7 +679,20 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    scheduleIdle();
  });
  canvas.addEventListener('keydown',e=>{
-   if(!started)return;
+   if(!started||e.isComposing||e.metaKey||e.ctrlKey||e.altKey)return;
+   if(canZoomPlanet()&&['+','=','-','0','Add','Subtract'].includes(e.key)){
+     e.preventDefault();hideGesture();interruptIdle();
+     if(e.key==='0'){resetPlanetZoom();return;}
+     const anchor={x:size/2,y:viewport.clientHeight/2};
+     zoomPlanet(viewZoom.scale*(['-','Subtract'].includes(e.key)?1/1.16:1.16),anchor);
+     return;
+   }
+   if(canZoomPlanet()&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)){
+     e.preventDefault();pause();hideGesture();
+     if(e.key==='ArrowLeft'||e.key==='ArrowRight')turn+=e.key==='ArrowLeft'?-.13:.13;
+     else tilt=clampOrbitTilt(tilt+(e.key==='ArrowUp'?-.13:.13));
+     draw();restart();return;
+   }
    const moveKey={w:[0,-1],s:[0,1],a:[-1,0],d:[1,0]}[e.key.toLowerCase()];
    const ground=mode==='own'&&!walkSession?ownGround:mode==='seed'&&particleAvatar?founderGround:null;
    if(moveKey&&ground&&!e.metaKey&&!e.ctrlKey&&!e.altKey){
@@ -663,13 +706,46 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();step(e.key==='ArrowLeft'?-1:1);}
    if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();pause();tilt=clampOrbitTilt(tilt+(e.key==='ArrowUp'?-.13:.13));draw();}
  });
- canvas.addEventListener('pointerdown',e=>{
-   if(!started||!e.isPrimary||e.button!==0)return;
+ const swallowZoomClick=e=>{
+   if(canZoomPlanet()&&e.detail&&performance.now()<suppressZoomClickUntil){
+     e.preventDefault();e.stopImmediatePropagation();
+   }
+ };
+ viewport.addEventListener('click',swallowZoomClick,true);
+ viewport.addEventListener('wheel',e=>{
+   if(!canZoomPlanet()||!size||e.metaKey||e.altKey)return;
+   const target=e.target;
+   if(target!==canvas&&!target.closest?.('.campus-pin,.avatar-hit,.surface-worker,.work-flower'))return;
+   e.preventDefault();hideGesture();interruptIdle();
+   const factor=wheelZoomFactor(e.deltaY,e.deltaMode,viewport.clientHeight,e.ctrlKey);
+   zoomPlanet(Math.max(PLANET_ZOOM_MIN,Math.min(PLANET_ZOOM_MAX,viewZoom.scale*factor)),pointOnCanvas(e));
+ },{passive:false});
+ viewport.addEventListener('pointerdown',e=>{
+   if(!started||e.button!==0)return;
+   if(canZoomPlanet()&&e.pointerType==='touch'){
+     if(zoomPointers.size>=2)return;
+     zoomPointers.set(e.pointerId,pointOnCanvas(e));
+     if(zoomPointers.size===2){
+       pinch={...pinchGeometry(...zoomPointers.values()),view:viewZoom};
+       grab=null;pause();hideGesture();
+       for(const id of zoomPointers.keys())viewport.setPointerCapture(id);
+       return;
+     }
+   }
+   if(e.target!==canvas||!e.isPrimary)return;
    if(walkSession)endWalk(false);
    hideGesture();
-   grab={x:e.clientX,y:e.clientY,turn,tilt,id:e.pointerId,moved:false};canvas.setPointerCapture(e.pointerId);restart();
+   if(e.pointerType!=='touch')canvas.focus({preventScroll:true});
+   grab={x:e.clientX,y:e.clientY,turn,tilt,id:e.pointerId,moved:false};
+   viewport.setPointerCapture(e.pointerId);restart();
  });
- canvas.addEventListener('pointermove',e=>{
+ viewport.addEventListener('pointermove',e=>{
+   if(zoomPointers.has(e.pointerId))zoomPointers.set(e.pointerId,pointOnCanvas(e));
+   if(pinch&&zoomPointers.size===2){
+     const current=pinchGeometry(...zoomPointers.values());
+     zoomPlanet(pinch.view.scale*current.distance/Math.max(1,pinch.distance),pinch,current,pinch.view);
+     return;
+   }
    if(!grab||e.pointerId!==grab.id)return;
    const dx=e.clientX-grab.x,dy=e.clientY-grab.y;
    const camera=dragOrbit(grab,dx,dy);
@@ -679,23 +755,30 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    ({turn,tilt}=camera);
  });
  function release(e){
+   const wasZoomPointer=zoomPointers.delete(e.pointerId);
+   if(pinch&&wasZoomPointer){
+     suppressZoomClickUntil=performance.now()+350;
+     if(!zoomPointers.size)pinch=null;
+     return;
+   }
    if(!grab||e.pointerId!==grab.id)return;
    const moved=grab.moved;grab=null;
    if(moved){manualSurvey=mode==='seed';resumeAt=0;show(norm(Math.floor(turn/unit)),mode!=='seed');draw();
     if(mode==='seed'&&founderChapter)by('spoken').textContent=FOUNDER_CHAPTERS[founderChapter].date+'. '+FOUNDER_CHAPTERS[founderChapter].title;
    }
-   else if(e.type==="pointerup"){
-     const rect=canvas.getBoundingClientRect();
-     if(selectSurface(e.clientX-rect.left,e.clientY-rect.top)){
+   else if(e.type==='pointerup'){
+     const p=pointOnCanvas(e);
+     if(!inPlanetViewport(p.x,p.y,size,viewport.clientHeight)){restart();return;}
+     if(selectSurface(p.x,p.y)){
        lastGroundTap={x:e.clientX,y:e.clientY,time:performance.now()};
        e.preventDefault();
      }else if(mode!=='own')toggleMotion();
    }
    restart();
  }
- canvas.addEventListener('pointerup',release);
- canvas.addEventListener('pointercancel',release);
- canvas.addEventListener('lostpointercapture',release);
+ viewport.addEventListener('pointerup',release);
+ viewport.addEventListener('pointercancel',release);
+ viewport.addEventListener('lostpointercapture',release);
  const D=WorldData,key='particle-worlds-draft-v1';
  const ruleCopy={orbit:'Particles circle the world.',attract:'Particles gather near the explorer.',drift:'Particles scatter into a drifting halo.'},ruleLabel={orbit:'Orbit',attract:'Gather',drift:'Drift'};
  let owned=null,active=null,mode='seed',pending=null,disk=true,zonePage=0,surface=[],published=FIRST_WORLD;
@@ -778,7 +861,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  function render(m,w=null,publicRecord=null){
   // Give a newly opened private world a stable camera for direct controls.
   if(m==='own'&&mode!=='own'||m==='seed')pause();
-  manualSurvey=false;corridorLens=0;
+  manualSurvey=false;corridorLens=0;viewZoom=DEFAULT_PLANET_ZOOM;pinch=null;zoomPointers.clear();grab=null;
   walkSession=null;ownWalk=null;ownGround=null;founderWalk=null;founderGround=null;founderBackdrop=null;lastGroundTap=null;idleDepth='in';
   if(reviewOnPlanet&&m!=='own'){
     reviewOnPlanet=false;by('creative-walk-preview').hidden=true;clearCreative();
@@ -1386,7 +1469,8 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    by('avatar-hit').hidden=!explorerProfileEnabled(started,mode);
    if(by('avatar-hit').hidden)avatarHover=false;
    by('hint').textContent=mode==='seed'||mode==='own'
-     ?'Drag sideways to orbit or up and down to tilt. The view stays where you leave it. Tap the surface to walk, or use W, A, S, D. Press Space to toggle spinning.'
+     ?('Drag to orbit or tilt. Tap the ground to walk, or use W, A, S, D. Press Space to toggle spinning.'+
+       (mode==='seed'?' Scroll or pinch to zoom. With the planet focused, press plus or minus to zoom and zero to reset zoom.':'') )
      :'Drag sideways to orbit or up and down to tilt. The view stays where you leave it. Tap the explorer to see their profile. Press Space to toggle spinning.';
  }
  const mine=by('my-profile'),editor=by('profile-editor'),editForm=by('profile-edit-form');
