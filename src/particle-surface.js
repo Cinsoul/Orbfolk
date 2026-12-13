@@ -12,10 +12,27 @@ export function makeSurface(count,seed=0) {
 
 const BASE_WORLD_RADIUS=.398;
 export const PERSONAL_WORLD_SCALE=1.15;
-export function planetFrame(size, turn, tilt, intro=false, wide=false) {
+const smooth=x=>x*x*(3-2*x);
+export function corridorLensStrength(turn,landmarkLongitude,manual){
+ if(!manual||!Number.isFinite(turn)||!Number.isFinite(landmarkLongitude))return 0;
+ const peek=landmarkLongitude-Math.PI/2+.40;
+ const delta=turn-peek;
+ const distance=Math.abs(Math.atan2(Math.sin(delta),Math.cos(delta)));
+ return smooth(clamp(1-distance/.65,0,1));
+}
+export function advanceCorridorLens(current,target,seconds,reduceMotion=false){
+ if(reduceMotion||Math.abs(target-current)<.002)return target;
+ return current+(target-current)*(1-Math.exp(-10*clamp(seconds,0,.12)));
+}
+export function planetFrame(size,turn,tilt,intro=false,wide=false,corridorLens=0){
  const c=size/2;
- const radius=intro?(.5-WELCOME_RIDGE_HEADROOM/500):BASE_WORLD_RADIUS*(wide?PERSONAL_WORLD_SCALE:1);
+ const close=wide&&!intro?clamp(corridorLens,0,1):0;
+ const radius=intro?(.5-WELCOME_RIDGE_HEADROOM/500):BASE_WORLD_RADIUS*(wide?PERSONAL_WORLD_SCALE*(1+.20*close):1);
+ // Keeping center growth equal to radius growth anchors the half-sphere's
+ // upper silhouette instead of shifting the planet upwards when we zoom.
  const r=size*radius,cy=intro||!wide?c:c+(radius-BASE_WORLD_RADIUS)*size;
+ turn+=.11*close;
+ tilt=clamp(tilt-.24*close,-1.12,1.12);
  const a=turn,b=tilt;
  const cs=Math.cos(a), ss=Math.sin(a), ct=Math.cos(b), st=Math.sin(b);
  return {

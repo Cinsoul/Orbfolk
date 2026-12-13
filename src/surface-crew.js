@@ -83,16 +83,17 @@ export function mountSurfaceCrew(viewport,onSelect){
    w.el=el;w.art=art;
  }
  crew.workers.forEach(mount);
- function draw(globe,size,visible,still=false){
+ function draw(globe,size,visible,still=false,floorRadius=()=>1){
    for(const w of crew.workers){
-     const q=visible(w)?projectSurfacePose(globe,w.pose):null;
+     const shown=visible(w),rootRadius=shown?floorRadius(w.pose.point):1;
+     const q=shown?projectSurfacePose(globe,w.pose,rootRadius):null;
      w.el.hidden=!q||q.depth<.026||q.y>size*.48;
      if(w.el.hidden)continue;
      w.el.style.left=(100*q.x/size)+'%';w.el.style.top=(200*q.y/size)+'%';
      const style=w.id==='frame'||w.uniform==='blue'?'frame':w.uniform==='moss'?'moss':'rivet';
-     const {scale,project}=workerProjection(globe,w.pose);
+     const {scale,project}=workerProjection(globe,w.pose,rootRadius);
      const gait=workerGait(w.pose,w.plan,w.state==='working'?w.workTime:w.elapsed,
-       {still,working:w.state==='working',frame:style==='frame'});
+       {still,working:w.state==='working',frame:style==='frame',floorRadius,rootRadius});
      w.art.style.width=(48*scale)+'px';
      w.art.innerHTML=workerMesh(project,gait,style).map(face=>
        '<polygon fill="'+face.fill+'" points="'+face.points+'"/>').join('');
