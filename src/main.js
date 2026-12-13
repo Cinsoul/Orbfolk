@@ -1190,11 +1190,19 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
      }
      const {details,exhibit}=copy;
      const mark={...(exhibit?{exhibit}:{}),id:editingBuilding?.id??D.id(),worldId:owned.id,text,author:owned.avatar.name,kind:'creation',shape:'beacon',archived:false,details,building:b};
+     const placedNewLandmark=!editingBuilding;
      persist({...owned,marks:editingBuilding?owned.marks.map(m=>m.id===mark.id?mark:m):[...owned.marks,mark]});
      const fromLandmark=Boolean(returnToLandmark);returnToLandmark=null;
      close(buildDialog);render('own',owned);focusBuilding(b);
-     if(exhibit||fromLandmark)showExhibit(mark);
-     notice(disk?'“'+text+'” is on your planet. Select it to add a story or work.':'Building placed for this session. Storage is unavailable.');
+     const showDetails=placedNewLandmark||Boolean(exhibit)||fromLandmark;
+     if(showDetails){
+       showExhibit(mark);
+       if(placedNewLandmark){
+         by('exhibit-save-status').textContent=disk?'Landmark placed on this device. Nothing was published.':'Landmark placed for this session. Device storage is unavailable.';
+       }
+     }else{
+       notice(disk?'Landmark changes saved on this device.':'Changes kept for this session. Device storage is unavailable.');
+     }
    }catch(err){by('building-error').textContent=err.message;}
  };
  const open=d=>{if(!d.open){if(mode==='own'||mode==='seed')interruptIdle();d.showModal();}},close=d=>{if(d.open)d.close();};
@@ -1226,6 +1234,8 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    if(!present)return;
    exhibitPart=present;
    exhibitOwner=mode==='own'&&!visitor;
+   // A visitor preview must not leave private owner UI visible beneath it.
+   exhibitDialog.toggleAttribute('data-visitor-preview',visitor);
    hideExhibitEditor();by('exhibit-save-status').textContent='';
    by('exhibit-context').textContent=visitor?'VISITOR PREVIEW · NOT PUBLISHED':exhibitOwner?'YOUR LANDMARK · LOCAL DRAFT':'LANDMARK';
    by('exhibit-building-title').textContent=present.text;
@@ -1235,6 +1245,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    by('exhibit-work-frame').hidden=!present.exhibit;
    paintExhibit(by('exhibit-content'),present.exhibit);
    by('exhibit-edit').hidden=!exhibitOwner;
+   by('exhibit-owner-actions').hidden=!(exhibitOwner&&disk&&present.exhibit);
    by('exhibit-return').hidden=!visitor;
    const shareable=mode==='community'&&Boolean(published&&present.exhibit);
    by('exhibit-public-actions').hidden=!shareable;
@@ -1252,9 +1263,9 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    by('exhibit-story-input').value=part.details;
    for(const key of exhibitKeys)by('exhibit-work-'+key).value=part.exhibit?.[key]??'';
    by('exhibit-save-status').textContent='';
-   by('exhibit-display').hidden=true;
+   by('exhibit-display').hidden=true;by('exhibit-owner-actions').hidden=true;
    by('exhibit-edit').setAttribute('aria-expanded','true');by('exhibit-edit').hidden=true;
-   exhibitForm.hidden=false;previewExhibitEditor();
+   exhibitForm.hidden=false;by('exhibit-form-fields').scrollTop=0;previewExhibitEditor();
    by('exhibit-name').focus({preventScroll:true});
  }
  function exhibitHasUnsavedChanges(){
@@ -1268,7 +1279,6 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    if(!exhibitHasUnsavedChanges())return true;
    const error=by('exhibit-edit-error');
    error.textContent='Save your changes or cancel before leaving this editor.';
-   error.scrollIntoView({block:'nearest'});
    return false;
  }
  by('exhibit-edit').onclick=startExhibitEditor;
@@ -1306,6 +1316,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  });
  exhibitDialog.addEventListener('close',()=>{
    if(exhibitDialog.open)return;
+   exhibitDialog.removeAttribute('data-visitor-preview');
    hideExhibitEditor();
    if(directExhibit){
      const {world,id}=directExhibit;directExhibit=null;
@@ -1320,7 +1331,9 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    if(mode==='community'&&published&&exhibitPart?.exhibit)
      sharePublishedWork('plot-'+exhibitPart.building.plot,exhibitPart.exhibit.title);
  };
- by('exhibit-visitor').onclick=()=>{if(readyToLeaveExhibitEditor())showExhibit(exhibitPart,true);};
+ by('exhibit-visitor').onclick=()=>{
+   if(exhibitOwner&&exhibitForm.hidden&&disk&&exhibitPart?.exhibit)showExhibit(exhibitPart,true);
+ };
  by('exhibit-return').onclick=()=>{if(exhibitPart){showExhibit(exhibitPart);startExhibitEditor();}};
  function syncExhibitPins(){
    for(const pin of exhibitPins.values())pin.remove();

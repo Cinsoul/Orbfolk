@@ -806,7 +806,19 @@ dialog.create-world{width:min(930px,calc(100% - 24px));overflow:hidden;border-ra
 #exhibit-building-title:focus,#workshop-work-title:focus{outline:none}
 .landmark-heading .text-action{flex:none}
 #exhibit-display,#exhibit-content-form{border-top:1px solid #333;padding-top:12px}
-#exhibit-display[hidden],#exhibit-content-form[hidden]{display:none}
+#exhibit-display[hidden],#exhibit-content-form[hidden],#exhibit-owner-actions[hidden]{display:none}
+#exhibit-owner-actions{margin:-5px 0 8px}
+#exhibit-dialog[open]:has(#exhibit-content-form:not([hidden])){display:flex;flex-direction:column;overflow:hidden}
+#exhibit-dialog[open]:has(#exhibit-content-form:not([hidden])) > :is(.dialog-head,.landmark-heading){flex:0 0 auto}
+#exhibit-content-form:not([hidden]){display:flex;flex-direction:column;flex:1 1 auto;min-height:0;padding-top:0;overflow:hidden}
+#exhibit-form-fields{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;padding:12px 3px 12px 0;scroll-padding-block:10px}
+.landmark-editor-dock{flex:0 0 auto;border-top:1px solid #303030;background:#101010;padding-top:8px}
+.landmark-editor-dock .landmark-footer{margin-top:0}
+.landmark-editor-dock #exhibit-edit-error{margin:0 0 6px;max-height:3.7em;overflow:auto}
+@media(max-height:550px){
+ #exhibit-dialog:has(#exhibit-content-form:not([hidden])) .landmark-heading h2{font-size:clamp(22px,5vw,29px);margin-bottom:8px}
+ #exhibit-dialog:has(#exhibit-content-form:not([hidden])) .dialog-head .text-action{min-height:40px}
+}
 #exhibit-dialog .exhibit-card .exhibit-link,#workshop-repository .exhibit-link{border-color:#343434;background:#191919}
 #exhibit-content-form :is(input,textarea){font-size:16px;background:#171717;border-color:#3a3a3a}
 .landmark-disclosure{border-top:1px solid #303030}
@@ -930,6 +942,15 @@ dialog.create-world{width:min(930px,calc(100% - 24px));overflow:hidden;border-ra
 .exhibit-live-panel>p{margin:0 0 6px}
 #exhibit-content .exhibit-screenshot img{max-height:132px}
 
+/* App content beneath a visitor preview may contain a private landmark story.
+   Hide the owner scene rather than merely dimming it behind the public card. */
+.shell:has(> #exhibit-dialog[open][data-visitor-preview]) > :not(#exhibit-dialog) {
+ visibility:hidden;
+}
+#exhibit-dialog[data-visitor-preview]::backdrop{background:#080809;}
+@media (min-width:761px){
+ #exhibit-dialog[data-visitor-preview]{inset:0;margin:auto;}
+}
 /* A single inset's label follows the visible landing, never the page footer. */
 .world-chapter{position:absolute;inset:0 auto auto 0;z-index:2;display:flex;align-items:center;gap:5px;padding:0 7px;height:20px;max-width:max-content;color:#f6efe0;background:#171612f0;border:1px solid #71614a;border-radius:4px;white-space:nowrap;font:650 10px/1 system-ui;pointer-events:none}
 .world-chapter[hidden],.chapter-leader[hidden]{display:none}

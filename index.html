@@ -824,7 +824,10 @@
   <div class="dialog-head"><p class="folio" id="exhibit-context"></p><button type="button" data-close="exhibit-dialog" class="text-action">Close</button></div>
   <div class="landmark-heading">
    <h2 id="exhibit-building-title" tabindex="-1"></h2>
-   <button class="text-action" type="button" id="exhibit-edit" aria-controls="exhibit-content-form" aria-expanded="false">Edit</button>
+   <button class="text-action" type="button" id="exhibit-edit" aria-controls="exhibit-content-form" aria-expanded="false">Edit landmark</button>
+  </div>
+  <div id="exhibit-owner-actions" hidden>
+   <button type="button" class="text-action" id="exhibit-visitor">Preview as visitor</button>
   </div>
   <div id="exhibit-display">
    <div id="exhibit-work-frame" class="exhibit-work-frame">
@@ -837,34 +840,37 @@
    <p class="soft" id="exhibit-empty" hidden></p>
   </div>
   <form id="exhibit-content-form" hidden>
-   <label>Landmark name<input id="exhibit-name" maxlength="64" required></label>
-   <label>Featured work title<input id="exhibit-work-title" maxlength="64" placeholder="e.g. Our launch demo"></label>
-   <label>Public work link<input id="exhibit-work-url" maxlength="240" inputmode="url" placeholder="https://"></label>
-   <details id="exhibit-demo-options" class="landmark-disclosure"><summary>Add a demo link</summary>
-    <label>Demo link<input id="exhibit-work-demoUrl" maxlength="240" inputmode="url" placeholder="https://"></label>
-    <p class="soft">A demo becomes the main link. Your project link stays underneath.</p>
-   </details>
-   <section id="exhibit-live-panel" class="exhibit-live-panel" aria-labelledby="exhibit-live-heading" hidden>
-    <p class="folio" id="exhibit-live-heading">VISITOR CARD PREVIEW</p>
-    <div id="exhibit-live-preview" class="exhibit-card" inert></div>
-   </section>
-   <details id="exhibit-work-extra" class="landmark-disclosure"><summary>Work description and preview image</summary>
-    <label>Short description<input id="exhibit-work-description" maxlength="140"></label>
-    <label>Public GitHub image link<input id="exhibit-work-previewImage" maxlength="240" inputmode="url"></label>
-   </details>
-   <details id="exhibit-story" class="landmark-disclosure"><summary>Private story <span>Only you</span></summary>
-    <label>Private story<textarea id="exhibit-story-input" maxlength="220" rows="3" placeholder="What happened here?"></textarea></label>
-    <p class="soft">The story stays on this device and is not shown to visitors.</p>
-   </details>
-   <details id="exhibit-design" class="landmark-disclosure"><summary>Appearance and position</summary>
-    <button class="text-action" type="button" id="exhibit-edit-building">Open building studio</button>
-   </details>
-   <p id="exhibit-edit-error" class="error" role="alert"></p>
-   <div class="landmark-footer">
-    <button class="primary" type="submit">Save on this device</button>
-    <button type="button" class="text-action" id="exhibit-edit-cancel">Cancel</button>
+   <div id="exhibit-form-fields">
+    <label>Landmark name<input id="exhibit-name" maxlength="64" required></label>
+    <label>Featured work title<input id="exhibit-work-title" maxlength="64" placeholder="e.g. Our launch demo"></label>
+    <label>Public work link<input id="exhibit-work-url" maxlength="240" inputmode="url" placeholder="https://"></label>
+    <details id="exhibit-demo-options" class="landmark-disclosure"><summary>Add a demo link</summary>
+     <label>Demo link<input id="exhibit-work-demoUrl" maxlength="240" inputmode="url" placeholder="https://"></label>
+     <p class="soft">A demo becomes the main link. Your project link stays underneath.</p>
+    </details>
+    <section id="exhibit-live-panel" class="exhibit-live-panel" aria-labelledby="exhibit-live-heading" hidden>
+     <p class="folio" id="exhibit-live-heading">WORK CARD DRAFT</p>
+     <div id="exhibit-live-preview" class="exhibit-card" inert></div>
+    </section>
+    <details id="exhibit-work-extra" class="landmark-disclosure"><summary>Work description and preview image</summary>
+     <label>Short description<input id="exhibit-work-description" maxlength="140"></label>
+     <label>Public GitHub image link<input id="exhibit-work-previewImage" maxlength="240" inputmode="url"></label>
+    </details>
+    <details id="exhibit-story" class="landmark-disclosure"><summary>Private story <span>Only you</span></summary>
+     <label>Private story<textarea id="exhibit-story-input" maxlength="220" rows="3" placeholder="What happened here?"></textarea></label>
+     <p class="soft">The story stays on this device and is not shown to visitors.</p>
+    </details>
+    <details id="exhibit-design" class="landmark-disclosure"><summary>Appearance and position</summary>
+     <button class="text-action" type="button" id="exhibit-edit-building">Open building studio</button>
+    </details>
    </div>
-   <button type="button" class="text-action" id="exhibit-visitor">Preview as visitor</button>
+   <div class="landmark-editor-dock">
+    <p id="exhibit-edit-error" class="error" role="alert"></p>
+    <div class="landmark-footer">
+     <button class="primary" type="submit">Save on this device</button>
+     <button type="button" class="text-action" id="exhibit-edit-cancel">Cancel</button>
+    </div>
+   </div>
   </form>
   <p id="exhibit-save-status" class="soft" role="status"></p>
   <button class="text-action" type="button" id="exhibit-return" hidden>Back to editing</button>
