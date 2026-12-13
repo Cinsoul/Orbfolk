@@ -64,17 +64,33 @@ export const EMBEDDED_LANDMARKS={
  bayes:{width:4.42,depth:1.9,back:-1.83,door:{x:-1.42,z:1.88,y:.85},arrival:3.30,steps:[2.30,2.71,3.17],colour:'#80654f'},
  'particle-lab':{radius:3.35,door:{x:0,z:3.08,y:.28},arrival:3.66,colour:'#6b7877'},
  essec:{width:4.76,depth:2.13,door:{x:0,z:2.13,y:.76},arrival:3.12,steps:[2.4,2.82,3.14],colour:'#9b998e'},
- arthera:{width:3.88,depth:2.10,door:{x:-.64,z:2.10,y:1.03},arrival:3.37,steps:[2.47,2.88,3.34],colour:'#81705c'}
+ arthera:{width:3.88,depth:2.10,back:-2.25,door:{x:-.64,z:1.30,y:1.10},arrival:4.34,steps:[2.52,2.95,3.41],colour:'#75685b'}
 };
-export function landmarkGroundPoint(site,x,y,z){
+function landmarkAxes(site){
  const {longitude:l,latitude:t,heading:h}=site;
  const n=worldPoint(site),east=[-Math.sin(l),0,Math.cos(l)],south=[Math.cos(t)*Math.cos(l),Math.sin(t),Math.cos(t)*Math.sin(l)];
  const across=add(mul(east,Math.cos(h)),mul(south,Math.sin(h)));
  const front=add(mul(east,-Math.sin(h)),mul(south,Math.cos(h)));
+ return {n,across,front};
+}
+export function landmarkGroundPoint(site,x,y,z){
+ const {n,across,front}=landmarkAxes(site);
  const foot=add(n,mul(add(mul(across,x),mul(front,z)),SITE_UNIT));
  return mul(foot,(1+y*SITE_UNIT)/Math.hypot(...foot));
 }
+// Rigid workshop frame: only the contact edge follows the sphere; a level
+// deck, walls, and stair treads all share the same tangent-plane orientation.
+export function workshopGroundHeight(x,z){
+ const rho=Math.hypot(x,z)*SITE_UNIT;
+ return -rho*rho/(SITE_UNIT*(1+Math.sqrt(1-rho*rho)));
+}
+export function workshopPoint(site,x,y,z){
+ const {n,across,front}=landmarkAxes(site);
+ return add(mul(n,1+y*SITE_UNIT),mul(add(mul(across,x),mul(front,z)),SITE_UNIT));
+}
 export function landmarkArrival(id){
  const model=EMBEDDED_LANDMARKS[id],site=STARTER_BUILDINGS[id];
- return model&&site?landmarkGroundPoint(site,model.door.x,0,model.arrival):null;
+ if(!model||!site)return null;
+ const {door:{x},arrival:z}=model;
+ return id==='arthera'?workshopPoint(site,x,workshopGroundHeight(x,z),z):landmarkGroundPoint(site,x,0,z);
 }

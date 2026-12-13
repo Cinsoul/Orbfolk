@@ -6,7 +6,7 @@ import {crewAction,crewMember,crewTask,CREW_LIMIT} from './crew-action.js';
 import {mountSurfaceCrew,CREW_STATIONS} from './surface-crew.js';
 import {initWorkshopCrew} from './workshop-crew.js';
 import {TASK_ROLES,TASK_TOOLS} from './workshop-delivery.js';
-import {rememberSurface,returnToSurface,terrainFoundation,drawCampusOnTerrain,sphericalLandmarkGeometry,paintSphericalLandmark,landmarkGarden,paintLandmarkGarden,adjacentGardenTargets} from './landmark-state.js';
+import {rememberSurface,returnToSurface,terrainFoundation,drawCampusOnTerrain,sphericalLandmarkGeometry,paintSphericalLandmark,landmarkGarden,paintLandmarkGarden,adjacentGardenTargets,workshopDoorTarget} from './landmark-state.js';
 import {LANDMARKS,CHAPTER_LANDMARKS,publicLandmarkAt,publicLandmarkLink,publicWorkAt,publicWorkLink,workshopBrief} from './landmark-route.js';
 import {bayesViewer} from './bayes-viewer.js';
 import {ZONES,CAPACITY,surfaceItems,pageItems,appearance,publicCharacter} from './world-zones.js';
@@ -318,13 +318,20 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    blossom.hidden=!safeFlower;
    if(safeFlower){
      paintLandmarkGarden(ctx,{strokes:[],flower},r*.027);
-     const door=landmarkPins.get('arthera');
-     door.style.left=(targets.door.x*100/size).toFixed(2)+'%';
-     door.style.top=(targets.door.y*200/size).toFixed(2)+'%';
      blossom.style.left=(targets.flower.x*100/size).toFixed(2)+'%';
      blossom.style.top=(targets.flower.y*200/size).toFixed(2)+'%';
      blossom.style.setProperty('--bloom-x',(flower.x-targets.flower.x).toFixed(2)+'px');
      blossom.style.setProperty('--bloom-y',(flower.y-targets.flower.y).toFixed(2)+'px');
+   }
+   if(doorPoint){
+     const pin=landmarkPins.get('arthera'),anchor={x:doorPoint.left,y:doorPoint.top};
+     const preferred=safeFlower?targets.door:anchor;
+     const avatar=!hit.hidden?{x:parseFloat(hit.style.left)*size/100,y:parseFloat(hit.style.top)*size/200}:null;
+     const adjusted=workshopDoorTarget(anchor,preferred,avatar,safeFlower?targets.flower:null,fits);
+     const p=adjusted??preferred;
+     pin.style.left=(p.x*100/size).toFixed(2)+'%';
+     pin.style.top=(p.y*200/size).toFixed(2)+'%';
+     pin.style.zIndex=adjusted&&adjusted!==preferred?'4':'';
    }
    const stride=walking?.done?0:Math.sin(walkTime*gait*gaitSpeed*Math.PI*2);
    const bodyOffset=.75*Math.abs(stride);
