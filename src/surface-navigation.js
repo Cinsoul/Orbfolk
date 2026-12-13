@@ -1,4 +1,4 @@
-import {customSite,worldPoint,STARTER_BUILDINGS,landmarkArrival,landmarkGroundPoint} from './planet-construction.js';
+import {customSite,worldPoint,STARTER_BUILDINGS,EMBEDDED_LANDMARKS,landmarkArrival,landmarkGroundPoint} from './planet-construction.js';
 import {pickSurface,planSurfaceWalk,sampleSurfaceWalk,surfaceAtDistance} from './surface-walk.js';
 
 const dot=(a,b)=>a.reduce((sum,x,i)=>sum+x*b[i],0);
@@ -28,11 +28,10 @@ export function founderFootprints(){
   const center=worldPoint(site);
   const front=tangent(center,landmarkGroundPoint(site,0,0,1));
   const side=tangent(center,landmarkGroundPoint(site,1,0,0));
-  const radius=id==='essec'?.151:id==='arthera'?.132:id==='bayes'?.142:.113;
-  // The workshop is deeper toward the rear. Center its collision envelope
-  // over the walls, leaving the foot of the entrance stairs reachable.
-  const footprint=id==='arthera'?offset(center,front,-.015):center;
-  return {id,center:footprint,front:tangent(footprint,offset(center,front,.2)),side,radius,
+  const obstacle=EMBEDDED_LANDMARKS[id]?.obstacle;
+  const radius=obstacle?.radius??(id==='essec'?.151:id==='bayes'?.142:.113);
+  const footprint=obstacle?offset(center,front,obstacle.offset):center;
+  return {id,center:footprint,front:obstacle?tangent(footprint,offset(center,front,.2)):front,side,radius,
    door:landmarkArrival(id)??offset(center,front,radius+.025)};
  });
 }
