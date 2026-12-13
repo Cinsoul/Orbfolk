@@ -1,4 +1,5 @@
-import {BUILDING_COLOURS,BUILDING_STYLES,EMBEDDED_LANDMARKS,landmarkGroundPoint,landmarkArrival,workshopPoint,workshopGroundHeight,TAU as FULL_TURN} from './planet-construction.js';
+import {footingGroundHeight,landmarkFootingParts} from './landmark-footing.js';
+import {BUILDING_COLOURS,BUILDING_STYLES,EMBEDDED_LANDMARKS,landmarkGroundPoint,landmarkArrival,landmarkTangentPoint,TAU as FULL_TURN} from './planet-construction.js';
 const TAU=2*Math.PI;
 export function campusAnchor(angle,size,ridge){
  if(!Number.isFinite(angle)||!(size>0))return null;
@@ -185,38 +186,11 @@ function plazaParts(spec){
  ];
  return parts.concat(extra.map(solidPart));
 }
-// Segmented solid retaining walls have a flat upper edge and an embedded
-// lower edge. A small overlap hides the seam without bending the building.
-function workshopTerrace(x0,x1,z0,z1,top,colour,segments=1){
- const parts=[];
- for(let i=0;i<segments;i++)for(let j=0;j<segments;j++){
-  const x=x0+(x1-x0)*i/segments, x2=x0+(x1-x0)*(i+1)/segments;
-  const z=z0+(z1-z0)*j/segments, z2=z0+(z1-z0)*(j+1)/segments;
-  const part=solidPart([x,0,z,x2-x,top,z2-z,colour]);
-  part.points=part.points.map(([a,y,b])=>[a,y===0?workshopGroundHeight(a,b)-.032:y,b]);
-  // Face 1 is the front wall, face 3 is the right wall, face 5 is the deck.
-  part.faces=[5,...(j===0?[0]:[]),...(j===segments-1?[1]:[]),...(i===0?[2]:[]),...(i===segments-1?[3]:[])];
-  parts.push(part);
- }
- return parts;
-}
-function workshopParts(spec){
- const stairs=spec.steps.flatMap((end,i)=>{
-  const start=i?spec.steps[i-1]:spec.depth,w=1.22+i*.22;
-  return workshopTerrace(spec.door.x-w,spec.door.x+w,start,end,[.170,.084,.010][i],
-    ['#94816c','#877565','#74675b'][i],2);
- });
- const apron=workshopTerrace(spec.door.x-1.66,spec.door.x+1.66,spec.steps.at(-1),spec.arrival+.24,-.04,'#5e564b',2);
- return [
-  ...workshopTerrace(-spec.width,spec.width,spec.back,spec.depth,.24,spec.colour,4),
-  ...apron,...stairs,...landmarkExterior.arthera.map(solidPart)
- ];
-}
 export function landmarkParts(id){
  const spec=EMBEDDED_LANDMARKS[id];
  if(!spec)return [];
  if(spec.radius)return plazaParts(spec);
- if(id==='arthera')return workshopParts(spec);
+ if(spec.obstacle)return landmarkFootingParts(spec).concat(landmarkExterior[id].map(solidPart));
  const back=spec.back??-1.96;
  const input=[[-spec.width,-.04,back,spec.width*2,.28,spec.depth-back,spec.colour]];
  let start=spec.depth;
@@ -244,8 +218,8 @@ export function projectLandmark(id,project){
 export function sphericalLandmarkGeometry(globe,site,id){
  const spec=EMBEDDED_LANDMARKS[id];
  if(!spec)return null;
- const rigid=id==='arthera';
- const coord=(x,y,z)=>rigid?workshopPoint(site,x,y,z):landmarkGroundPoint(site,x,y,z);
+ const rigid=Boolean(spec.obstacle);
+ const coord=(x,y,z)=>rigid?landmarkTangentPoint(site,x,y,z):landmarkGroundPoint(site,x,y,z);
  const P=(x,y,z)=>globe.project(...coord(x,y,z));
  const root=P(0,0,0),surfaces=projectLandmark(id,([x,y,z])=>P(x,y,z));
  const hit=P(spec.door.x,spec.door.y,spec.door.z),outline=surfaces.flatMap(f=>f.poly);
@@ -253,7 +227,7 @@ export function sphericalLandmarkGeometry(globe,site,id){
  const support=spec.radius?[[0,0,-spec.radius],[-spec.radius,0,0],[spec.radius,0,0],[0,0,spec.radius]]:
   [[-spec.width,0,spec.back??-1.96],[spec.width,0,spec.back??-1.96],[-spec.width,0,spec.depth],[spec.width,0,spec.depth]];
  return {surfaces,bounds,hit:{left:hit[0],top:hit[1]},root,contact:[
-  ...support.map(([x,y,z])=>coord(x,rigid?workshopGroundHeight(x,z):y,z)),landmarkArrival(id)
+  ...support.map(([x,y,z])=>coord(x,rigid?footingGroundHeight(x,z):y,z)),landmarkArrival(id)
  ]};
 }
 export function paintSphericalLandmark(ctx,{surfaces}){
@@ -276,7 +250,7 @@ export function entrancePlanting(id){
  return [];
 }
 export function landmarkGarden(globe,site,id,publicWork){
- const project=(x,y,z)=>globe.project(...(id==='arthera'?workshopPoint(site,x,workshopGroundHeight(x,z)+y,z):landmarkGroundPoint(site,x,y,z)));
+ const project=(x,y,z)=>globe.project(...(EMBEDDED_LANDMARKS[id]?.obstacle?landmarkTangentPoint(site,x,footingGroundHeight(x,z)+y,z):landmarkGroundPoint(site,x,y,z)));
  const strokes=[];let flower=null;
  for(const p of entrancePlanting(id)){
   if(p.kind==='flower'&&!publicWork)continue;

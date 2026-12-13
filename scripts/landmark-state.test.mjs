@@ -81,7 +81,7 @@ test('founder buildings never appear in owned, imported or reviewed worlds',()=>
 });
 
 test('All four decks and entry landings sit on the curved sphere',async()=>{
- const {STARTER_BUILDINGS,EMBEDDED_LANDMARKS,landmarkArrival,landmarkGroundPoint,workshopPoint}=await import('../src/planet-construction.js');
+ const {STARTER_BUILDINGS,EMBEDDED_LANDMARKS,landmarkArrival,landmarkGroundPoint,landmarkTangentPoint}=await import('../src/planet-construction.js');
  const {planetFrame}=await import('../src/particle-surface.js');
  for(const size of [320,390,1024]){
   for(const [id,shape] of Object.entries(EMBEDDED_LANDMARKS)){
@@ -90,7 +90,7 @@ test('All four decks and entry landings sit on the curved sphere',async()=>{
    const model=sphericalLandmarkGeometry(g,site,id);
    for(const p of model.contact)assert.ok(Math.abs(Math.hypot(...p)-1)<1e-12);
    assert.deepEqual(model.contact.at(-1),landmarkArrival(id));
-   const [x,y]=g.project(...(id==='arthera'?workshopPoint:landmarkGroundPoint)(site,shape.door.x,shape.door.y,shape.door.z));
+   const [x,y]=g.project(...(id==='arthera'?landmarkTangentPoint:landmarkGroundPoint)(site,shape.door.x,shape.door.y,shape.door.z));
    assert.deepEqual(model.hit,{left:x,top:y});
    assert.ok(x>=model.bounds.left&&x<=model.bounds.right&&y>=model.bounds.top&&y<=model.bounds.bottom);
    const angle=planetFrame(size,turn+.43,.376,false,true);
@@ -172,32 +172,33 @@ test('workshop planter stays beside the stair and both controls keep their visua
 
 test('workshop walls are plumb and the retaining edge penetrates the sphere',async()=>{
  const {landmarkParts,landmarkExterior}=await import('../src/landmark-state.js');
- const {STARTER_BUILDINGS,workshopPoint,worldPoint}=await import('../src/planet-construction.js');
+ const {STARTER_BUILDINGS,landmarkTangentPoint,worldPoint}=await import('../src/planet-construction.js');
  const site=STARTER_BUILDINGS.arthera;
  const axis=worldPoint(site);
  const mesh=landmarkParts('arthera');
  const foundation=mesh.slice(0,16);
  for(const {points} of foundation){
-  for(const i of [0,1,4,5])assert.ok(Math.hypot(...workshopPoint(site,...points[i]))<1);
+  for(const i of [0,1,4,5])assert.ok(Math.hypot(...landmarkTangentPoint(site,...points[i]))<1);
   for(const i of [2,3,6,7])assert.equal(points[i][1],.24);
  }
  const [x,y,z,,h]=landmarkExterior.arthera[0];
- const base=workshopPoint(site,x,y,z),top=workshopPoint(site,x,y+h,z);
+ const base=landmarkTangentPoint(site,x,y,z),top=landmarkTangentPoint(site,x,y+h,z);
  const height=Math.hypot(...top.map((v,i)=>v-base[i]));
  top.forEach((v,i)=>assert.ok(Math.abs((v-base[i])/height-axis[i])<1e-12));
 });
 
 test('worker and resident share the reachable workshop landing',async()=>{
- const {STARTER_BUILDINGS,landmarkArrival,workshopGroundHeight,workshopPoint,EMBEDDED_LANDMARKS}=await import('../src/planet-construction.js');
+ const {STARTER_BUILDINGS,landmarkArrival,landmarkTangentPoint,EMBEDDED_LANDMARKS}=await import('../src/planet-construction.js');
+ const {footingGroundHeight}=await import('../src/landmark-footing.js');
  const {founderFootprints,insideFootprint,routeAroundBuildings}=await import('../src/surface-navigation.js');
  const {CREW_STATIONS}=await import('../src/surface-crew.js');
  const lots=founderFootprints(),site=STARTER_BUILDINGS.arthera,spec=EMBEDDED_LANDMARKS.arthera;
- const goal=landmarkArrival('arthera'),start=workshopPoint(site,spec.door.x,workshopGroundHeight(spec.door.x,6),6);
+ const goal=landmarkArrival('arthera'),start=landmarkTangentPoint(site,spec.door.x,footingGroundHeight(spec.door.x,6),6);
  assert.deepEqual(goal,CREW_STATIONS.arthera.point);
  assert.deepEqual(goal,lots.find(lot=>lot.id==='arthera').door);
  assert.equal(insideFootprint(goal,lots),false);
  assert.deepEqual(routeAroundBuildings(start,goal,lots),[goal]);
- assert.ok(spec.depth<spec.steps[0]&&spec.steps.every((z,i)=>z<(spec.steps[i+1]??spec.arrival)));
+ assert.ok(spec.depth<spec.steps[0].end&&spec.steps.every(({end},i)=>end<(spec.steps[i+1]?.end??spec.arrival)));
 });
 
 test('workshop touch target keeps the doorway tappable beside the resident and flower',async()=>{

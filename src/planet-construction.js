@@ -1,3 +1,4 @@
+import {defineLandmarkFooting,footingGroundHeight,LANDMARK_UNIT as SITE_UNIT} from './landmark-footing.js';
 export const TAU=2*Math.PI;
 export const STARTER_BUILDINGS={
  bayes:{longitude:2.08,latitude:.92,heading:-.73},
@@ -57,14 +58,22 @@ export function snapPlot(x,y,marks,editingId){
 
 // The same local coordinates describe the deck, the visible doorway and the
 // arrival point. X is across the facade, Y is out from the sphere, Z is forward.
-const SITE_UNIT=.027;
 const add=(a,b)=>a.map((x,i)=>x+b[i]);
 const mul=(a,n)=>a.map(x=>x*n);
 export const EMBEDDED_LANDMARKS={
  bayes:{width:4.42,depth:1.9,back:-1.83,door:{x:-1.42,z:1.88,y:.85},arrival:3.30,steps:[2.30,2.71,3.17],colour:'#80654f'},
  'particle-lab':{radius:3.35,door:{x:0,z:3.08,y:.28},arrival:3.66,colour:'#6b7877'},
  essec:{width:4.76,depth:2.13,door:{x:0,z:2.13,y:.76},arrival:3.12,steps:[2.4,2.82,3.14],colour:'#9b998e'},
- arthera:{width:3.88,depth:2.10,back:-2.25,door:{x:-.64,z:1.30,y:1.10},arrival:4.34,steps:[2.52,2.95,3.41],colour:'#75685b'}
+ arthera:defineLandmarkFooting({
+  width:3.88,depth:2.10,back:-2.25,deck:.24,door:{x:-.64,z:1.30,y:1.10},
+  steps:[
+   {end:2.52,half:1.22,top:.170,color:'#94816c'},
+   {end:2.95,half:1.44,top:.084,color:'#877565'},
+   {end:3.41,half:1.66,top:.010,color:'#74675b'}
+  ],
+  apron:{end:4.34+.24,half:1.66,top:-.04,color:'#5e564b',deckColor:'#75685b'},
+  arrival:4.34,obstacle:{offset:-.015,radius:.132}
+ })
 };
 function landmarkAxes(site){
  const {longitude:l,latitude:t,heading:h}=site;
@@ -78,13 +87,8 @@ export function landmarkGroundPoint(site,x,y,z){
  const foot=add(n,mul(add(mul(across,x),mul(front,z)),SITE_UNIT));
  return mul(foot,(1+y*SITE_UNIT)/Math.hypot(...foot));
 }
-// Rigid workshop frame: only the contact edge follows the sphere; a level
-// deck, walls, and stair treads all share the same tangent-plane orientation.
-export function workshopGroundHeight(x,z){
- const rho=Math.hypot(x,z)*SITE_UNIT;
- return -rho*rho/(SITE_UNIT*(1+Math.sqrt(1-rho*rho)));
-}
-export function workshopPoint(site,x,y,z){
+// A rigid model frame keeps floor and roof parallel.
+export function landmarkTangentPoint(site,x,y,z){
  const {n,across,front}=landmarkAxes(site);
  return add(mul(n,1+y*SITE_UNIT),mul(add(mul(across,x),mul(front,z)),SITE_UNIT));
 }
@@ -92,5 +96,5 @@ export function landmarkArrival(id){
  const model=EMBEDDED_LANDMARKS[id],site=STARTER_BUILDINGS[id];
  if(!model||!site)return null;
  const {door:{x},arrival:z}=model;
- return id==='arthera'?workshopPoint(site,x,workshopGroundHeight(x,z),z):landmarkGroundPoint(site,x,0,z);
+ return model.obstacle?landmarkTangentPoint(site,x,footingGroundHeight(x,z),z):landmarkGroundPoint(site,x,0,z);
 }
