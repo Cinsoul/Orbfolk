@@ -29,7 +29,11 @@ export function founderFootprints(){
   const front=tangent(center,landmarkGroundPoint(site,0,0,1));
   const side=tangent(center,landmarkGroundPoint(site,1,0,0));
   const radius=id==='essec'?.151:id==='arthera'?.132:id==='bayes'?.142:.113;
-  return {id,center,front,side,radius,door:landmarkArrival(id)??offset(center,front,radius+.025)};
+  // The workshop is deeper toward the rear. Center its collision envelope
+  // over the walls, leaving the foot of the entrance stairs reachable.
+  const footprint=id==='arthera'?offset(center,front,-.015):center;
+  return {id,center:footprint,front:tangent(footprint,offset(center,front,.2)),side,radius,
+   door:landmarkArrival(id)??offset(center,front,radius+.025)};
  });
 }
 export function insideFootprint(point,obstacles){

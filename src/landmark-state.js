@@ -1,4 +1,4 @@
-import {BUILDING_COLOURS,BUILDING_STYLES,EMBEDDED_LANDMARKS,landmarkGroundPoint,TAU as FULL_TURN} from './planet-construction.js';
+import {BUILDING_COLOURS,BUILDING_STYLES,EMBEDDED_LANDMARKS,landmarkGroundPoint,landmarkArrival,workshopPoint,workshopGroundHeight,TAU as FULL_TURN} from './planet-construction.js';
 const TAU=2*Math.PI;
 export function campusAnchor(angle,size,ridge){
  if(!Number.isFinite(angle)||!(size>0))return null;
@@ -122,19 +122,35 @@ export const landmarkExterior={
   [-4.62,1.47,2.189,9.24,.06,.045,'#bfc0b6'],
  ],
  arthera:[
-  [-3.52,.24,-1.55,2.02,2.70,3.45,'#41474b'],
-  [.29,.24,-1.55,3.12,2.26,3.45,'#454b50'],
-  [-1.52,.24,-1.55,1.83,2.81,2.96,'#30373c'],
-  [-3.66,2.84,-1.71,2.18,.28,3.75,'#737779'],
-  [.26,2.40,-1.72,3.30,.26,3.77,'#767c7c'],
-  [-1.67,2.90,-1.72,2.06,.23,3.17,'#8c8c84'],
-  [-1.54,.24,1.40,1.83,2.06,.19,'#d6a367'],
-  [-1.38,.24,1.61,1.51,1.85,.16,'#694c38'],
-  [-1.20,.24,1.78,1.14,1.68,.08,'#e8b778'],
-  [-1.52,2.30,1.46,1.88,.13,.65,'#e5b984'],
-  [1.0,.91,1.90,1.55,.59,.12,'#a58057'],
-  [1.09,1.03,2.03,1.37,.30,.075,'#d6a46a'],
-  [1.78,.90,2.12,.085,.60,.04,'#4b4037'],
+  // Deep left bay and low right annex; the entry is physically recessed
+  // between them rather than drawn on a solid front wall.
+  [-3.62,.24,-1.92,2.04,2.79,3.68,'#48484a'],
+  [.30,.24,-1.76,3.19,2.22,3.56,'#484e51'],
+  [-1.58,.24,-1.92,1.88,2.65,3.18,'#36393b'],
+  [-3.74,3.01,-2.05,2.27,.20,3.92,'#797671'],
+  [-3.66,3.21,-1.95,1.93,.11,3.62,'#8f8a81'],
+  [.18,2.43,-1.87,3.43,.20,3.84,'#787c7c'],
+  [-1.66,2.72,-2.01,2.03,.19,3.64,'#8e8780'],
+  // Shadow reveal, jambs and an inset glazed door.
+  [-1.56,.24,1.263,1.84,2.03,.024,'#242222'],
+  [-1.53,.24,1.286,.16,2.01,.09,'#8e7358'],
+  [.10,.24,1.286,.16,2.01,.09,'#8e7358'],
+  [-1.37,.27,1.294,1.47,1.78,.035,'#62472f'],
+  [-1.27,.61,1.33,.59,1.32,.026,'#d6a064'],
+  [-.58,.61,1.33,.59,1.32,.026,'#ecbd83'],
+  [-1.66,2.26,1.55,2.04,.16,.62,'#9a7956'],
+  [-1.29,2.23,1.91,1.30,.03,.13,'#f3cb8e'],
+  [-1.48,.241,1.32,1.68,.035,.75,'#aa8968'],
+  // Fenestration sits flush to each distinct building mass.
+  [-3.42,.83,1.759,1.57,1.02,.041,'#292e30'],
+  ...[-3.33,-2.81,-2.29].map(x=>[x,.94,1.802,.40,.78,.028,'#95816b']),
+  [.62,.83,1.799,2.51,.79,.045,'#303638'],
+  ...[.72,1.54,2.36].map(x=>[x,.96,1.847,.66,.48,.026,'#bb946a']),
+  [3.49,.92,-1.20,.029,.72,2.12,'#33393a'],
+  ...[-1.09,-.43,.23].map(z=>[3.52,1.02,z,.018,.49,.49,'#838079']),
+  [-3.36,1.16,-1.951,1.49,.78,.036,'#625e54'],
+  [1.04,.96,-1.79,1.78,.60,.031,'#62665f'],
+
  ],
 };
 const solidFaces=[[0,3,2,1],[4,5,6,7],[0,4,7,3],[1,2,6,5],[0,1,5,4],[3,7,6,2]];
@@ -169,10 +185,38 @@ function plazaParts(spec){
  ];
  return parts.concat(extra.map(solidPart));
 }
+// Segmented solid retaining walls have a flat upper edge and an embedded
+// lower edge. A small overlap hides the seam without bending the building.
+function workshopTerrace(x0,x1,z0,z1,top,colour,segments=1){
+ const parts=[];
+ for(let i=0;i<segments;i++)for(let j=0;j<segments;j++){
+  const x=x0+(x1-x0)*i/segments, x2=x0+(x1-x0)*(i+1)/segments;
+  const z=z0+(z1-z0)*j/segments, z2=z0+(z1-z0)*(j+1)/segments;
+  const part=solidPart([x,0,z,x2-x,top,z2-z,colour]);
+  part.points=part.points.map(([a,y,b])=>[a,y===0?workshopGroundHeight(a,b)-.032:y,b]);
+  // Face 1 is the front wall, face 3 is the right wall, face 5 is the deck.
+  part.faces=[5,...(j===0?[0]:[]),...(j===segments-1?[1]:[]),...(i===0?[2]:[]),...(i===segments-1?[3]:[])];
+  parts.push(part);
+ }
+ return parts;
+}
+function workshopParts(spec){
+ const stairs=spec.steps.flatMap((end,i)=>{
+  const start=i?spec.steps[i-1]:spec.depth,w=1.22+i*.22;
+  return workshopTerrace(spec.door.x-w,spec.door.x+w,start,end,[.170,.084,.010][i],
+    ['#94816c','#877565','#74675b'][i],2);
+ });
+ const apron=workshopTerrace(spec.door.x-1.66,spec.door.x+1.66,spec.steps.at(-1),spec.arrival+.24,-.04,'#5e564b',2);
+ return [
+  ...workshopTerrace(-spec.width,spec.width,spec.back,spec.depth,.24,spec.colour,4),
+  ...apron,...stairs,...landmarkExterior.arthera.map(solidPart)
+ ];
+}
 export function landmarkParts(id){
  const spec=EMBEDDED_LANDMARKS[id];
  if(!spec)return [];
  if(spec.radius)return plazaParts(spec);
+ if(id==='arthera')return workshopParts(spec);
  const back=spec.back??-1.96;
  const input=[[-spec.width,-.04,back,spec.width*2,.28,spec.depth-back,spec.colour]];
  let start=spec.depth;
@@ -188,7 +232,8 @@ export function projectLandmark(id,project){
  const surfaces=[];
  for(const part of exteriorParts[id]??[]){
   const points=part.points.map(project);
-  for(const [i,face] of solidFaces.entries()){
+  for(const i of part.faces??solidFaces.keys()){
+   const face=solidFaces[i];
    const poly=face.map(j=>points[j]),[a,b,c]=poly;
    if((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])>=0)continue;
    surfaces.push({poly,colour:fillShade(part.colour,[.62,1,.74,.82,.58,1][i]),depth:poly.reduce((sum,p)=>sum+p[2],0)/4});
@@ -199,7 +244,8 @@ export function projectLandmark(id,project){
 export function sphericalLandmarkGeometry(globe,site,id){
  const spec=EMBEDDED_LANDMARKS[id];
  if(!spec)return null;
- const coord=(x,y,z)=>landmarkGroundPoint(site,x,y,z);
+ const rigid=id==='arthera';
+ const coord=(x,y,z)=>rigid?workshopPoint(site,x,y,z):landmarkGroundPoint(site,x,y,z);
  const P=(x,y,z)=>globe.project(...coord(x,y,z));
  const root=P(0,0,0),surfaces=projectLandmark(id,([x,y,z])=>P(x,y,z));
  const hit=P(spec.door.x,spec.door.y,spec.door.z),outline=surfaces.flatMap(f=>f.poly);
@@ -207,7 +253,7 @@ export function sphericalLandmarkGeometry(globe,site,id){
  const support=spec.radius?[[0,0,-spec.radius],[-spec.radius,0,0],[spec.radius,0,0],[0,0,spec.radius]]:
   [[-spec.width,0,spec.back??-1.96],[spec.width,0,spec.back??-1.96],[-spec.width,0,spec.depth],[spec.width,0,spec.depth]];
  return {surfaces,bounds,hit:{left:hit[0],top:hit[1]},root,contact:[
-  ...support.map(p=>coord(...p)),coord(spec.door.x,0,spec.arrival)
+  ...support.map(([x,y,z])=>coord(x,rigid?workshopGroundHeight(x,z):y,z)),landmarkArrival(id)
  ]};
 }
 export function paintSphericalLandmark(ctx,{surfaces}){
@@ -226,11 +272,11 @@ export function entrancePlanting(id){
   const inner=i?site.steps[i-1]:site.depth,w=1.11+i*.24;
   return [0,1].map(j=>({x:site.door.x+side*(w+.39+j*.56),z:inner+(outer-inner)*(.28+j*.35),h:.43+i*.12+j*.11,kind:'grass'}));
  }));
- if(id==='arthera')return [{x:site.door.x-2.92,z:site.depth+.64,h:1.66,kind:'flower'}];
+ if(id==='arthera')return [{x:site.door.x-2.46,z:site.depth+.43,h:1.66,kind:'flower'}];
  return [];
 }
 export function landmarkGarden(globe,site,id,publicWork){
- const project=(x,y,z)=>globe.project(...landmarkGroundPoint(site,x,y,z));
+ const project=(x,y,z)=>globe.project(...(id==='arthera'?workshopPoint(site,x,workshopGroundHeight(x,z)+y,z):landmarkGroundPoint(site,x,y,z)));
  const strokes=[];let flower=null;
  for(const p of entrancePlanting(id)){
   if(p.kind==='flower'&&!publicWork)continue;
@@ -276,4 +322,20 @@ export function adjacentGardenTargets(flower,door){
  const shift=Math.max(0,(44.5-Math.abs(delta))/2)*Math.sign(delta);
  first[axis]-=shift;second[axis]+=shift;
  return {door:first,flower:second};
+}
+
+// Keep the actual doorway inside its target, but don't put that target over
+// the character's center or the neighboring flower's activation point.
+export function workshopDoorTarget(door,preferred,avatar,flower,fits){
+ if(!door)return null;
+ const covers=(a,b)=>b&&Math.abs(a.x-b.x)<22&&Math.abs(a.y-b.y)<22;
+ if(!avatar||!covers(preferred,avatar)&&!covers(avatar,preferred))return preferred;
+ let best=null,cost=Infinity;
+ for(let dy=-20;dy<=20;dy+=2)for(let dx=-20;dx<=20;dx+=2){
+  const p={x:door.x+dx,y:door.y+dy};
+  if(!fits(p)||covers(p,avatar)||covers(p,flower))continue;
+  const next=Math.hypot(dx,dy);
+  if(next<cost){best=p;cost=next;}
+ }
+ return best;
 }
