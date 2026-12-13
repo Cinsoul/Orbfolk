@@ -9,6 +9,24 @@ export const LANDMARKS={
 };
 
 export const CHAPTER_LANDMARKS=['bayes','essec','particle-lab','arthera'];
+
+// Story order is chronological, independently of the geographic orbit order.
+export const FOUNDER_CHAPTERS={
+ bayes:{date:'2022',datetime:'2022',title:'Bayes',summary:'I began studying Business with Finance in London.'},
+ essec:{date:'2024',datetime:'2024',title:'ESSEC',summary:'I joined the Global BBA programme on exchange in France.'},
+ arthera:{date:'May–Dec 2025',datetime:null,title:'Arthera Workshop',summary:'I started building software. By December, the project had a name.'},
+ 'particle-lab':{date:'Now',datetime:null,title:'Orbfolk',summary:'A personal world became a place others could build with me.'}
+};
+
+export function featuredFounderChapter(painted,center,width,previous){
+ if(!(width>0)||!Number.isFinite(center))return null;
+ const visible=painted.filter(({id,view})=>Object.hasOwn(FOUNDER_CHAPTERS,id)&&Number.isFinite(view?.x));
+ const closest=visible.reduce((best,next)=>!best||Math.abs(next.view.x-center)<Math.abs(best.view.x-center)?next:best,null);
+ if(!closest)return null;
+ const prior=visible.find(({id})=>id===previous);
+ return prior&&Math.abs(prior.view.x-center)-Math.abs(closest.view.x-center)<width*.055?prior.id:closest.id;
+}
+
 export function routeStop(mode,turn,unit){
  if(mode!=='seed'||!Number.isFinite(turn)||!Number.isFinite(unit)||unit<=0)return null;
  const slot=((Math.floor(turn/unit)%4)+4)%4;
@@ -86,4 +104,21 @@ export function workshopBrief(href,topic,proposal){
   '',
   proposal.trim()
  ].join('\n');
+}
+
+
+// The plaque stays beside its ground anchor, clear of the model and actors.
+export function founderPlaquePosition(anchor,size,width,obstacles){
+ if(!anchor||!(size>0)||!(width>0))return null;
+ const {x,y}=anchor,h=20,margin=5;
+ const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
+ const candidates=[[x+8,y+3],[x-width-8,y+3],[x-width/2,y+10],[x+12,y+21],[x-width-12,y+21],
+   [x-width/2,y+29],[x,y+27],[x-width,y+27],[x-width/2,y+39],[x-width,y+39],[x,y+39]];
+ const fits=(left,top)=>obstacles.every(({left:l,top:t,right:r,bottom:b})=>left+width+3<=l||left>=r+3||top+h+3<=t||top>=b+3);
+ for(const [xx,yy] of candidates){
+  const left=clamp(xx,margin,size-width-margin),top=clamp(yy,margin,size/2-h-margin);
+  if(Math.abs(clamp(x,left,left+width)-x)<=38&&fits(left,top))return {left,top,
+   joinX:clamp(x,left,left+width),joinY:clamp(y,top,top+h)};
+ }
+ return null;
 }

@@ -124,9 +124,9 @@ test('Orbfolk plaza keeps two openings, a buried circular floor, and a reachable
 test('ESSEC glazing details stay behind the canopy and close to the shared wall plane',async()=>{
  const {landmarkExterior}=await import('../src/landmark-state.js');
  const essec=landmarkExterior.essec,wall=essec[0],edge=wall[2]+wall[5];
- const panes=essec.filter(b=>['#596f75','#647f84','#768b8b','#7c9291'].includes(b[6]));
+ const panes=essec.filter(b=>['#596f75','#647f84'].includes(b[6]));
  const canopy=essec.find(b=>b[6]==='#efeee4');
- assert.equal(panes.length,8);
+ assert.equal(panes.length,5);
  assert.ok(canopy[3]>essec.filter(b=>b[6]===wall[6]).reduce((width,b)=>width+b[3],0));
  assert.ok(canopy[2]+canopy[5]-edge>.9);
  for(const pane of panes){
@@ -291,4 +291,152 @@ test('workshop door and bloom stay distinct near a roaming worker during rotatio
  for(const obstacle of [worker,placements.flower])
   assert.ok(Math.max(Math.abs(target.x-obstacle.x),Math.abs(target.y-obstacle.y))>=22.5);
  assert.ok(Math.max(Math.abs(target.x-door.x),Math.abs(target.y-door.y))<22);
+});
+
+
+test('ESSEC has a genuine portal and the workspace roof has more than one height',async()=>{
+ const {landmarkExterior}=await import('../src/landmark-state.js');
+ const specs=landmarkExterior.essec,canopy=specs.find(b=>b[6]==='#efeee4');
+ const outerGlass=specs.filter(b=>['#596f75','#647f84'].includes(b[6]));
+ const innerGlass=specs.filter(b=>['#748e91','#809b9d'].includes(b[6]));
+ assert.equal(innerGlass.length,2);
+ assert.ok(innerGlass.every(b=>b[2]+b[5]+.48<outerGlass[0][2]));
+ assert.ok(outerGlass.every(b=>canopy[2]+canopy[5]>b[2]+b[5]));
+ const shop=landmarkExterior.arthera;
+ assert.ok(shop.some(b=>b[1]+b[4]>3.5));
+ assert.ok(shop.some(b=>b[0]>0&&b[1]===2.43&&b[1]+b[4]<2.7));
+});
+
+
+test('ESSEC side corridor remains see-through and its terrace meets the ground beyond the footprint',async()=>{
+ const {ESSEC_SIDE_APPROACH:a,landmarkExterior,landmarkParts}=await import('../src/landmark-state.js');
+ const {STARTER_BUILDINGS,EMBEDDED_LANDMARKS,landmarkTangentPoint}=await import('../src/planet-construction.js');
+ const {footingGroundHeight}=await import('../src/landmark-footing.js');
+ const {founderFootprints,insideFootprint,routeAroundBuildings}=await import('../src/surface-navigation.js');
+ const site=STARTER_BUILDINGS.essec,deck=EMBEDDED_LANDMARKS.essec.deck;
+ // A sightline runs the full length through the roofed strip and between posts.
+ for(const [x,y,,w,h] of landmarkExterior.essec)
+  assert.ok(!(x<3.85&&x+w>3.85&&y<.87&&y+h>.87));
+ const terrace=landmarkParts('essec').filter(p=>['#797e75','#92978a','#a7a89b'].includes(p.colour));
+ assert.equal(terrace.length,20);
+ const vertices=terrace.flatMap(p=>p.points);
+ assert.ok(vertices.some(([x,y])=>x===a.start&&Math.abs(y-deck)<1e-12));
+ const outer=terrace.slice(-4).flatMap(p=>[p.points[2],p.points[6]]);
+ assert.ok(outer.some(([x])=>x<a.end-.3)&&outer.some(([x])=>Math.abs(x-a.end)<1e-10));
+ assert.ok(Math.max(...outer.map(p=>p[2]))-Math.min(...outer.map(p=>p[2]))<(a.front-a.back)*.5);
+ for(const [x,y,z] of outer)
+  assert.ok(Math.abs(Math.hypot(...landmarkTangentPoint(site,x,y,z))-1)<1e-12);
+ const west=landmarkExterior.essec.filter(([x,,, ,,,colour])=>x<-4.40&&['#627c83','#78969c'].includes(colour));
+ const piers=landmarkExterior.essec.filter(([x,, ,,,,colour])=>x===-4.61&&colour==='#d5d4c6');
+ assert.equal(west.length,3);assert.equal(piers.length,4);
+ for(const [x,y] of piers){assert.equal(y,deck);assert.ok(west.every(([glass])=>x<glass));}
+ const lots=founderFootprints(), z=.45;
+ const toPoint=x=>landmarkTangentPoint(site,x,footingGroundHeight(x,z),z);
+ const approach=toPoint(a.end);
+ assert.equal(insideFootprint(approach,lots),false);
+ assert.deepEqual(routeAroundBuildings(toPoint(a.end+.6),approach,lots),[approach]);
+});
+
+test('ESSEC base stays clear of the viewport fade throughout its close-up',async()=>{
+ const {planetFrame,corridorLensStrength}=await import('../src/particle-surface.js');
+ const {sphericalLandmarkGeometry}=await import('../src/landmark-state.js');
+ const {STARTER_BUILDINGS}=await import('../src/planet-construction.js');
+ const site=STARTER_BUILDINGS.essec;
+ for(const width of [320,390,740])for(let p=-6;p<=6;p++){
+  const turn=site.longitude-Math.PI/2+.40+p/10;
+  const frame=planetFrame(width,turn,.376,false,true,corridorLensStrength(turn,site.longitude,true));
+  const mesh=sphericalLandmarkGeometry(frame,site,'essec');
+  assert.ok(mesh.bounds.top>0&&mesh.bounds.bottom<width*.466);
+ }
+});
+
+test('spherical ESSEC paints the exposed treads and landing over the contact seam',async()=>{
+ const {planetFrame,corridorLensStrength}=await import('../src/particle-surface.js');
+ const {sphericalLandmarkGeometry}=await import('../src/landmark-state.js');
+ const {STARTER_BUILDINGS,EMBEDDED_LANDMARKS,landmarkTangentPoint}=await import('../src/planet-construction.js');
+ const site=STARTER_BUILDINGS.essec, model=EMBEDDED_LANDMARKS.essec;
+ const contains=(poly,[x,y])=>poly.every(([px,py],i)=>{
+  const [nx,ny]=poly[(i+1)%poly.length];
+  return (nx-px)*(y-py)-(ny-py)*(x-px)>=-1e-8;
+ });
+ for(const size of [320,390,740])for(const a of [.18,.4,.62]){
+  const turn=site.longitude-Math.PI/2+a;
+  const frame=planetFrame(size,turn,.376,false,true,corridorLensStrength(turn,site.longitude,true));
+  const mesh=sphericalLandmarkGeometry(frame,site,'essec');
+  let from=model.depth;
+  for(const layer of [...model.steps,model.apron]){
+   for(const fraction of [.12,.43,.72,.91]){
+    const sample=frame.project(...landmarkTangentPoint(site,model.door.x+.29,layer.top,from+(layer.end-from)*fraction));
+    assert.ok(mesh.surfaces.some(face=>(layer.pavers?.colors??[layer.color]).includes(face.colour)&&contains(face.poly,sample)),
+     'the top of each solid stair and its landing must render on the globe');
+   }
+   from=layer.end;
+  }
+ }
+});
+
+test('ESSEC rear has recessed glazing over a continuous rooted sill without blocking its side passage',async()=>{
+ const {landmarkExterior,landmarkParts,projectLandmark}=await import('../src/landmark-state.js');
+ const {EMBEDDED_LANDMARKS}=await import('../src/planet-construction.js');
+ const spec=EMBEDDED_LANDMARKS.essec;
+ const back=landmarkExterior.essec;
+ const glass=back.filter(([,y,z,,,,colour])=>y===.429&&z===-1.423&&['#7d979d','#6f8a93'].includes(colour));
+ const jambs=back.filter(([,y,z,,,,colour])=>y===spec.deck&&z===-1.666&&colour==='#c1c4b7');
+ assert.equal(glass.length,6);assert.equal(jambs.length,7);
+ assert.ok(glass.every(([x,y,z,w,h],i)=>x>=jambs[i][0]+jambs[i][3]&&x+w<=jambs[i+1][0]+1e-8&&
+   y>spec.deck&&y+h<jambs[i][1]+jambs[i][4]&&z>jambs[i][2]));
+ const sill=landmarkParts('essec').find(p=>p.colour==='#b2b6a9');
+ assert.ok(sill.points.every(([x,y,z])=>Math.abs(x)<=spec.width&&y>=spec.deck&&z>=spec.back));
+ const rear=projectLandmark('essec',([x,y,z])=>[-x,-y,-z]);
+ assert.equal(rear.filter(f=>f.colour==='#4e5e61'||f.colour==='#45565b').length,6);
+});
+
+test('Bayes and Arthera use distinct rear elevations and retain their entrance footprints',async()=>{
+ const {landmarkExterior,projectLandmark}=await import('../src/landmark-state.js');
+ const {EMBEDDED_LANDMARKS,landmarkArrival}=await import('../src/planet-construction.js');
+ const {founderFootprints,insideFootprint}=await import('../src/surface-navigation.js');
+ const rear=([x,y,z])=>[-x,-y,-z];
+ for(const [id,cladding] of [['bayes','#bda489'],['arthera','#879086']]){
+  const spec=EMBEDDED_LANDMARKS[id],parts=landmarkExterior[id].filter(p=>p[6]===cladding);
+  assert.ok(parts.length>=4&&parts.every(([x,y,z,w,h,d])=>x>=-spec.width&&x+w<=spec.width&&z+d<0&&y>=spec.deck));
+  const color='#'+cladding.slice(1).match(/../g).map(c=>Math.round(parseInt(c,16)*.62).toString(16).padStart(2,'0')).join('');
+  assert.ok(projectLandmark(id,rear).some(f=>f.colour===color));
+  assert.equal(insideFootprint(landmarkArrival(id),founderFootprints()),false);
+ }
+});
+
+test('Orbfolk medallion stays flush to the plaza and the rear approach stays open',async()=>{
+ const {landmarkParts}=await import('../src/landmark-state.js');
+ const {footingGroundHeight}=await import('../src/landmark-footing.js');
+ const parts=landmarkParts('particle-lab');
+ const medallion=parts.filter(p=>['#a2a79a','#8a9287'].includes(p.colour));
+ assert.equal(medallion.length,36);
+ for(const tile of medallion)for(const i of [2,3,6,7])assert.equal(tile.points[i][1],.068);
+ const landings=parts.filter(p=>p.colour==='#8f958b');
+ assert.equal(landings.length,2);
+ for(const tile of landings)for(const i of [0,1,4,5]){
+  const [x,y,z]=tile.points[i];assert.ok(y<footingGroundHeight(x,z));
+ }
+ assert.ok(parts.filter(p=>p.points.some(([,y])=>y>.33)).every(p=>p.points.every(([x])=>Math.abs(x)>1.24)));
+});
+
+test('founder chronology stays independent of orbit order and holds one stable visible chapter',async()=>{
+ const {FOUNDER_CHAPTERS,featuredFounderChapter}=await import('../src/landmark-route.js');
+ assert.deepEqual(Object.values(FOUNDER_CHAPTERS).map(c=>c.date),['2022','2024','May–Dec 2025','Now']);
+ const b=(id,x)=>({id,view:{x}});
+ const candidates=[b('bayes',160),b('essec',210)];
+ assert.equal(featuredFounderChapter(candidates,200,400,null),'essec');
+ assert.equal(featuredFounderChapter([b('bayes',171),b('essec',211)],195,390,'bayes'),'bayes');
+ assert.equal(featuredFounderChapter([b('essec',211)],195,390,'bayes'),'essec');
+ assert.equal(featuredFounderChapter([b('private-landmark',195)],195,390,'bayes'),null);
+ assert.equal(featuredFounderChapter([],195,390,'arthera'),null);
+});
+
+test('an entrance plaque avoids the landmark, actors, and viewport edges',async()=>{
+ const {founderPlaquePosition}=await import('../src/landmark-route.js');
+ const anchor={x:216,y:72},model={left:148,right:219,top:43,bottom:91},actor={left:227,right:250,top:82,bottom:115};
+ const p=founderPlaquePosition(anchor,390,86,[model,actor]);
+ assert.ok(p&&p.top>91&&p.top+20<195);
+ assert.ok(p.left>=5&&p.left+86<=385);
+ assert.equal(founderPlaquePosition(anchor,390,86,[{left:0,right:390,top:0,bottom:195}]),null);
 });

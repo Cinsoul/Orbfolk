@@ -68,7 +68,7 @@ export const EMBEDDED_LANDMARKS={
    {end:3.27,half:1.93,top:.128,color:'#937b6b'},
    {end:3.94,half:2.23,top:.044,color:'#806d60'}
   ],
-  apron:{end:5.91,half:2.45,top:-.032,color:'#6c5b52',deckColor:'#8b7464'},
+  apron:{end:5.65,half:1.56,top:-.032,color:'#4d423c',deckColor:'#796359',pavers:{span:4,depth:3,colors:['#88745e','#9b846a','#806e5b','#927a62']}},
   arrival:5.34,obstacle:{offset:-.011,radius:.146}
  }),
  'particle-lab':{
@@ -76,12 +76,12 @@ export const EMBEDDED_LANDMARKS={
   obstacle:{offset:0,radius:.113}
  },
  essec:defineLandmarkFooting({
-  width:4.82,back:-1.86,depth:2.52,deck:.24,door:{x:.24,z:1.48,y:1.18},
+  width:4.82,back:-1.86,depth:2.52,deck:.24,door:{x:.24,z:1.07,y:1.04},
   steps:[
-   {end:3.14,half:2.08,top:.147,color:'#aaa89f'},
-   {end:3.81,half:2.35,top:.055,color:'#939189'}
+   {end:3.14,half:2.08,top:.147,color:'#d0cab9'},
+   {end:3.81,half:2.35,top:.055,color:'#bcb6a6'}
   ],
-  apron:{end:6.48,half:2.46,top:-.032,color:'#777973',deckColor:'#b5b4a9'},
+  apron:{end:6.17,half:1.7,top:-.032,color:'#777d71',deckColor:'#adae9e',pavers:{span:2,depth:3,colors:['#a4aaa0','#9ba398','#b3b7ab']}},
   arrival:5.92,obstacle:{offset:-.014,radius:.159}
  }),
  arthera:defineLandmarkFooting({

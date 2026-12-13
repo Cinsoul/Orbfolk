@@ -888,3 +888,13 @@ dialog.create-world{width:min(930px,calc(100% - 24px));overflow:hidden;border-ra
 .exhibit-live-panel[hidden]{display:none}
 .exhibit-live-panel>p{margin:0 0 6px}
 #exhibit-content .exhibit-screenshot img{max-height:132px}
+
+/* A single inset's label follows the visible landing, never the page footer. */
+.world-chapter{position:absolute;inset:0 auto auto 0;z-index:2;display:flex;align-items:center;gap:5px;padding:0 7px;height:20px;max-width:max-content;color:#f6efe0;background:#171612f0;border:1px solid #71614a;border-radius:4px;white-space:nowrap;font:650 10px/1 system-ui;pointer-events:none}
+.world-chapter[hidden],.chapter-leader[hidden]{display:none}
+.world-chapter :is(time,#world-chapter-period){color:#e1c38d;font-variant-numeric:tabular-nums}
+.chapter-leader{position:absolute;inset:0 auto auto 0;z-index:1;height:1px;background:#b99a68;transform-origin:left center;pointer-events:none}
+.workshop-milestones{list-style:none;margin:0 0 13px;padding:0}
+.workshop-milestones li{display:grid;grid-template-columns:7.2rem 1fr;gap:10px;border-bottom:1px solid #2a2723;padding:8px 0;font-size:12px;line-height:1.45;color:#c6c2ba}
+.workshop-milestones time{color:#eedbc0;font-variant-numeric:tabular-nums}
+@media(max-width:480px){.workshop-milestones li{grid-template-columns:6.2rem 1fr;gap:7px}}

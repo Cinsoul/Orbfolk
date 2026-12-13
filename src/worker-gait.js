@@ -13,7 +13,7 @@ const STANCE=.62, TAU=2*Math.PI, SOLE_X=3.35;
 const rightFor=({point,forward})=>unit(cross(point,forward));
 const boot=(pose,side)=>unit(add(pose.point,mul(rightFor(pose),side*SOLE_X*WORKER_UNIT)));
 
-export function workerGait(pose,plan,time,{still=false,working=false,frame=false}={}){
+export function workerGait(pose,plan,time,{still=false,working=false,frame=false,floorRadius=()=>1,rootRadius=1}={}){
  const {point:n,forward:f}=pose,r=rightFor(pose);
  const local=v=>[dot(v,r),dot(v,n)-1,dot(v,f)].map(x=>x/WORKER_UNIT);
  const walking=!still&&plan&&pose.moving;
@@ -40,8 +40,9 @@ export function workerGait(pose,plan,time,{still=false,working=false,frame=false
     sole=unit(add(mul(boot(pose,side),1-envelope),mul(sole,envelope)));
     lift=Math.sin(Math.PI*swing)*(frame?2.55:2.15)*envelope;
   }
-  const p=local(sole);
-  return {sole,lift,x:p[0],y:p[1]+lift,z:p[2]};
+  const radius=floorRadius(sole);
+  const p=local(mul(sole,radius));
+  return {sole,lift,x:p[0],y:p[1]+lift-(rootRadius-1)/WORKER_UNIT,z:p[2]};
  }
  const rhythm=Math.sin(phase*TAU)*envelope;
  const bob=(.22-.55*Math.cos(phase*2*TAU))*envelope;
@@ -113,11 +114,11 @@ export function workerMesh(project,gait,style='rivet'){
  return out.sort((a,b)=>a.depth-b.depth);
 }
 
-export function workerProjection(globe,pose){
- const r=rightFor(pose),{point:n,forward:f}=pose;
- const [x,y]=globe.project(...n),scale=globe.r*WORKER_UNIT;
+export function workerProjection(globe,pose,radius=1){
+ const r=rightFor(pose),{point:n,forward:f}=pose,root=mul(n,radius);
+ const [x,y]=globe.project(...root),scale=globe.r*WORKER_UNIT;
  return {scale,project:([a,b,c])=>{
-  const v=add(n,mul(add(add(mul(r,a),mul(n,b)),mul(f,c)),WORKER_UNIT));
+  const v=add(root,mul(add(add(mul(r,a),mul(n,b)),mul(f,c)),WORKER_UNIT));
   const [px,py,depth]=globe.project(...v);
   return [24+(px-x)/scale,36+(py-y)/scale,depth];
  }};

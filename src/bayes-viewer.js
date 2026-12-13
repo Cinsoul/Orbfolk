@@ -118,6 +118,9 @@ function draw(){
    }
    ctx.globalAlpha=1;
  }
+ // The scale figure belongs in the room. In exterior mode the foreground
+ // overlay would falsely put it on the roof when viewed from behind.
+ if(!inside||id==='essec')return;
  // One human-scale silhouette makes the building mass legible.
  const [x,y]=project([id==='particle-lab'?1.23:1.92,0,id==='particle-lab'?2.32:3.05],w,h),ss=Math.min(w/570,h/400);
  ctx.save();ctx.translate(x,y);ctx.scale(ss,ss);ctx.fillStyle='#ebd4a9';ctx.beginPath();ctx.arc(0,-21,3.4,0,2*H);ctx.fill();

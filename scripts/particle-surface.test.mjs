@@ -56,3 +56,24 @@ test('view-only drag has independent azimuth and bounded tilt with no roll',asyn
  assert.deepEqual(dragOrbit({...view,moved:true},0,0),view);
  assert.equal(dragOrbit(view,NaN,0),null);
 });
+
+
+test('the corridor lens is local, gesture-only, and keeps a single spherical camera',async()=>{
+ const {corridorLensStrength,advanceCorridorLens}=await import('../src/particle-surface.js');
+ const longitude=STARTER_BUILDINGS.essec.longitude,t=longitude-Math.PI/2+.40;
+ assert.equal(corridorLensStrength(t,longitude,false),0);
+ assert.equal(corridorLensStrength(t,longitude,true),1);
+ assert.ok(corridorLensStrength(t+Math.PI*2,longitude,true)>.999);
+ assert.equal(corridorLensStrength(t+.8,longitude,true),0);
+ assert.equal(advanceCorridorLens(0,1,.03,true),1);
+ assert.ok(advanceCorridorLens(0,1,.03)<advanceCorridorLens(0,1,.09));
+ const a=planetFrame(390,t,.376,false,true,0),b=planetFrame(390,t,.376,false,true,1);
+ assert.ok(b.r/a.r>1.19&&b.r/a.r<1.21);
+ assert.ok(Math.abs(a.cy-a.r-(b.cy-b.r))<1e-10);
+ for(const v of makeSurface(90)){
+  const [x,y,z]=b.project(...v);
+  assert.ok(Math.abs(((x-b.c)/b.r)**2+((y-b.cy)/b.r)**2+z*z-1)<1e-10);
+ }
+ const view=planetFrame(390,t,.376,true,false,1);
+ assert.deepEqual(view.project(1,0,0),planetFrame(390,t,.376,true,false).project(1,0,0));
+});

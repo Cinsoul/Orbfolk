@@ -66,8 +66,8 @@ export function surfaceAtDistance(plan,distance){
  };
 }
 
-export function projectSurfacePose(g,sample){
- const [x,y,depth]=g.project(...sample.point);
+export function projectSurfacePose(g,sample,radius=1){
+ const [x,y,depth]=g.project(...times(sample.point,radius));
  // Shader coordinates are right, depth-away, and up (screen Y is reversed).
  const camera=v=>{const [a,b,c]=cameraLinear(g,v);return [a,-c,-b];};
  const up=normal(camera(sample.point)),back=normal(times(camera(sample.forward),-1));
