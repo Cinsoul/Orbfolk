@@ -48,9 +48,11 @@ export function planetFrame(size,turn,tilt,intro=false,wide=false,corridorLens=0
 export function surfaceDot(point, frame, rule='orbit', target=frame.c, i=0) {
  let [x,y,depth]=frame.project(point[0],point[1],point[2]);
  const {c,cy,r}=frame;
- if(depth<0 || y>cy)return null;
+ if(depth<0 || (y>cy&&!frame.lowerGlobe))return null;
  const weight=point[3], height=clamp((y-(cy-r))/r,0,1);
- const falloff=1-height*height*(3-2*height);
+ const falloff=y>cy
+   ?frame.lowerGlobe*.39*(1-clamp((y-cy)/r,0,1)*.28)
+   :Math.max((frame.lowerGlobe??0)*.39,1-height*height*(3-2*height));
  // Keep the material anchored to the sphere; custom rules move only selected grains.
  if(rule==='drift' && i%13===0 && depth>.18) {
    const k=1+.045*weight*height;

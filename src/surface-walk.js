@@ -17,7 +17,7 @@ const toWorld=(g,v)=>axes.map(axis=>dot(cameraLinear(g,axis),v));
 export function pickSurface(g,x,y,{guided=true}={}){
  if(!Number.isFinite(x)||!Number.isFinite(y)||!g.r)return null;
  const u=(x-g.c)/g.r,v=(y-g.cy)/g.r;
- if(v>0||u*u+v*v>=1)return null;
+ if((v>0&&!(g.lowerGlobe>.6))||u*u+v*v>=1)return null;
  const high=guided?Math.min(v,-.58):v, r2=u*u+high*high;
  if(r2>=1)return null;
  return normal(toWorld(g,[u,high,Math.sqrt(1-r2)]));
