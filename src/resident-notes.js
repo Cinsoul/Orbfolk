@@ -138,15 +138,19 @@ export function mountResidentNotes({reviewed,getWorld,getPlace,getWork,href}){
  const generated=by('visitor-note-packet'),summary=by('visitor-note-preview');
  const aiBrief=by('visitor-ai-brief'),aiText=by('visitor-ai-text'),aiDemo=by('visitor-ai-demo'),aiWork=by('visitor-ai-work');
  const aiManual=by('visitor-ai-manual'),aiStatus=by('visitor-ai-status');
+ const composeEditor=by('visitor-compose-editor'),proposalEdit=by('visitor-proposal-edit'),packetBox=by('visitor-packet-box'),manual=by('visitor-note-manual');
  const proposalReview=by('visitor-proposal-review'),proposalDraft=by('visitor-proposal-draft'),proposalTarget=by('visitor-proposal-target');
+ const reader=by('visitor-note-reading'),replyOpen=by('visitor-reply-open'),again=by('visitor-note-again');
+ const heading=by('resident-notes-title'),kicker=by('resident-notes-kicker');
  const reply=by('visitor-reply'),replyText=by('visitor-reply-text'),replyIntent=by('visitor-reply-intent');
+ const choices=[...replyIntent.querySelectorAll('input[type=radio]')];
  const replyCopy=by('visitor-reply-copy'),replyEditor=by('visitor-reply-editor'),replyStatus=by('visitor-reply-status');
  const replyEdits=new Map();
  let world=null,place='doorstep',work=null,opening=0,opener=null,replyWork=null,replyKey='',replyVersion=0;
  const status=text=>{by('visitor-note-status').textContent=text;};
  function resetCompose(){
-  proposalReview.hidden=true;proposalDraft.textContent='';proposalTarget.textContent='';
-  generated.value='';by('visitor-note-copy').disabled=true;by('visitor-packet-box').hidden=true;by('visitor-note-manual').open=false;
+  composeEditor.hidden=false;by('visitor-notes-world').hidden=false;proposalEdit.hidden=true;proposalReview.hidden=true;proposalDraft.textContent='';proposalTarget.textContent='';
+  generated.value='';by('visitor-note-copy').disabled=true;packetBox.hidden=true;manual.open=false;manual.hidden=true;
  }
  function paintBrief(brief){
   aiBrief.hidden=!brief;aiBrief.open=false;aiManual.hidden=true;aiStatus.textContent='';
@@ -169,7 +173,7 @@ export function mountResidentNotes({reviewed,getWorld,getPlace,getWork,href}){
  });
  function resetReply(){
   replyVersion++;replyWork=null;replyKey='';replyEdits.clear();
-  reply.open=false;reply.hidden=true;replyIntent.value='';replyEditor.hidden=true;replyCopy.disabled=true;
+  reader.hidden=false;replyOpen.hidden=true;reply.hidden=true;for(const choice of choices)choice.checked=false;replyEditor.hidden=true;replyCopy.disabled=true;
   replyText.value='';replyStatus.textContent='';
  }
  function syncReply(){
@@ -180,8 +184,9 @@ export function mountResidentNotes({reviewed,getWorld,getPlace,getWork,href}){
  replyIntent.addEventListener('change',()=>{
   if(replyKey)replyEdits.set(replyKey,replyText.value);
   replyVersion++;
-  const draft=proposalReplyDraft(replyWork,replyIntent.value);
-  replyKey=draft?replyIntent.value:'';
+  const selected=choices.find(choice=>choice.checked)?.value??'';
+  const draft=proposalReplyDraft(replyWork,selected);
+  replyKey=draft?selected:'';
   replyEditor.hidden=!replyKey;
   replyText.value=replyEdits.get(replyKey)??draft;
   syncReply();
@@ -190,18 +195,26 @@ export function mountResidentNotes({reviewed,getWorld,getPlace,getWork,href}){
  replyCopy.addEventListener('click',async()=>{
   if(!replyWork||replyEditor.hidden||replyCopy.disabled)return;
   const version=++replyVersion;
-  const current=()=>dlg.open&&version===replyVersion&&reply.open&&!replyEditor.hidden;
+  const current=()=>dlg.open&&version===replyVersion&&!reply.hidden&&!replyEditor.hidden;
   try{
    await navigator.clipboard.writeText(prepareProposalReply(replyText.value));
-   if(current())replyStatus.textContent='Reply copied. Nothing was sent.';
+   if(current())replyStatus.textContent='Reply copied, not sent. Paste it in the original conversation.';
   }catch{
    if(current()){replyText.focus();replyText.select();replyStatus.textContent='Copy the selected reply by hand. Nothing was sent.';}
   }
  });
- reply.addEventListener('toggle',()=>{if(!reply.open){replyVersion++;replyStatus.textContent='';}});
+ function showReply(active){
+  replyVersion++;replyStatus.textContent='';
+  reader.hidden=active;reply.hidden=!active;again.hidden=active;
+  (active?(choices.find(choice=>choice.checked)??choices[0]):replyOpen).focus({preventScroll:true});
+  if(active)dlg.scrollTop=0;
+ }
+ replyOpen.addEventListener('click',()=>{if(replyWork&&!summary.hidden)showReply(true);});
+ by('visitor-reply-back').addEventListener('click',()=>showReply(false));
  function resetReceive(){
   resetReply();
-  summary.hidden=true;by('visitor-note-source').hidden=true;by('visitor-note-source').removeAttribute('href');by('visitor-note-backlink').removeAttribute('href');by('visitor-receive-input').hidden=false;
+  delete dlg.dataset.preview;kicker.hidden=false;
+  again.hidden=true;summary.hidden=true;heading.textContent='Open a received note';kicker.textContent='BETWEEN WORLDS';by('visitor-note-source').hidden=true;by('visitor-note-source').removeAttribute('href');by('visitor-note-backlink').removeAttribute('href');by('visitor-receive-input').hidden=false;
  }
  function show(action,b=null){
   const selected=getWorld();
@@ -218,16 +231,19 @@ export function mountResidentNotes({reviewed,getWorld,getPlace,getWork,href}){
   place=entry?.place??destination.id;
   const title=by('resident-notes-title');
   title.textContent=reading?'Open a received note':entry?'Propose a collaboration':'Leave a note';
-  by('visitor-note-label').textContent=entry?'Your idea and the outcome you’re proposing':'Your note';
+  by('visitor-note-explainer').hidden=Boolean(entry);
+  by('visitor-note-label').textContent=entry?'What would you like to work on together?':'Your note';
   by('visitor-note-text').placeholder=entry?'e.g. I can produce a 30-second launch demo. Could we review a storyboard together?':'What would you like to tell the host?';
-  by('visitor-note-prepare').textContent=entry?'Prepare proposal':'Prepare note';
-  by('visitor-note-copy').textContent=entry?'Copy proposal':'Copy note';
-  by('visitor-notes-world').textContent=world.world.name+' · @'+directoryWorldId(world)+(reading?'':' · '+(entry?entry.landmark+' · '+entry.exhibit.title:destination.title));
+  by('visitor-note-prepare').textContent=entry?'Review proposal':'Prepare note';
+  const copy=by('visitor-note-copy');copy.textContent=entry?'Copy proposal':'Copy note';
+  copy.classList.toggle('primary',Boolean(entry));copy.classList.toggle('secondary',!entry);
+  by('visitor-notes-world').textContent=world.world.name+' · @'+directoryWorldId(world)+(reading?'':' · '+(entry?entry.exhibit.title:destination.title));
   compose.hidden=reading;receive.hidden=!reading;
   status('');dlg.showModal();title.focus({preventScroll:true});
  }
  document.querySelectorAll('[data-open-visitor-notes]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.openVisitorNotes,b)));
- compose.addEventListener('input',()=>{resetCompose();status('');});
+ composeEditor.addEventListener('input',()=>{resetCompose();status('');});
+ proposalEdit.addEventListener('click',()=>{resetCompose();status('');by('visitor-note-text').focus();});
  compose.addEventListener('submit',e=>{
   e.preventDefault();if(!world)return;
   try{
@@ -235,13 +251,15 @@ export function mountResidentNotes({reviewed,getWorld,getPlace,getWork,href}){
     to:directoryWorldId(world),place,note:by('visitor-note-text').value,...(work?{work:{key:work.key,url:work.exhibit.url}}:{})},reviewed);
    generated.value=formatSharedProposal(packet,href(),world,reviewed);
    if(work){
-    proposalTarget.textContent='@'+packet.to+' · '+work.exhibit.title;
+    proposalTarget.textContent='To '+world.world.name+' · @'+packet.to+' · '+work.exhibit.title;
     proposalDraft.textContent=packet.note;
     by('visitor-note-text').scrollTop=0;
-    proposalReview.hidden=false;
+    proposalReview.hidden=false;proposalEdit.hidden=false;composeEditor.hidden=true;by('visitor-notes-world').hidden=true;
    }
-   by('visitor-packet-box').hidden=false;by('visitor-note-copy').disabled=false;
-   status(work?'Proposal prepared. Copy it with the opening link, then share it yourself.':'Note prepared. Nothing was sent or saved.');by('visitor-note-copy').focus({preventScroll:true});
+   packetBox.hidden=false;manual.hidden=Boolean(work);by('visitor-note-copy').disabled=false;
+   status(work?'':'Note prepared. Nothing was sent or saved.');
+   by(work?'visitor-proposal-review-title':'visitor-note-copy').focus({preventScroll:true});
+   if(work)dlg.scrollTop=0;
   }catch(err){status(err.message);}
  });
  by('visitor-note-copy').addEventListener('click',async()=>{
@@ -249,8 +267,8 @@ export function mountResidentNotes({reviewed,getWorld,getPlace,getWork,href}){
   const serial=opening,content=generated.value;
   const valid=()=>dlg.open&&opening===serial&&generated.value===content;
   try{
-   await navigator.clipboard.writeText(content);if(valid())status('Copied. Share it only with the person you want to receive it.');
-  }catch{if(valid()){by('visitor-note-manual').open=true;generated.focus();generated.select();status('Copy the selected note by hand. Nothing was sent.');}}
+   await navigator.clipboard.writeText(content);if(valid())status(work?'Proposal and opening link copied. Nothing was sent.':'Copied. Share it only with the person you want to receive it.');
+  }catch{if(valid()){manual.hidden=false;manual.open=true;generated.focus();generated.select();status('Copy the selected note by hand. Nothing was sent.');}}
  });
  by('visitor-note-again').addEventListener('click',()=>{receive.reset();resetReceive();status('');by('visitor-note-import').focus();});
  by('visitor-note-import').addEventListener('input',()=>{resetReceive();status('');});
@@ -259,15 +277,21 @@ export function mountResidentNotes({reviewed,getWorld,getPlace,getWork,href}){
   try{
    const value=readVisitorNote(by('visitor-note-import').value,world,reviewed,href());
    by('visitor-note-origin').textContent=value.sender+(value.senderId?' · @'+value.senderId:'');
-   by('visitor-received-kind').textContent=value.work?'COLLABORATION PROPOSAL':'VISITOR NOTE';
-   by('visitor-note-context').textContent=(value.work?value.work.landmark+' · '+value.work.exhibit.title:value.place)+(value.senderWorld?' · From '+value.senderWorld:'');
+   dlg.dataset.preview='';kicker.hidden=true;
+   heading.textContent=value.work?'Proposal for '+value.work.exhibit.title:'Visitor note';
+   const location=by('visitor-note-context');
+   location.hidden=Boolean(value.work);location.textContent=value.work?'':value.place;
    by('visitor-note-body').textContent=value.note;
    const source=by('visitor-note-source');
-   if(value.work){source.href=value.work.exhibit.url;source.hidden=false;replyWork=value.work;reply.hidden=false;}
+   if(value.work){
+    source.href=value.work.exhibit.url;source.textContent=value.work.landmark;
+    source.setAttribute('aria-label','Open original work: '+value.work.exhibit.title+' ('+value.work.landmark+')');
+    source.hidden=false;replyWork=value.work;replyOpen.hidden=false;
+   }
    const link=by('visitor-note-backlink');
-   link.hidden=!value.returnUrl;if(value.returnUrl)link.href=value.returnUrl;
-   summary.hidden=false;by('visitor-receive-input').hidden=true;status('Temporary preview. Nothing was saved or published.');
-   by('visitor-note-origin').focus({preventScroll:true});
+   link.hidden=!value.returnUrl;if(value.returnUrl){link.href=value.returnUrl;link.title=value.senderWorld;}
+   summary.hidden=false;again.hidden=false;by('visitor-receive-input').hidden=true;status('');
+   heading.focus({preventScroll:true});dlg.scrollTop=0;
   }catch(err){status(err.message);}
  });
  dlg.addEventListener('close',()=>{

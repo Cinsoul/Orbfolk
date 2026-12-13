@@ -166,32 +166,35 @@
  </div>
 </dialog>
 <dialog id="resident-notes" class="identity-card resident-notes" aria-labelledby="resident-notes-title">
- <div class="dialog-head"><p class="folio">BETWEEN WORLDS</p><button type="button" class="text-action" data-close="resident-notes">Close</button></div>
+ <div class="dialog-head"><p class="folio" id="resident-notes-kicker">BETWEEN WORLDS</p><button type="button" class="text-action" data-close="resident-notes">Close</button></div>
  <h2 id="resident-notes-title" tabindex="-1">Visitor notes</h2>
  <p id="visitor-notes-world" class="identity-meta"></p>
  <form id="visitor-compose">
-  <p class="soft">Orbfolk prepares a note for you to share. It doesn’t send it.</p>
+  <div id="visitor-compose-editor">
+  <p class="soft" id="visitor-note-explainer">Orbfolk prepares a note for you to share. It doesn’t send it.</p>
+  <label><span id="visitor-note-label">Your note</span><textarea id="visitor-note-text" rows="3" required maxlength="280" placeholder="What would you like to tell the host?"></textarea></label>
   <details id="visitor-ai-brief" hidden>
    <summary>Draft with my AI</summary>
-   <p class="soft">Use this public brief in the AI tool you choose, then paste and edit its draft below. Orbfolk does not connect to that tool.</p>
+   <p class="soft">Copy the public brief into your AI tool, then paste its draft into your proposal. Orbfolk doesn’t connect to the tool.</p>
    <p id="visitor-ai-sources"><a id="visitor-ai-work" class="text-action" target="_blank" rel="noopener noreferrer">Open the source</a> <a id="visitor-ai-demo" class="text-action" target="_blank" rel="noopener noreferrer" hidden>Watch the public demo</a></p>
    <button id="visitor-ai-copy" type="button" class="secondary">Copy public brief</button>
    <label id="visitor-ai-manual" hidden>Public brief<textarea id="visitor-ai-text" readonly rows="5" spellcheck="false"></textarea></label>
    <p id="visitor-ai-status" class="soft" role="status"></p>
   </details>
-  <label><span id="visitor-note-label">Your note</span><textarea id="visitor-note-text" rows="3" required maxlength="280" placeholder="What would you like to tell the host?"></textarea></label>
   <details id="visitor-note-options"><summary>Add your public world ID</summary>
    <label>Public world ID (optional)<input id="visitor-note-from" maxlength="33" placeholder="@your-world" autocomplete="off" spellcheck="false"></label>
   </details>
   <button type="submit" id="visitor-note-prepare" class="primary">Prepare note</button>
+  </div>
   <div id="visitor-packet-box" hidden>
    <article id="visitor-proposal-review" class="visitor-note-card" aria-label="Proposal review" hidden>
-    <h3>Review before sharing</h3>
+    <h3 id="visitor-proposal-review-title" tabindex="-1">Review before sharing</h3>
     <p id="visitor-proposal-target" class="identity-meta"></p>
     <p id="visitor-proposal-draft"></p>
    </article>
+   <button id="visitor-proposal-edit" class="text-action" type="button" hidden>← Edit proposal</button>
    <button id="visitor-note-copy" class="secondary" type="button" disabled>Copy note</button>
-   <details id="visitor-note-manual"><summary>Copy manually</summary><label>Note to share<textarea id="visitor-note-packet" rows="4" readonly spellcheck="false"></textarea></label></details>
+   <details id="visitor-note-manual" hidden><summary>Copy manually</summary><label>Note to share<textarea id="visitor-note-packet" rows="4" readonly spellcheck="false"></textarea></label></details>
   </div>
  </form>
  <form id="visitor-receive" hidden>
@@ -200,33 +203,38 @@
    <label>Received message<textarea id="visitor-note-import" rows="5" required maxlength="4096" spellcheck="false"></textarea></label>
    <button type="submit" class="primary">Preview message</button>
   </div>
-  <article id="visitor-note-preview" class="visitor-note-card" hidden>
-   <p id="visitor-received-kind" class="folio"></p>
-   <h3 id="visitor-note-origin" tabindex="-1"></h3>
-   <p id="visitor-note-context" class="identity-meta"></p>
-   <p id="visitor-note-body"></p>
-   <a id="visitor-note-source" class="text-action" target="_blank" rel="noopener noreferrer" hidden>Open the original work</a>
-   <a id="visitor-note-backlink" class="text-action" hidden>Visit their world</a>
-   <p class="identity-meta">Sender details are self-reported, not verified.</p>
-   <details id="visitor-reply" hidden>
-    <summary>Draft a reply</summary>
-    <label>How would you like to respond?
-     <select id="visitor-reply-intent">
-      <option value="">Choose a response</option>
-      <option value="interested">Interested</option>
-      <option value="details">Ask for details</option>
-      <option value="pass">Pass for now</option>
-     </select>
-    </label>
+  <article id="visitor-note-preview" class="visitor-note-card" aria-labelledby="resident-notes-title" hidden>
+   <div id="visitor-note-reading">
+    <p id="visitor-note-body"></p>
+    <div class="visitor-note-meta">
+     <p class="identity-meta">From <strong id="visitor-note-origin"></strong> <span class="visitor-unverified">· Unverified sender</span></p>
+     <p id="visitor-note-context" class="identity-meta"></p>
+     <div class="visitor-note-links">
+      <a id="visitor-note-source" class="text-action" target="_blank" rel="noopener noreferrer" hidden></a>
+      <a id="visitor-note-backlink" class="text-action" hidden>Visit their world</a>
+     </div>
+    </div>
+    <button type="button" id="visitor-reply-open" class="primary" aria-controls="visitor-reply" hidden>Reply</button>
+   </div>
+   <section id="visitor-reply" aria-labelledby="visitor-reply-title" hidden>
+    <button type="button" class="text-action" id="visitor-reply-back">← Back to message</button>
+    <h3 id="visitor-reply-title">Draft a reply</h3>
+    <fieldset id="visitor-reply-intent" class="visitor-reply-choices">
+     <legend>Choose a response</legend>
+     <div>
+      <label><input type="radio" name="visitor-reply-intent" value="interested"><span>Interested</span></label>
+      <label><input type="radio" name="visitor-reply-intent" value="details"><span>Ask for details</span></label>
+      <label><input type="radio" name="visitor-reply-intent" value="pass"><span>Pass for now</span></label>
+     </div>
+    </fieldset>
     <div id="visitor-reply-editor" hidden>
      <label>Reply text<textarea id="visitor-reply-text" rows="4" maxlength="600"></textarea></label>
-     <p class="soft">Send it yourself in the conversation where you received the proposal.</p>
-     <button type="button" class="secondary" id="visitor-reply-copy" disabled>Copy reply</button>
+     <button type="button" class="primary" id="visitor-reply-copy" disabled>Copy reply</button>
     </div>
     <p class="soft" id="visitor-reply-status" role="status"></p>
-   </details>
-   <button type="button" class="text-action" id="visitor-note-again">Preview another note</button>
+   </section>
   </article>
+  <button type="button" class="text-action" id="visitor-note-again" hidden>Open another message</button>
  </form>
  <p id="visitor-note-status" class="soft" role="status"></p>
 </dialog>
@@ -606,12 +614,12 @@
  <p id="profile-visitor-status" class="soft" role="status"></p>
  </dialog>
   <dialog id="submission-dialog" class="public-preview-dialog" aria-labelledby="submission-title"><form id="submission-form">
- <div class="dialog-head"><p class="folio">LOCAL PREVIEW · NOT PUBLISHED</p><button type="button" class="text-action" data-close="submission-dialog">Close</button></div>
+ <div class="dialog-head"><p class="folio">LOCAL PREVIEW · NOT PUBLISHED</p><button id="public-preview-close" type="button" class="text-action" data-close="submission-dialog">Back to editing</button></div>
  <h2 id="submission-title" tabindex="-1">Curate your world</h2>
  <section id="public-curate-step">
   <div class="public-preview-layout">
    <section id="public-preview" class="public-card-preview" aria-labelledby="public-preview-title">
-    <p class="folio" id="public-preview-title">VISITOR PREVIEW</p>
+    <p class="folio" id="public-preview-title">VISITOR VIEW</p>
     <div class="identity-cover exhibit-orbit">
      <canvas id="public-world-canvas" width="640" height="320" aria-hidden="true"></canvas>
      <div id="public-orbit-controls" class="public-orbit-controls" role="group" aria-label="Rotate and select landmarks" tabindex="0" aria-describedby="public-orbit-hint">
@@ -621,18 +629,27 @@
     </div>
     <p id="public-orbit-hint" class="soft">Drag sideways or use arrow keys. Only lit landmarks are included.</p>
     <p id="public-stage-status" class="soft" role="status"></p>
+    <section id="public-visitor-identity" class="public-visitor-identity" aria-label="Visible profile">
+     <strong id="public-visitor-name"></strong>
+     <p id="public-visitor-bio" hidden></p>
+     <nav id="public-visitor-links" class="profile-social" aria-label="Visible social links" hidden></nav>
+    </section>
     <ul id="public-preview-exhibits" class="public-preview-links" aria-label="Selected public works" hidden></ul>
    </section>
-   <div class="public-sharing-controls">
+   <div class="public-sharing-controls" id="public-curate-controls" hidden>
     <fieldset id="public-choices"><legend>On display</legend>
      <div id="public-building-choices"></div>
      <p id="public-landmark-empty" class="soft" hidden>Your world can be shared without landmarks.</p>
     </fieldset>
    </div>
   </div>
-  <div class="public-step-actions">
-   <button class="primary" id="public-continue" type="button">Continue</button>
+  <div class="public-step-actions" id="public-visitor-actions">
+   <button class="primary" id="public-curate-open" type="button">Choose what to show</button>
    <button class="text-action" id="public-find-existing" type="button">Find a published profile</button>
+  </div>
+  <div class="public-step-actions" id="public-curate-actions" hidden>
+   <button class="primary" id="public-continue" type="button">Prepare public file</button>
+   <button class="text-action" id="public-return-to-visitor" type="button">Back to visitor view</button>
   </div>
  </section>
  <section id="public-details-step" hidden>

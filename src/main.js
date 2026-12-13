@@ -1754,29 +1754,42 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  reviewDialog.addEventListener('close',()=>{pending=null;});
 
  const submission=by('submission-dialog'),submissionForm=by('submission-form');
- let publicStep='curate';
+ let publicStep='visitor';
  function showPublicationStep(step,{focus=true}={}){
    publicStep=step;
-   by('public-curate-step').hidden=step!=='curate';
+   const orbitStep=step==='visitor'||step==='curate';
+   by('public-curate-step').hidden=!orbitStep;
+   by('public-curate-controls').hidden=step!=='curate';
+   by('public-visitor-actions').hidden=step!=='visitor';
+   by('public-visitor-identity').hidden=step!=='visitor';
+   by('public-curate-actions').hidden=step!=='curate';
+   by('public-preview-title').textContent=step==='visitor'?'VISITOR VIEW':'DISPLAY SELECTION';
+   by('public-preview-close').textContent=step==='visitor'?'Back to editing':'Close';
+   by('public-orbit-hint').textContent=step==='curate'?'Drag to rotate. Choose landmarks to include.':'Drag or use arrow keys to rotate.';
+   by('public-orbit-controls').setAttribute('aria-label',step==='curate'?'Rotate and select landmarks':'Rotate the preview planet');
    by('public-details-step').hidden=step!=='details';
    by('public-download-next').hidden=step!=='handoff';
    by('submission-id').disabled=step!=='details';
    by('public-download').disabled=step!=='details';
-   submission.classList.toggle('compact-public-step',step!=='curate');
+   submission.dataset.publicStep=step;
+   submission.classList.toggle('compact-public-step',!orbitStep);
    const title=by('submission-title');
-   title.textContent={curate:'Curate your world',details:'Public details',handoff:'File prepared. Not published.'}[step];
+   title.textContent={visitor:owned?.name??'Visitor preview',curate:'Choose what visitors see',details:'Public details',handoff:'File prepared. Not published.'}[step];
    submission.scrollTop=0;
    if(step!=='handoff')previewPublic();
    if(focus)title.focus({preventScroll:true});
  }
+ by('public-curate-open').onclick=()=>showPublicationStep('curate');
+ by('public-return-to-visitor').onclick=()=>showPublicationStep('visitor');
  by('public-continue').onclick=()=>showPublicationStep('details');
- by('public-back-to-curate').onclick=()=>showPublicationStep('curate');
+ by('public-back-to-curate').onclick=()=>showPublicationStep('visitor');
  by('public-back-to-details').onclick=()=>{by('public-next-path').textContent='';showPublicationStep('details');};
  const publicCanvas=by('public-world-canvas'),publicOrbit=by('public-orbit-controls'),publicPins=by('public-landmark-pins');
  let publicAngle=0,publicDrag=null,publicProjection=null;
  function paintPublicOrbit(candidate){
    const ctx=publicCanvas.getContext('2d');
    if(!ctx||!publicProjection)return;
+   const selecting=publicStep==='curate';
    const {spec,points,marks}=publicProjection,shown=new Map((candidate.world.buildings??[]).map(b=>[b.plot,b]));
    const width=publicCanvas.width,height=publicCanvas.height,offset=22;
    const frame=planetFrame(width,publicAngle,.48,true);
@@ -1786,9 +1799,10 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    const positions=[];
    for(const {mark,pin} of marks){
      const view=projectedSite(customSite(mark.building),frame.project,width,publicAngle);
-     pin.hidden=!view;
+     pin.hidden=!selecting||!view;
      if(!view)continue;
      const {x,y}=view, visible=shown.get(mark.building.plot);
+     if(!selecting&&!visible)continue;
      const radius=Math.hypot(x-frame.c,y-frame.cy);
      const ground=px=>y+(px-x)*(radius>frame.r*.8?(x-frame.c)/frame.r*.30:0);
      const f=terrainFoundation({ground:{x}},width,ground,.88*view.faceWidth);
@@ -1802,19 +1816,19 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    positions.sort((a,b)=>a.view.depth-b.view.depth);
    for(const {f,view,building,visible} of positions){
      ctx.save();
-     if(visible){
+     if(selecting&&visible){
        const x=view.x,y=view.y-7;
        const glow=ctx.createRadialGradient(x,y,2,x,y,43);
        glow.addColorStop(0,'#fff1c2aa');glow.addColorStop(.52,'#fff7df35');glow.addColorStop(1,'#fff7df00');
        ctx.fillStyle=glow;ctx.fillRect(x-44,y-44,88,88);
-     }else ctx.globalAlpha=.23;
+     }else if(selecting)ctx.globalAlpha=.23;
      drawCampusOnTerrain(ctx,f,'custom',{...view,building,privateDoor:Boolean(visible)});
      ctx.restore();
    }
    ctx.restore();
    const buildings=shown.size,works=[...shown.values()].filter(b=>b.exhibit).length;
    const status=by('public-stage-status');
-   const summary=buildings?buildings+' '+(buildings===1?'landmark':'landmarks')+' · '+works+' '+(works===1?'work':'works')+' on display':marks.length?'Nothing on display yet. Faint markers stay private.':'Nothing on display yet.';
+   const summary=buildings?buildings+' '+(buildings===1?'landmark':'landmarks')+' · '+works+' '+(works===1?'work':'works')+' on display':selecting&&marks.length?'Nothing selected yet. Faint markers stay private.':'No landmarks on display.';
    if(status.textContent!==summary)status.textContent=summary;
  }
  function rotatePublicOrbit(angle){
@@ -1868,7 +1882,12 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    const candidate=publicCandidate(),problem=by('submission-error'),download=by('public-download');
    const buildings=candidate.world.buildings??[],worksCount=buildings.filter(b=>b.exhibit).length;
    by('public-selection-summary').textContent=candidate.world.name+' · '+buildings.length+' '+(buildings.length===1?'landmark':'landmarks')+' · '+worksCount+' '+(worksCount===1?'work':'works');
-   if(publicStep==='curate')paintPublicOrbit(candidate);
+   if(publicStep==='curate'||publicStep==='visitor')paintPublicOrbit(candidate);
+   if(publicStep==='visitor'){
+     by('public-visitor-name').textContent=candidate.name;
+     const bio=by('public-visitor-bio');bio.textContent=candidate.bio;bio.hidden=!candidate.bio;
+     paintSocial(by('public-visitor-links'),candidate.links);
+   }
    const works=by('public-preview-exhibits');works.replaceChildren();
    for(const item of candidate.world.buildings??[]){
      if(!item.exhibit)continue;
@@ -1895,7 +1914,6 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    publicProjection={spec,points:makeSurface(5000,spec.seed),marks:[]};
    publicAngle=marks.length?customSite(marks[0].building).longitude-Math.PI/2:0;
    by('public-landmark-empty').hidden=Boolean(marks.length);
-   by('public-orbit-hint').textContent=marks.length?'Drag sideways or use arrow keys. Only lit landmarks are included.':'Drag sideways or use arrow keys to turn the planet.';
    for(const mark of marks){
      const label=document.createElement('label'),input=document.createElement('input');
      label.className='checkline';input.type='checkbox';input.value=mark.id;
@@ -1924,7 +1942,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    }
    by('public-choices-empty').hidden=Boolean(owned.avatar.bio||owned.avatar.links.length);
    paintIdentity(by('public-preview'),owned,owned.avatar);
-   showPublicationStep('curate',{focus:false});open(submission);by('submission-title').focus({preventScroll:true});
+   showPublicationStep('visitor',{focus:false});open(submission);by('submission-title').focus({preventScroll:true});
  }
  submissionForm.oninput=previewPublic;
  submissionForm.onsubmit=e=>{
