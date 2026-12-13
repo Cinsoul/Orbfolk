@@ -431,7 +431,12 @@ body[data-entry="active"][data-world-view="own"] .orbital{width:min(1040px,100%,
 .resident-notes #visitor-note-status:empty{display:none}
 .visitor-note-card{margin-top:14px;padding:14px;background:#1b1c20;border:1px solid #35373d;border-radius:10px}
 .visitor-note-card h3{margin:0 0 5px}
-.visitor-note-card #visitor-note-body{white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0}
+.visitor-note-card :is(#visitor-note-body,#visitor-proposal-draft){white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0}
+#visitor-proposal-review{margin-bottom:12px}
+#visitor-ai-status:empty{display:none}
+#visitor-reply{border-top:1px solid #35373d;border-bottom:1px solid #35373d}
+#visitor-reply-status:empty{display:none}
+#visitor-reply-editor{padding-bottom:12px}
 .visitor-note-card a{display:inline-flex;align-items:center;min-height:44px}
 
 #visitor-note-manual{margin-top:9px;font-size:13px;color:#c2bdb7}
@@ -898,3 +903,9 @@ dialog.create-world{width:min(930px,calc(100% - 24px));overflow:hidden;border-ra
 .workshop-milestones li{display:grid;grid-template-columns:7.2rem 1fr;gap:10px;border-bottom:1px solid #2a2723;padding:8px 0;font-size:12px;line-height:1.45;color:#c6c2ba}
 .workshop-milestones time{color:#eedbc0;font-variant-numeric:tabular-nums}
 @media(max-width:480px){.workshop-milestones li{grid-template-columns:6.2rem 1fr;gap:7px}}
+
+
+.profile-share-icon.profile-preview-entry{margin-inline-start:0;min-height:44px;padding-inline:12px;
+ border:1px solid #393630;border-radius:7px;font:650 12px/1.2 system-ui}
+.profile-preview-entry:hover{border-radius:7px;background:#22201c}
+.profile-share-icon :is(svg,span)[hidden]{display:none}

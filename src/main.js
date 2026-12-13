@@ -22,7 +22,7 @@ import {parsePlanetPack,communityWorld,PLANET_PACK_MAX_BYTES,publishedPack,packS
 import {worldNameConflict,worldNameKey} from './world-names.js';
 import {DEFAULT_EXPLORER_SCALE,explorerProfileEnabled,HOST_WALK,hostArmArt,hostHeading,hostLegArt,publicWalker,surfaceStride,welcomeRimPose} from './walker-motion.js';
 import {createParticleAvatar} from './particle-avatar.js';
-import {mountResidentNotes,publishedWork} from './resident-notes.js';
+import {mountResidentNotes,publishedWork,receivedNoteWorld} from './resident-notes.js';
 import {pickSurface,ridgeForward,distanceOnWalk,sampleSurfaceWalk,projectSurfacePose,surfaceAtDistance,residentPose} from './surface-walk.js';
 import {buildingFootprints,founderFootprints,doorOnGround,idleJourney,insideFootprint,makeResidentJourney,residentLeg} from './surface-navigation.js';
 import {makeSurface,planetFrame,surfaceDot,paintStyle,clampOrbitTilt,dragOrbit,corridorLensStrength,advanceCorridorLens} from './particle-surface.js';
@@ -1452,8 +1452,10 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    by('profile-edit').textContent=identity?'Edit profile':'Set up profile';
    by('profile-recovery').hidden=Boolean(identity);by('profile-sharing').hidden=!identity;
    by('profile-backup').hidden=!owned;
-   const shareLabel=owned?'Share or publish my world':'Share my public profile';
-   by('profile-share-open').setAttribute('aria-label',shareLabel);by('profile-share-open').title=shareLabel;
+   const share=by('profile-share-open'),shareLabel=owned?'Preview for visitors':'Share my public profile';
+   share.classList.toggle('profile-preview-entry',Boolean(owned));
+   by('profile-share-label').hidden=!owned;share.querySelector('svg').toggleAttribute('hidden',Boolean(owned));
+   share.setAttribute('aria-label',shareLabel);share.title=shareLabel;
 
    by('my-profile-status').textContent=message||(!identity&&(!disk||!profileOnDisk)?'Saved data could not be read in this browser. If you opened Orbfolk inside another app, try the browser you originally used.':owned?(disk?'Saved on this device only.':'Changes are in this session only. Download a backup.'):(identity&&!profileOnDisk?'Profile available for this session only.':'Your changes stay on this device unless you choose to share.'));
  }
@@ -1566,15 +1568,22 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    by('public-link-context').textContent=context??'';
    by('public-link-native').hidden=!url||typeof navigator.share!=='function';
  }
- function showShareLink({url,context,title='Share profile',lookup=false}={}){
-   const prepare=lookup&&Boolean(owned);
+ function showShareLink({url,context,title='Share profile',lookup=false,includePreparation=true}={}){
+   const prepare=lookup&&includePreparation&&Boolean(owned);
    linkLookup.reset();linkStatus.textContent='';
    by('public-link-prepare').hidden=!prepare;
    by('public-link-existing').hidden=!lookup;by('public-link-existing').open=lookup&&!prepare;
    const heading=by('public-link-title');heading.textContent=title;
    paintShareLink(url,context);open(linkDialog);heading.focus({preventScroll:true});
  }
- by('profile-share-open').onclick=()=>showShareLink({lookup:true,title:owned?'Share your world':'Share my public profile'});
+ by('profile-share-open').onclick=()=>{
+   if(owned)openPublicationPreview();
+   else showShareLink({lookup:true,title:'Share my public profile'});
+ };
+ by('public-find-existing').onclick=()=>{
+   close(submission);
+   showShareLink({lookup:true,includePreparation:false,title:'Find a published profile'});
+ };
  by('profile-publish').onclick=()=>{if(owned){close(linkDialog);openPublicationPreview();}};
  by('public-link-open').onclick=()=>{
    const url=publicWorldLink(location.href,published,community);
@@ -2496,13 +2505,17 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  by('avatar-hit').hidden=true;
  canvas.hidden=false;by('planet').classList.add('ready');
  show(0);resize();new ResizeObserver(resize).observe(canvas);restart();
- mountResidentNotes({reviewed:community,getWorld:()=>published,getPlace:()=>landmarkId,
+ const residentNotes=mountResidentNotes({reviewed:community,getWorld:()=>published,getPlace:()=>landmarkId,
    getWork:b=>b.dataset.workKey??(mode==='community'&&exhibitPart?.exhibit?'plot-'+exhibitPart.building.plot:null),href:()=>location.href});
  const fromLink=publicWorldAt(location.href,community),fromPlace=publicLandmarkAt(location.href);
  const fromWork=publicWorkAt(location.href,community);
+ const incoming=receivedNoteWorld(location.href,community);
  if(fromLink){
    visitPublished(fromLink);
-   if(fromWork?.world===fromLink){
+   if(incoming===fromLink){
+     history.replaceState(history.state,'',publicWorldLink(location.href,fromLink,community));
+     residentNotes.openReceived(by('world-name'));
+   }else if(fromWork?.world===fromLink){
      const href=publicWorkLink(location.href,fromLink,community,fromWork.key);
      if(href)history.replaceState(history.state,'',href);
      if(fromWork.place==='arthera'){
@@ -2519,7 +2532,8 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
      showPublicLandmark(fromPlace,by('world-name'));
    }
  }
- else if(fromLink===null){
+ else if(fromLink===null||incoming===null){
+   if(incoming===null){const url=new URL(location.href);url.hash='';history.replaceState(history.state,'',url.href);}
    setPublicAddress(null);
    by('discovery-notice').hidden=false;openCommunity();
  }else if(location.hash==='#community')openCommunity();
