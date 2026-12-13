@@ -1,6 +1,9 @@
 name: Publish Particle Worlds to GitHub Pages
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['community/characters/**']
 permissions:
   contents: read
 concurrency:

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import D from '../src/world-data.js';
-import {appearance,visibleItems,surfaceItems,pageItems,visitSnapshot,publicCharacter} from '../src/world-zones.js';
+import {appearance,visibleItems,surfaceItems,pageItems,publicCharacter} from '../src/world-zones.js';
 import {checkCharacter} from '../src/registry.mjs';
 const avatar={name:'Sample',bio:'Private bio',outfit:'moss',appearance:{hair:'bun',glasses:'round',skin:'deep'},links:[{type:'GitHub',url:'https://github.com/example'}],photo:'data:abc',embedding:[1]};
 const base={id:'owner-world-1234',name:'Orbit',theme:'snow',rule:'orbit',avatar,marks:[]};
@@ -13,20 +13,19 @@ test('60 objects: 3 on the surface, 5 per list page and bounded storage',()=>{
  const page=pageItems(w.marks,0,99);assert.equal(page.pages,12);assert.equal(page.items.length,5);assert.equal(page.items.at(-1).text,'Object 0');
  assert.throws(()=>D.world({...base,marks:items(61)}),/60/);
 });
-test('archive stays off surface and out of both exports',()=>{
+test('archive stays off surface and out of public exports',()=>{
  const w=D.world({...base,marks:items(2).map((m,i)=>({...m,archived:i===1}))});
  assert.equal(visibleItems(w.marks,3).length,1);assert.equal(surfaceItems(w.marks,3).length,0);
- assert.deepEqual(visitSnapshot(w,{items:w.marks.map(x=>x.id)}).marks.map(x=>x.text),['Object 0']);
  assert.ok(!Object.hasOwn(publicCharacter(w,'sample'),'marks'));
 });
-test('exports start minimized and private visit requires precise object opt-in',()=>{
+test('public export keeps identity and appearance but defaults to no private data',()=>{
  const w=D.world({...base,marks:items(2)});
- const visit=visitSnapshot(w),pub=checkCharacter(publicCharacter(w,'sample'));
- assert.deepEqual(visit.avatar.appearance,avatar.appearance);
- assert.deepEqual([visit.avatar.bio,visit.avatar.links,visit.marks,pub.bio,pub.links],['',[],[],'',[]]);
- const chosen=visitSnapshot(w,{bio:true,items:[w.marks[1].id]});
- assert.equal(chosen.avatar.bio,avatar.bio);assert.equal(chosen.marks[0].text,'Object 1');
- assert.doesNotMatch(JSON.stringify([chosen,pub]),/data:abc|embedding|photo/);
+ const pub=checkCharacter(publicCharacter(w,'sample'));
+ assert.deepEqual(pub.appearance,avatar.appearance);
+ assert.deepEqual([pub.bio,pub.links],['',[]]);
+ const chosen=publicCharacter(w,'sample',{bio:true});
+ assert.equal(chosen.bio,avatar.bio);
+ assert.doesNotMatch(JSON.stringify([chosen,pub]),/data:abc|embedding|photo|Object 1/);
 });
 test('older avatars get defaults, invalid public traits fail',()=>{
  assert.deepEqual(D.world({...base,avatar:{name:'old'}}).avatar.appearance,appearance());

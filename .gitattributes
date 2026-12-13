@@ -1,0 +1,2 @@
+# Generated vendor bundle contains shader template literals.
+src/worker-stage.js -whitespace linguist-generated=true
