@@ -113,13 +113,13 @@ function prepare(canvas,sections){
  const neutral=[0,0,0,0];
  let last=null;
  const identity=[1,0,0,0,1,0,0,0,1];
- return (ctx,{x,y,heading,stepA,stepB,swing=0,staticPose=false,metric=1,basis=null})=>{
+ return (ctx,{x,y,heading,stepA,stepB,swing=0,staticPose=false,metric=1,basis=null,terrainSupport=false})=>{
   if(gl.isContextLost())return false;
   const angle=particleYaw(heading,staticPose);
-  const a=staticPose?particleLeg(0,0):particleLeg(...stepA), b=staticPose?particleLeg(0,0):particleLeg(...stepB);
+  const a=staticPose&&!terrainSupport?particleLeg(0,0):particleLeg(...stepA), b=staticPose&&!terrainSupport?particleLeg(0,0):particleLeg(...stepB);
   const arm=staticPose?0:swing;
   const pose=[neutral,[arm,1.18,0,0],[-arm,1.18,0,0],a.thigh,b.thigh,a.shoe,b.shoe];
-  const state=[angle,arm,stepA[0],stepA[1],stepB[0],stepB[1],staticPose,Boolean(basis),...(basis??identity)];
+  const state=[angle,arm,stepA[0],stepA[1],stepB[0],stepB[1],staticPose,terrainSupport,Boolean(basis),...(basis??identity)];
   if(!last||state.some((v,i)=>v!==last[i])){
    last=state;
    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);

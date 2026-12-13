@@ -10,6 +10,8 @@ export const FEATURED_EXHIBIT=Object.freeze({
  url:'https://github.com/artheras/aria-code'
 });
 
+export const ARIA_CODE_DEMO = 'https://raw.githubusercontent.com/artheras/aria-code/efbaa980945c2f6550a9ea79310e3e6f94b2016d/docs/assets/demo-coding.gif';
+
 // Only ordinary GitHub-hosted raster files. Never embed arbitrary sites or SVG.
 export function screenshotUrl(value){
  if(typeof value!=='string'||value.length>240||

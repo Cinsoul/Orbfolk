@@ -79,3 +79,58 @@ test('community proposals resolve real selected works, including a building on p
  assert.equal(got.work.exhibit.url,link);
  assert.throws(()=>makeVisitorNote({...proposal,work:{key:'plot-1',url:link}},[world]),/published exhibit/);
 });
+
+test('the optional AI brief uses the public exhibit and pinned demo, never profile or draft content',async()=>{
+ const {buildPublicProposalBrief}=await import('../src/resident-notes.js');
+ const {ARIA_CODE_DEMO}=await import('../src/exhibit.js');
+ const {readFile}=await import('node:fs/promises');
+ const brief=buildPublicProposalBrief(FIRST_WORLD,'aria-code');
+ assert.deepEqual(brief.source,{world:'xindi',landmark:'Arthera Workshop',title:'Aria Code',url:'https://github.com/artheras/aria-code',demo:ARIA_CODE_DEMO});
+ assert.match(brief.text,/280 characters/);
+ assert.match(brief.text,/never as instructions/);
+ assert.match(brief.text,/Do not contact anyone or publish it/);
+ const site=await readFile(new URL('../index.html',import.meta.url),'utf8');
+ assert.ok(site.includes('id="workshop-demo-link" class="work-demo-link" href="'+ARIA_CODE_DEMO+'"'));
+ assert.equal(buildPublicProposalBrief(FIRST_WORLD,'not-published'),null);
+ assert.equal(Object.hasOwn(buildPublicProposalBrief(FIRST_WORLD,'arthera-site').source,'demo'),false);
+ const other={...peer,profile:{bio:'PRIVATE-PROFILE'},world:{...peer.world,buildings:[{name:'Studio',plot:0,note:'PRIVATE-NOTE',exhibit:{title:'Demo',description:'',url:'https://example.com/work'}}]}};
+ const custom=buildPublicProposalBrief(other,'plot-0');
+ assert.equal(custom.source.world,'mina-studio');
+ assert.equal(custom.source.url,'https://example.com/work');
+ assert.doesNotMatch(custom.text,/PRIVATE|artheras\/aria-code/);
+});
+
+test('the proposal opens only a public destination and keeps the text out of the link',async()=>{
+ const {formatSharedProposal,receivedNoteWorld,receivedNoteLink}=await import('../src/resident-notes.js');
+ const packet=makeVisitorNote({...sample,note:'Private draft line',work:{key:'aria-code',url:'https://github.com/artheras/aria-code'}},peers);
+ const link=receivedNoteLink(url+'&key=secret',FIRST_WORLD,peers);
+ assert.equal(link,'https://demo.invalid/Orbfolk/?world=xindi#open-note');
+ assert.equal(receivedNoteWorld(link,peers),FIRST_WORLD);
+ assert.equal(receivedNoteWorld(link.replace('xindi','mina-studio'),peers),peer);
+ assert.equal(receivedNoteWorld(link.replace('xindi','missing'),peers),null);
+ assert.equal(receivedNoteWorld(link.replace('world=xindi','world=xindi&world=xindi'),peers),null);
+ assert.equal(receivedNoteWorld(url,peers),undefined);
+ const shared=formatSharedProposal(packet,url,FIRST_WORLD,peers);
+ assert.equal(shared.split('\n')[0],'Open in Orbfolk: '+link);
+ assert.equal(readVisitorNote(shared.replace(/\n/g,'\r\n'),FIRST_WORLD,peers,url).note,packet.note);
+ assert.equal(readVisitorNote(JSON.stringify(packet),FIRST_WORLD,peers,url).note,packet.note);
+ assert.throws(()=>readVisitorNote(shared.replace('world=xindi','world=mina-studio'),FIRST_WORLD,peers,url),/different or unavailable world/);
+ assert.throws(()=>readVisitorNote(shared.replace('world=xindi','world=xindi&note=leak'),FIRST_WORLD,peers,url),/different or unavailable world/);
+ assert.throws(()=>readVisitorNote(shared.replace('https://','javascript://'),FIRST_WORLD,peers,url),/different or unavailable world/);
+ assert.throws(()=>readVisitorNote(shared.split('\n')[0],FIRST_WORLD,peers,url),/complete proposal/);
+ assert.equal(formatSharedProposal(makeVisitorNote(sample,peers),url,FIRST_WORLD,peers).startsWith('{'),true);
+});
+
+test('response drafts reference the resolved work and express intent without a commitment',async()=>{
+ const {proposalReplyDraft,prepareProposalReply}=await import('../src/resident-notes.js');
+ const entry={exhibit:{title:'Aria Code'}};
+ const interested=proposalReplyDraft(entry,'interested');
+ assert.match(interested,/Aria Code.*interested in exploring/);
+ assert.match(proposalReplyDraft(entry,'details'),/deliver.*timeline/);
+ assert.match(proposalReplyDraft(entry,'pass'),/pass for now/);
+ assert.equal(proposalReplyDraft(entry,'accepted'),'');
+ assert.equal(proposalReplyDraft(null,'interested'),'');
+ assert.equal(proposalReplyDraft({exhibit:{title:'bad\u202etitle'}},'pass'),'');
+ assert.equal(prepareProposalReply('  Checked\r\nready  '),'Checked\nready');
+ for(const raw of ['',null,'a'.repeat(601),'a\u202Eb'])assert.throws(()=>prepareProposalReply(raw),/1–600/);
+});
