@@ -966,3 +966,24 @@ dialog.create-world{width:min(930px,calc(100% - 24px));overflow:hidden;border-ra
  border:1px solid #393630;border-radius:7px;font:650 12px/1.2 system-ui}
 .profile-preview-entry:hover{border-radius:7px;background:#22201c}
 .profile-share-icon :is(svg,span)[hidden]{display:none}
+
+/* One compact, local release task: a handoff, not a second workspace. */
+.release-task-dialog{width:min(520px,calc(100% - 24px));max-height:calc(100dvh - 28px);overflow:auto}
+.release-task-dialog [hidden]{display:none!important}
+.release-task-dialog .dialog-head{position:sticky;top:-1px;z-index:1;background:#11110f}
+.release-task-dialog .dialog-head button{flex:none}
+.release-task-dialog form,.release-task-dialog [data-release-working]{display:grid;gap:12px}
+.release-task-dialog label{display:grid;gap:5px}
+.release-task-dialog :is(input,textarea,select){min-width:0;width:100%;font-size:16px;box-sizing:border-box}
+.release-task-dialog .release-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.release-task-dialog :is(button,.release-review a){min-height:44px}
+.release-task-dialog .release-review a{display:inline-flex;align-items:center}
+.release-task-dialog .release-goal{margin:0;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.release-task-dialog [data-release-title]{overflow-wrap:anywhere;margin:0}
+.release-task-dialog [data-release-status]{min-height:1.3em}
+.release-task-dialog .release-review{border-top:1px solid #3a3a3a;padding-top:.65rem}
+@media(max-width:440px){.release-task-dialog{max-height:calc(100dvh - 16px)}.release-task-dialog .release-actions .primary{width:100%}}
+.release-task-dialog .release-source-check{border-top:1px solid #353535;border-bottom:1px solid #353535;padding:.2rem 0}
+.release-task-dialog .release-source-check summary{cursor:pointer;min-height:44px;align-content:center}
+.release-task-dialog .release-source-check summary small{margin-inline-start:.4rem;color:#c6c2ba;font-weight:400}
+.release-task-dialog [data-release-ci-status]:empty{display:none}

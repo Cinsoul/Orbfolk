@@ -1,3 +1,4 @@
+import {mountReleaseTask} from './release-task-view.js';
 import {paintParticleTerrain,paintChapterInset,particleFloorRadius,founderFootPlacement} from './particle-terrain.js';
 import {paintStudioExplorer,paintPlanetExplorer} from './studio-explorer.js';
 import {mountCollaborationDesk} from './collaboration-desk.js';
@@ -1208,6 +1209,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  const open=d=>{if(!d.open){if(mode==='own'||mode==='seed')interruptIdle();d.showModal();}},close=d=>{if(d.open)d.close();};
  for(const b of document.querySelectorAll('[data-close]'))b.onclick=()=>close(by(b.dataset.close));
  const collaborationDesk=mountCollaborationDesk(by('collaboration-desk'),{open,close});
+ mountReleaseTask(by('release-task-dialog'),{open,close});
  by('collaboration-desk-open').onclick=()=>collaborationDesk.show();
  const exhibitDialog=by('exhibit-dialog'),exhibitForm=by('exhibit-content-form');
  const exhibitKeys=['title','url','demoUrl','description','previewImage'];
