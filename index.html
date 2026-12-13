@@ -120,6 +120,7 @@
   <details id="world-workshop-tools" hidden><summary>Workshop &amp; crew</summary>
    <div class="context-actions">
     <button class="text-action" type="button" id="local-crew-open" aria-haspopup="dialog">Manage crew</button>
+    <button class="text-action" type="button" data-open-release-task aria-haspopup="dialog">Release task</button>
     <button class="text-action" type="button" id="creative-open" aria-haspopup="dialog">Collaborate by file</button>
    </div>
   </details>
@@ -453,6 +454,7 @@
    </details>
    <details id="workshop-tools" class="workshop-tools">
     <summary>Work &amp; collaboration</summary>
+    <button class="text-action" type="button" data-open-release-task aria-haspopup="dialog">Hand off a release task</button>
     <details id="workshop-crew" class="workshop-crew">
      <summary>Workshop tasks</summary>
      <div class="crew-people" aria-label="Workshop roles">
@@ -567,6 +569,44 @@
    <button type="button" class="text-action work-proposal" data-open-visitor-notes="work" data-work-key="aria-code" aria-haspopup="dialog">Propose a collaboration on Aria Code</button>
    <p class="soft">Preview only. The screenshot is not saved or shared. A collaboration draft does not include the screenshot or work order.</p>
   </article>
+ </dialog>
+ <dialog id="release-task-dialog" class="release-task-dialog" aria-labelledby="release-task-heading">
+  <div class="dialog-head"><p class="folio">WORKSHOP · ON THIS DEVICE</p><button class="text-action" type="button" data-release-close>Close</button></div>
+  <h2 id="release-task-heading" tabindex="-1">Release task</h2>
+  <p class="soft">One task, one result link, one review. Nothing is sent or posted by Orbfolk.</p>
+  <form data-release-brief>
+   <label>Task name<input name="title" maxlength="100" required placeholder="Make a product demo"></label>
+   <label>Public GitHub PR<input name="source" type="url" inputmode="url" maxlength="200" required placeholder="https://github.com/owner/project/pull/42"></label>
+   <label>What should they deliver?<textarea name="goal" maxlength="450" rows="3" required placeholder="Describe what a good result looks like"></textarea></label>
+   <label>Hand off to<select name="tool"></select></label>
+   <div class="release-actions"><button class="primary" type="submit">Save task</button><button class="text-action" type="button" data-release-example>Use Aria Code example</button><button class="text-action" type="button" data-release-cancel hidden>Cancel editing</button></div>
+  </form>
+  <section data-release-working hidden aria-label="Current release task">
+   <p data-release-stage class="folio"></p>
+   <h3 data-release-title></h3>
+   <p data-release-goal class="release-goal"></p>
+   <a class="read-link" data-release-source target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Open GitHub reference</a>
+   <details class="release-source-check" data-release-ci>
+    <summary>GitHub checks <small data-release-ci-badge>Not checked</small></summary>
+    <p class="soft">Check this public PR on demand. No account is connected.</p>
+    <button class="text-action" type="button" data-release-ci-check>Check GitHub now</button>
+    <p data-release-ci-status class="soft" role="status"></p>
+    <a class="read-link" data-release-ci-revision target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" hidden>Open checked commit</a>
+   </details>
+   <div class="release-actions"><button class="secondary" type="button" data-release-copy>Copy task brief</button><button class="primary" type="button" data-release-copy-approved hidden>Copy approved handoff</button><button class="text-action" type="button" data-release-edit>Edit task</button></div>
+   <form data-release-result id="release-result-form">
+    <label>Result or preview link<input type="url" inputmode="url" name="result" placeholder="https://…" maxlength="400" required></label>
+    <p class="soft">Use a link you intend to share. Orbfolk does not check who can open it.</p>
+    <button class="primary" type="submit">Bring back for review</button>
+   </form>
+   <section class="release-review" data-release-review hidden aria-label="Review the result">
+    <a class="read-link" data-release-result-link target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Open the returned result</a>
+    <p class="soft" data-release-review-note></p>
+    <div class="release-actions" data-release-review-decisions><button class="primary" type="button" data-release-approve>Approve for handoff</button><button class="text-action" type="button" data-release-return>Request changes locally</button></div>
+   </section>
+  </section>
+  <label data-release-select-area hidden>Text to copy<textarea readonly data-release-select rows="4"></textarea></label>
+  <p class="soft" data-release-status role="status"></p>
  </dialog>
  <dialog id="workshop-brief-dialog" aria-labelledby="workshop-brief-title">
    <form id="workshop-brief-form">
