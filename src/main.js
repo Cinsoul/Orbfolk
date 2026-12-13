@@ -33,6 +33,12 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  const asset=path=>new URL(path,import.meta.url).href;
  const canvas=document.getElementById('sphere'), canvasCtx=canvas.getContext('2d');
  const viewport=canvas.closest('.planet'), exhibitPins=new Map();
+ // Programmatic focus restoration is not evidence of keyboard navigation.
+ document.addEventListener('pointerdown',()=>{delete viewport.dataset.keyboardFocus;},true);
+ document.addEventListener('keydown',e=>{
+   if(!e.isComposing&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&
+      !['Shift','Control','Alt','Meta'].includes(e.key))viewport.dataset.keyboardFocus='true';
+ },true);
  viewport.addEventListener('scroll',()=>{ if(viewport.scrollTop)viewport.scrollTop=0; });
  if(!canvasCtx)return;
  const by=id=>document.getElementById(id), ctx=canvasCtx;
