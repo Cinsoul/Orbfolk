@@ -993,3 +993,27 @@ body[data-entry="active"][data-world-view="seed"] .planet,
 body[data-entry="active"][data-world-view="seed"] .planet canvas,
 body[data-entry="active"][data-world-view="seed"] .planet button{touch-action:none}
 body[data-entry="active"][data-world-view="seed"] .planet canvas[data-manual-zoom]{mask-image:none}
+
+/* A landmark visit leaves the planet visible. The close action does not
+   scroll away when reading a long work or opening the building model. */
+#landmark-room{
+ position:fixed;inset:auto 0 0;margin:0;width:100%;max-width:none;
+ max-height:58dvh;padding:0 16px calc(12px + env(safe-area-inset-bottom));
+ border-radius:18px 18px 0 0;background:#111;border-color:#383838;
+ overscroll-behavior:contain;scroll-padding-top:60px;
+}
+#landmark-room::backdrop{background:#0004}
+#landmark-room>.dialog-head{
+ position:sticky;top:0;z-index:5;min-height:58px;
+ margin:0 -16px;padding:3px 16px;background:#111;
+ border-bottom:1px solid #ffffff19;
+}
+#landmark-room #campus-close{margin-right:0;white-space:nowrap;min-height:44px}
+#landmark-room .campus-content{grid-template-columns:minmax(0,1fr);gap:12px}
+#landmark-room #campus-canvas{height:clamp(180px,32dvh,275px)}
+@media(min-width:960px){
+ #landmark-room{
+  inset:clamp(16px,7dvh,56px) 24px auto auto;width:min(410px,36vw);
+  max-height:calc(100dvh - 2 * clamp(16px,7dvh,56px));border-radius:15px;
+ }
+}
