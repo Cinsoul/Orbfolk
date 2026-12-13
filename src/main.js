@@ -20,7 +20,7 @@ import {STARTER_BUILDINGS,PLOTS,buildingSpec,occupant,customSite,worldPoint,proj
 import community from './community.mjs';
 import {parsePlanetPack,communityWorld,PLANET_PACK_MAX_BYTES,publishedPack,packSubmissionTarget} from './registry.mjs';
 import {worldNameConflict,worldNameKey} from './world-names.js';
-import {DEFAULT_EXPLORER_SCALE,explorerProfileEnabled,HOST_WALK,hostArmArt,hostHeading,hostLegArt,publicWalker,surfaceStride,welcomeRimPose} from './walker-motion.js';
+import {DEFAULT_EXPLORER_SCALE,explorerProfileEnabled,hostArmArt,hostBodyRig,hostHeading,hostLegArt,hostOrientation,hostPose,hostTurn,turnHeadMix,publicWalker,surfaceStride,welcomeRimPose} from './walker-motion.js';
 import {createParticleAvatar} from './particle-avatar.js';
 import {mountResidentNotes,publishedWork,receivedNoteWorld} from './resident-notes.js';
 import {pickSurface,ridgeForward,distanceOnWalk,sampleSurfaceWalk,projectSurfacePose,surfaceAtDistance,residentPose} from './surface-walk.js';
@@ -258,30 +258,51 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    }
    const freeResident=started&&mode==='own'&&!walking;
    by('walker-position').toggleAttribute('hidden',role!=='community'||freeResident);
-   if(hostMode)host.dataset.pose=heading.view;
-   const sprite=role==='host'?asset('./founder/xindi-'+(heading.view==='front'?'front':'three-quarter')+'.svg'):null;
-   for(const layer of [image,by('host-torso')]){
-     if(sprite&&layer.getAttribute('href')!==sprite)layer.setAttribute('href',sprite);
-     if(!sprite&&layer.hasAttribute('href'))layer.removeAttribute('href');
-   }
-   const hostGait=hostMode?surfaceStride(walkTime,xAt,size,{...HOST_WALK,staticPose:motion.matches||Boolean(walking?.done)}):null;
    if(role==='default'){
      drawWelcomeWalker(art,globe);
    }else if(role==='host'){
-     const gait=surfaceStride(walkTime,xAt,size,{...(hostMode?HOST_WALK:{}),staticPose:motion.matches||heading?.view==='front'});
-     host.setAttribute('transform','translate('+(walkerX*metric).toFixed(2)+' '+(bodyY*metric).toFixed(2)+')');
-     by('host-figure').setAttribute('transform','scale('+facing+' 1)');
-       for(const [id,hip,step] of [['back',24,gait.back],['front',32,gait.front]]){
-         const dx=28+(step.x-walkerX)*metric*facing/.6;
-         const dy=78+(ridgeY(step.x)-bodyY-step.lift)*metric/.6-3;
-         const pixels=hostLegArt({x:hip,y:55},{x:dx,y:dy},step.pitch);
-         by('host-'+id).setAttribute('d',pixels.leg);
-         by('host-'+id+'-shoe').setAttribute('d',pixels.foot);
-         by('host-'+id+'-sole').setAttribute('d',pixels.sole);
+     const heading=walking
+       ?hostOrientation(walking.done?0:lane.facing*Math.sin(Math.PI*walking.progress))
+       :hostHeading(phase*walkingPace-.46);
+     const turning=!walking&&!motion.matches
+       ?hostTurn(phase,phase*walkingPace-.46,walkingPace,xAt,ridgeY,size):null;
+     host.dataset.pose=turning?'turn':heading.view;
+     const sprite=asset('./founder/xindi-'+(heading.view==='front'?'front':'three-quarter')+'.svg');
+     if(image.getAttribute('href')!==sprite)image.setAttribute('href',sprite);
+     const turnFront=by('host-turn-front'),turnSide=by('host-turn-side');
+     image.setAttribute('opacity',turning?'0':'1');
+     if(turning){
+       const mix=turnHeadMix(turning.headYaw);
+       for(const [layer,name,opacity] of [[turnFront,'front',mix.front],[turnSide,'three-quarter',mix.side]]){
+         const url=asset('./founder/xindi-'+name+'.svg');
+         if(layer.getAttribute('href')!==url)layer.setAttribute('href',url);
+         layer.setAttribute('opacity',opacity.toFixed(3));
        }
-       const arm=hostArmArt({x:36,y:42},gait.arm*.45), rear=hostArmArt({x:19,y:43},gait.arm*.45,true);
-       by('host-arm').setAttribute('d',arm.forearm);by('host-sleeve').setAttribute('d',arm.sleeve);
-       by('host-rear-arm').setAttribute('d',rear.forearm);by('host-rear-sleeve').setAttribute('d',rear.sleeve);
+       turnSide.setAttribute('transform','translate(28 40) scale('+(mix.flip?-.9:.9)+' .9) translate(-28 -40)');
+     }else{
+       turnFront.setAttribute('opacity','0');turnSide.setAttribute('opacity','0');
+     }
+     if(!sprite&&image.hasAttribute('href'))image.removeAttribute('href');
+     host.setAttribute('transform','translate('+(walkerX*metric).toFixed(2)+' '+(bodyY*metric).toFixed(2)+')');
+     by('host-figure').setAttribute('transform','scale('+(turning?.facing??heading.facing)+' 1)');
+     const pose=turning??hostPose(walkTime,xAt,ridgeY,size,heading,{still:motion.matches||walking?.done,effort:walking?Math.sin(Math.PI*walking.progress):1,pace:gaitSpeed});
+     for(const {id,hip,ankle,pitch} of pose.legs){
+       const yaw=turning?.feetYaw??heading.side, flipped=yaw<0, x=v=>flipped?56-v:v;
+       const pixels=hostLegArt({...hip,x:x(hip.x)},{...ankle,x:x(ankle.x)},pitch,Math.abs(yaw));
+       for(const [suffix,path] of [['',pixels.leg],['-shoe',pixels.foot],['-sole',pixels.sole]]){
+         const layer=by('host-'+id+suffix);
+         layer.setAttribute('d',path);
+         layer.setAttribute('transform',flipped?'translate(56 0) scale(-1 1)':'');
+       }
+     }
+     const rig=hostBodyRig(pose,turning?.shoulderYaw??heading.side);
+     for(const [id,d] of [['shirt',rig.shirt],['shirt-shadow',rig.shadow],['collar',rig.collar],['belt',rig.belt]])
+       by('host-'+id).setAttribute('d',d);
+     by('host-head').setAttribute('transform','translate('+
+       (rig.neck.x-28).toFixed(2)+' '+(rig.neck.y-38.1).toFixed(2)+') rotate('+(rig.tilt*.32).toFixed(2)+' 28 38.1)');
+     const arm=hostArmArt(rig.near,pose.swing), rear=hostArmArt(rig.rear,pose.swing,true);
+     by('host-arm').setAttribute('d',arm.forearm);by('host-sleeve').setAttribute('d',arm.sleeve);
+     by('host-rear-arm').setAttribute('d',rear.forearm);by('host-rear-sleeve').setAttribute('d',rear.sleeve);
    }
    if(walking){
      ctx.beginPath();for(let i=0;i<=25;i++){const x=lane.start+(lane.end-lane.start)*i/25,y=ridgeY(x);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}
