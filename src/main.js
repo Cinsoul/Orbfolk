@@ -6,7 +6,7 @@ import {crewAction,crewMember,crewTask,CREW_LIMIT} from './crew-action.js';
 import {mountSurfaceCrew,CREW_STATIONS} from './surface-crew.js';
 import {initWorkshopCrew} from './workshop-crew.js';
 import {TASK_ROLES,TASK_TOOLS} from './workshop-delivery.js';
-import {rememberSurface,returnToSurface,terrainFoundation,drawCampusOnTerrain,sphericalLandmarkGeometry,paintSphericalLandmark,landmarkGarden,paintLandmarkGarden,adjacentGardenTargets,workshopDoorTarget} from './landmark-state.js';
+import {rememberSurface,returnToSurface,terrainFoundation,drawCampusOnTerrain,sphericalLandmarkGeometry,paintSphericalLandmark,landmarkGarden,paintLandmarkGarden,adjacentGardenTargets,campusDoorTarget} from './landmark-state.js';
 import {LANDMARKS,CHAPTER_LANDMARKS,publicLandmarkAt,publicLandmarkLink,publicWorkAt,publicWorkLink,workshopBrief} from './landmark-route.js';
 import {bayesViewer} from './bayes-viewer.js';
 import {ZONES,CAPACITY,surfaceItems,pageItems,appearance,publicCharacter} from './world-zones.js';
@@ -67,7 +67,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
      by('tag').textContent=f.tag;by('headline').textContent=f.title;by('copy').textContent=f.copy;
      const id=mode==='seed'?CHAPTER_LANDMARKS[index]:null;
      by('journey-enter').hidden=!id;
-     if(id){by('journey-enter').dataset.landmark=id;by('journey-enter').textContent='Enter '+LANDMARKS[id].label;}
+     if(id){by('journey-enter').dataset.landmark=id;by('journey-enter').textContent=id==='particle-lab'?'Explore community worlds':'Enter '+LANDMARKS[id].label;}
      else delete by('journey-enter').dataset.landmark;
      by('face').classList.remove('change'); void by('face').offsetWidth;
      if(!motion.matches)by('face').classList.add('change');
@@ -309,12 +309,27 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    const targets=adjacentGardenTargets(flower,doorPoint);
    const fits=p=>p.x>=edge&&p.x<=size-edge&&p.y>=edge&&p.y<=size/2-edge;
    const overlaps=(a,b,w,h)=>Math.abs(a.x-b.x)<w&&Math.abs(a.y-b.y)<h;
-   const safeFlower=targets&&fits(targets.flower)&&fits(targets.door)&&
+   const campusBlockers=surfaceTeam.workers.filter(w=>visibleWorker(w)&&!w.el.hidden).map(w=>({
+     x:parseFloat(w.el.style.left)*size/100,y:parseFloat(w.el.style.top)*size/200-22
+   }));
+   const avatar=!hit.hidden?{
+     x:parseFloat(hit.style.left)*size/100,y:parseFloat(hit.style.top)*size/200,
+     halfWidth:Math.max(23,size*.034),halfHeight:Math.max(23,size*.051)
+   }:null;
+   if(avatar)campusBlockers.push(avatar);
+   let safeFlower=targets&&fits(targets.flower)&&fits(targets.door)&&
      !painted.some(({id,pinPoint:p})=>id!=='arthera'&&p&&overlaps(targets.flower,{x:p.left,y:p.top},69,44))&&
-     !(tracked&&!occluded&&overlaps(targets.flower,{x:tracked.x,y:tracked.y},39,44))&&
-     !surfaceTeam.workers.some(w=>visibleWorker(w)&&!w.el.hidden&&overlaps(targets.flower,{
-       x:parseFloat(w.el.style.left)*size/100,y:parseFloat(w.el.style.top)*size/200-22
-     },44,44));
+     !campusBlockers.some(p=>overlaps(targets.flower,p,44,44));
+   if(doorPoint){
+     const pin=landmarkPins.get('arthera'),anchor={x:doorPoint.left,y:doorPoint.top};
+     const preferred=safeFlower?targets.door:anchor;
+     let p=campusDoorTarget(anchor,safeFlower?[...campusBlockers,targets.flower]:campusBlockers,fits,preferred);
+     if(!p&&safeFlower){safeFlower=false;p=campusDoorTarget(anchor,campusBlockers,fits);}
+     const target=p??anchor;
+     pin.style.left=(target.x*100/size).toFixed(2)+'%';
+     pin.style.top=(target.y*200/size).toFixed(2)+'%';
+     pin.style.zIndex=p&&p!==anchor?'4':'';
+   }
    blossom.hidden=!safeFlower;
    if(safeFlower){
      paintLandmarkGarden(ctx,{strokes:[],flower},r*.027);
@@ -323,15 +338,15 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
      blossom.style.setProperty('--bloom-x',(flower.x-targets.flower.x).toFixed(2)+'px');
      blossom.style.setProperty('--bloom-y',(flower.y-targets.flower.y).toFixed(2)+'px');
    }
-   if(doorPoint){
-     const pin=landmarkPins.get('arthera'),anchor={x:doorPoint.left,y:doorPoint.top};
-     const preferred=safeFlower?targets.door:anchor;
-     const avatar=!hit.hidden?{x:parseFloat(hit.style.left)*size/100,y:parseFloat(hit.style.top)*size/200}:null;
-     const adjusted=workshopDoorTarget(anchor,preferred,avatar,safeFlower?targets.flower:null,fits);
-     const p=adjusted??preferred;
-     pin.style.left=(p.x*100/size).toFixed(2)+'%';
-     pin.style.top=(p.y*200/size).toFixed(2)+'%';
-     pin.style.zIndex=adjusted&&adjusted!==preferred?'4':'';
+   for(const {id,pinPoint:campus} of painted){
+     if(!campus||(id!=='essec'&&id!=='bayes'&&id!=='particle-lab'))continue;
+     const pin=landmarkPins.get(id),anchor={x:campus.left,y:campus.top};
+     const adjusted=campusDoorTarget(anchor,campusBlockers,fits);
+     if(adjusted){
+       pin.style.left=(adjusted.x*100/size).toFixed(2)+'%';
+       pin.style.top=(adjusted.y*200/size).toFixed(2)+'%';
+       pin.style.zIndex=adjusted!==anchor?'4':'';
+     }else pin.style.zIndex='';
    }
    const stride=walking?.done?0:Math.sin(walkTime*gait*gaitSpeed*Math.PI*2);
    const bodyOffset=.75*Math.abs(stride);
@@ -1980,9 +1995,9 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  by('start-create').textContent=owned?'Enter my world':'Create my world';
  by('start-create').onclick=openMine;
  by('start-create').disabled=false;
- function openCommunity(restoreVisit=false){
+ function openCommunity(restoreVisit=false,{browseAll=false}={}){
     startExperience();
-    if(!restoreVisit){scope='following';directoryIndex=0;by('world-search').value='';by('world-flow').value='';}
+    if(!restoreVisit){scope=browseAll?'all':'following';directoryIndex=0;by('world-search').value='';by('world-flow').value='';}
     drawDirectory();open(communityDialog);
     const button=restoreVisit&&Array.from(by('community-list').querySelectorAll('button')).find(btn=>btn.dataset.world===lastVisit);
     (button||by('community-title')).focus({preventScroll:true});
@@ -2085,7 +2100,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  const campusRoom=by('landmark-room'),places=by('journey-places'),landmarkPins=new Map();
  for(const [id,place] of Object.entries(LANDMARKS)){
    const pin=document.createElement('button'),label=document.createElement('span');
-   pin.type='button';pin.className='campus-pin';pin.hidden=true;pin.dataset.landmark=id;pin.setAttribute('aria-label','Enter '+place.title);label.textContent=place.label+({bayes:' · 2022',essec:' · 2024',arthera:' · 2025'}[id]??'');pin.append(label);viewport.append(pin);landmarkPins.set(id,pin);
+   pin.type='button';pin.className='campus-pin';pin.hidden=true;pin.dataset.landmark=id;pin.setAttribute('aria-label',id==='particle-lab'?'Explore community worlds':'Enter '+place.title);label.textContent=place.label+({bayes:' · 2022',essec:' · 2024',arthera:' · 2025'}[id]??'');pin.append(label);viewport.append(pin);landmarkPins.set(id,pin);
  }
  let surfaceMemory=null,campusOpener=null,viewer=null,landmarkId=null;
  function setCampus(view){
@@ -2340,7 +2355,14 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
      roomToggle.setAttribute('aria-expanded','false');roomToggle.textContent='Explore the building';
    }
  });
- function enterCampus(e){showPublicLandmark(e.currentTarget.dataset.landmark,e.currentTarget);}
+ function enterCampus(e){
+   const source=e.currentTarget,id=source.dataset.landmark;
+   if(id==='particle-lab'&&(source===landmarkPins.get(id)||source===by('journey-enter'))){
+     if(mode==='seed'){pause();interruptIdle();openCommunity(false,{browseAll:true});}
+     return;
+   }
+   showPublicLandmark(id,source);
+ }
  by('work-flower').onclick=()=>showPublicLandmark('arthera',by('work-flower'),{workKey:'aria-code'});
  function showPublicLandmark(id,opener,{workKey}={}){
    if(mode!=='seed'||campusRoom.open||!Object.hasOwn(LANDMARKS,id))return;
@@ -2397,7 +2419,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    if(openCommunityFromPlaza){
      openCommunityFromPlaza=false;campusOpener=null;
      if(publicLandmarkAt(location.href))setPublicAddress(FIRST_WORLD);
-     openCommunity();return;
+     openCommunity(false,{browseAll:true});return;
    }
    if(campusOpener&&places.contains(campusOpener)&&mode==='seed'){
      // Return to the exact shortcut when the visit began in the guide.

@@ -90,7 +90,7 @@ test('All four decks and entry landings sit on the curved sphere',async()=>{
    const model=sphericalLandmarkGeometry(g,site,id);
    for(const p of model.contact)assert.ok(Math.abs(Math.hypot(...p)-1)<1e-12);
    assert.deepEqual(model.contact.at(-1),landmarkArrival(id));
-   const [x,y]=g.project(...(id==='arthera'?landmarkTangentPoint:landmarkGroundPoint)(site,shape.door.x,shape.door.y,shape.door.z));
+   const [x,y]=g.project(...(shape.obstacle?landmarkTangentPoint:landmarkGroundPoint)(site,shape.door.x,shape.door.y,shape.door.z));
    assert.deepEqual(model.hit,{left:x,top:y});
    assert.ok(x>=model.bounds.left&&x<=model.bounds.right&&y>=model.bounds.top&&y<=model.bounds.bottom);
    const angle=planetFrame(size,turn+.43,.376,false,true);
@@ -101,25 +101,36 @@ test('All four decks and entry landings sit on the curved sphere',async()=>{
  }
 });
 
-test('Orbfolk is a low open ring with two clear threshold edges, not another roof',async()=>{
+test('Orbfolk plaza keeps two openings, a buried circular floor, and a reachable threshold',async()=>{
  const {landmarkParts,projectLandmark}=await import('../src/landmark-state.js');
- const parts=landmarkParts('particle-lab');
- assert.ok(parts.every(p=>p.points.every(([,y])=>y<1)));
- const boundary=parts.filter(p=>p.points.some(([x,y,z])=>y>.42&&Math.hypot(x,z)>2.6));
- assert.ok(boundary.length>15);
- for(const part of boundary)for(const [x,,z] of part.points){
-  assert.ok(Math.hypot(x,z)>2.6);
-  assert.ok(z<2.2||Math.abs(x)>.88);
- }
- const top=projectLandmark('particle-lab',([x,y,z])=>[x,z,y]);
- assert.ok(top.some(f=>f.colour==='#9aa69e'));
+ const {STARTER_BUILDINGS,EMBEDDED_LANDMARKS,landmarkArrival,landmarkTangentPoint}=await import('../src/planet-construction.js');
+ const {footingGroundHeight}=await import('../src/landmark-footing.js');
+ const {founderFootprints,routeAroundBuildings}=await import('../src/surface-navigation.js');
+ const parts=landmarkParts('particle-lab'),site=STARTER_BUILDINGS['particle-lab'],spec=EMBEDDED_LANDMARKS['particle-lab'];
+ assert.ok(parts.every(p=>p.points.every(([,y])=>y<.6)));
+ const benches=parts.filter(p=>p.points.some(([,y])=>y>.33));
+ assert.ok(benches.length>20);
+ for(const part of benches)for(const [x,,z] of part.points)
+   assert.ok(Math.hypot(x,z)>3&&Math.abs(x)>1.24);
+ for(const part of parts.filter(p=>p.colour==='#666b67'||p.colour==='#8f958b'))
+   for(const i of [0,1,4,5])assert.ok(Math.hypot(...landmarkTangentPoint(site,...part.points[i]))<1);
+ const exposed=projectLandmark('particle-lab',([x,y,z])=>[x,z,y]);
+ assert.ok(exposed.some(f=>f.colour==='#d9dfd4'));
+ const goal=landmarkArrival('particle-lab'), lots=founderFootprints(),z=spec.arrival+.55;
+ assert.deepEqual(goal,lots.find(l=>l.id==='particle-lab').door);
+ assert.deepEqual(routeAroundBuildings(landmarkTangentPoint(site,0,footingGroundHeight(0,z),z),goal,lots),[goal]);
 });
 
 test('ESSEC glazing details stay behind the canopy and close to the shared wall plane',async()=>{
  const {landmarkExterior}=await import('../src/landmark-state.js');
  const essec=landmarkExterior.essec,wall=essec[0],edge=wall[2]+wall[5];
- for(const pane of essec.filter(b=>['#65787b','#899c99','#37444b'].includes(b[6]))){
-  assert.ok(pane[2]>=edge-1e-9&&pane[2]+pane[5]<edge+.08);
+ const panes=essec.filter(b=>['#596f75','#647f84','#768b8b','#7c9291'].includes(b[6]));
+ const canopy=essec.find(b=>b[6]==='#efeee4');
+ assert.equal(panes.length,8);
+ assert.ok(canopy[3]>essec.filter(b=>b[6]===wall[6]).reduce((width,b)=>width+b[3],0));
+ assert.ok(canopy[2]+canopy[5]-edge>.9);
+ for(const pane of panes){
+  assert.ok(pane[2]>=edge-1e-9&&pane[2]+pane[5]<edge+.19);
   assert.ok(pane[1]+pane[4]<=wall[1]+wall[4]);
  }
 });
@@ -131,9 +142,9 @@ test('Bayes planting is grounded on both sides and never occupies the step width
  const site=EMBEDDED_LANDMARKS.bayes,plants=entrancePlanting('bayes');
  assert.equal(plants.length,12);
  for(const {x,z} of plants){
-  const i=site.steps.findIndex(end=>z<=end);
+  const i=site.steps.findIndex(({end})=>z<=end);
   assert.ok(i>=0&&z>=site.depth);
-  assert.ok(Math.abs(x-site.door.x)>1.11+i*.24);
+  assert.ok(Math.abs(x-site.door.x)>site.steps[i].half);
   assert.ok(Math.abs(Math.hypot(...landmarkGroundPoint(STARTER_BUILDINGS.bayes,x,0,z))-1)<1e-12);
  }
  const globe=planetFrame(500,STARTER_BUILDINGS.bayes.longitude-Math.PI/2,.376,false,true);
@@ -208,4 +219,76 @@ test('workshop touch target keeps the doorway tappable beside the resident and f
  assert.ok(Math.abs(target.x-door.x)<22&&Math.abs(target.y-door.y)<22);
  for(const other of [avatar,flower])assert.ok(Math.max(Math.abs(target.x-other.x),Math.abs(target.y-other.y))>=22);
  assert.equal(workshopDoorTarget(door,shifted,null,flower,()=>true),shifted);
+});
+
+
+test('ESSEC has a walkable approach and the canopy stays planar above the curved skirt',async()=>{
+ const {STARTER_BUILDINGS,EMBEDDED_LANDMARKS,landmarkArrival,landmarkTangentPoint}=await import('../src/planet-construction.js');
+ const {landmarkExterior,landmarkParts}=await import('../src/landmark-state.js');
+ const {footingGroundHeight}=await import('../src/landmark-footing.js');
+ const {founderFootprints,insideFootprint,routeAroundBuildings}=await import('../src/surface-navigation.js');
+ const site=STARTER_BUILDINGS.essec,spec=EMBEDDED_LANDMARKS.essec,goal=landmarkArrival('essec');
+ const lots=founderFootprints();
+ assert.deepEqual(goal,lots.find(lot=>lot.id==='essec').door);
+ assert.equal(insideFootprint(goal,lots),false);
+ const x=spec.door.x,z=spec.apron.end+.25;
+ assert.deepEqual(routeAroundBuildings(landmarkTangentPoint(site,x,footingGroundHeight(x,z),z),goal,lots),[goal]);
+ assert.ok(spec.steps.every((t,i)=>t.end<(spec.steps[i+1]?.end??spec.arrival)));
+ const canopy=landmarkExterior.essec.find(b=>b[6]==='#efeee4');
+ const roof=landmarkParts('essec').find(p=>p.colour===canopy[6]);
+ assert.deepEqual([...new Set(roof.points.map(([,y])=>y))],[canopy[1],canopy[1]+canopy[4]]);
+ for(const p of landmarkParts('essec').slice(0,16))for(const i of [0,1,4,5])
+   assert.ok(Math.hypot(...landmarkTangentPoint(site,...p.points[i]))<1);
+});
+
+
+test('Bayes keeps the deep door aligned with all three steps and the walkable forecourt',async()=>{
+ const {STARTER_BUILDINGS,EMBEDDED_LANDMARKS,landmarkArrival,landmarkTangentPoint}=await import('../src/planet-construction.js');
+ const {landmarkExterior,landmarkParts}=await import('../src/landmark-state.js');
+ const {footingGroundHeight}=await import('../src/landmark-footing.js');
+ const {founderFootprints,insideFootprint,routeAroundBuildings}=await import('../src/surface-navigation.js');
+ const site=STARTER_BUILDINGS.bayes, spec=EMBEDDED_LANDMARKS.bayes, door=landmarkArrival('bayes');
+ const lots=founderFootprints();
+ assert.equal(spec.steps.length,3);
+ assert.deepEqual(lots.find(lot=>lot.id==='bayes').door,door);
+ assert.equal(insideFootprint(door,lots),false);
+ const x=spec.door.x,z=spec.apron.end+.2;
+ assert.deepEqual(routeAroundBuildings(landmarkTangentPoint(site,x,footingGroundHeight(x,z),z),door,lots),[door]);
+ const [left,right,glass]=landmarkExterior.bayes;
+ assert.ok(left[0]+left[3]<x&&right[0]>x);
+ assert.ok(glass[2]+glass[5]<spec.door.z);
+ for(const p of landmarkParts('bayes').slice(0,16))for(const i of [0,1,4,5])
+  assert.ok(Math.hypot(...landmarkTangentPoint(site,...p.points[i]))<1);
+});
+
+
+test('a roaming worker beside a campus door does not take its tap point',async()=>{
+ const {campusDoorTarget}=await import('../src/landmark-state.js');
+ const door={x:160,y:73},worker={x:165,y:85},resident={x:183,y:53};
+ const target=campusDoorTarget(door,[worker,resident],()=>true);
+ assert.ok(target);
+ assert.ok(Math.max(Math.abs(target.x-door.x),Math.abs(target.y-door.y))<22);
+ for(const p of [worker,resident])assert.ok(Math.max(Math.abs(target.x-p.x),Math.abs(target.y-p.y))>=22);
+});
+
+
+test('a tall resident can leave a distinct campus tap on desktop even at the same landing',async()=>{
+ const {campusDoorTarget}=await import('../src/landmark-state.js');
+ const door={x:400,y:110},resident={x:398,y:116,halfWidth:40,halfHeight:54};
+ const target=campusDoorTarget(door,[resident],()=>true);
+ assert.ok(target);
+ assert.ok(Math.max(Math.abs(target.x-resident.x),Math.abs(target.y-resident.y))>=22);
+ assert.ok(Math.max(Math.abs(target.x-door.x),Math.abs(target.y-door.y))<22);
+});
+
+
+test('workshop door and bloom stay distinct near a roaming worker during rotation',async()=>{
+ const {campusDoorTarget,adjacentGardenTargets}=await import('../src/landmark-state.js');
+ const door={x:180,y:70},flower={x:213,y:71},worker={x:176,y:95};
+ const placements=adjacentGardenTargets(flower,{left:door.x,top:door.y});
+ const target=campusDoorTarget(door,[worker,placements.flower],()=>true,placements.door);
+ assert.ok(target);
+ for(const obstacle of [worker,placements.flower])
+  assert.ok(Math.max(Math.abs(target.x-obstacle.x),Math.abs(target.y-obstacle.y))>=22.5);
+ assert.ok(Math.max(Math.abs(target.x-door.x),Math.abs(target.y-door.y))<22);
 });

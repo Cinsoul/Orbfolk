@@ -61,9 +61,29 @@ export function snapPlot(x,y,marks,editingId){
 const add=(a,b)=>a.map((x,i)=>x+b[i]);
 const mul=(a,n)=>a.map(x=>x*n);
 export const EMBEDDED_LANDMARKS={
- bayes:{width:4.42,depth:1.9,back:-1.83,door:{x:-1.42,z:1.88,y:.85},arrival:3.30,steps:[2.30,2.71,3.17],colour:'#80654f'},
- 'particle-lab':{radius:3.35,door:{x:0,z:3.08,y:.28},arrival:3.66,colour:'#6b7877'},
- essec:{width:4.76,depth:2.13,door:{x:0,z:2.13,y:.76},arrival:3.12,steps:[2.4,2.82,3.14],colour:'#9b998e'},
+ bayes:defineLandmarkFooting({
+  width:4.55,back:-2.02,depth:2.03,deck:.285,door:{x:-.72,z:1.74,y:1.31},
+  steps:[
+   {end:2.65,half:1.58,top:.205,color:'#ae9480'},
+   {end:3.27,half:1.93,top:.128,color:'#937b6b'},
+   {end:3.94,half:2.23,top:.044,color:'#806d60'}
+  ],
+  apron:{end:5.91,half:2.45,top:-.032,color:'#6c5b52',deckColor:'#8b7464'},
+  arrival:5.34,obstacle:{offset:-.011,radius:.146}
+ }),
+ 'particle-lab':{
+  radius:4.12,door:{x:0,z:0,y:.14},arrival:5.46,
+  obstacle:{offset:0,radius:.113}
+ },
+ essec:defineLandmarkFooting({
+  width:4.82,back:-1.86,depth:2.52,deck:.24,door:{x:.24,z:1.48,y:1.18},
+  steps:[
+   {end:3.14,half:2.08,top:.147,color:'#aaa89f'},
+   {end:3.81,half:2.35,top:.055,color:'#939189'}
+  ],
+  apron:{end:6.48,half:2.46,top:-.032,color:'#777973',deckColor:'#b5b4a9'},
+  arrival:5.92,obstacle:{offset:-.014,radius:.159}
+ }),
  arthera:defineLandmarkFooting({
   width:3.88,depth:2.10,back:-2.25,deck:.24,door:{x:-.64,z:1.30,y:1.10},
   steps:[

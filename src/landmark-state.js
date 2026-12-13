@@ -95,32 +95,91 @@ export function drawCampusOnTerrain(ctx,foundation,id="bayes",view={}){
 
 // Lightweight solid meshes. The wide campus canopy and tall recessed
 // workshop doorway are silhouettes, rather than decoration on one shared box.
+// The brick does not run behind the projecting window fronts. Masonry
+// is split into bands and piers so oblique views retain clear apertures.
+function brickFront(x,w,top,colour,bays){
+ const out=[], last=x+w;
+ const add=(left,right,bottom,ceiling)=>{
+  if(right-left>.01)out.push([left,bottom,1.10,right-left,ceiling-bottom,.60,colour,
+    [1,...(left===x?[2]:[]),...(right===last?[3]:[])]]);
+ };
+ for(const [lo,hi] of [[.285,.735],[1.80,2.02],[2.62,top]])add(x,last,lo,hi);
+ for(const [lo,hi,width] of [[.735,1.80,.82],[2.02,2.62,.87]]){
+  let left=x;
+  for(const bay of bays){add(left,bay,lo,hi);left=bay+width;}
+  add(left,last,lo,hi);
+ }
+ return out;
+}
 export const landmarkExterior={
  bayes:[
-  [-4.04,.25,-1.76,8.08,2.82,3.44,'#885d49'],
-  [-4.18,2.98,-1.88,8.36,.24,3.67,'#ae9d84'],
-  [-4.20,1.70,-1.82,8.4,.23,3.64,'#b6a48b'],
-  ...[2.02,2.31,2.60,2.88].flatMap((y,row)=>Array.from({length:8},(_,i)=>
-    [-3.95+i*.92+(row%2)*.28,y,1.684,.69,.13,.032,row%2?'#986952':'#a2775e'])),
-  [-3.92,.53,1.689,7.84,1.10,.054,'#414747'],
-  ...[-3.64,-2.75,-.32,.64,1.60,2.56,3.48].map(x=>[x,.64,1.75,.64,.80,.035,'#768785']),
-  [-2.25,.25,1.75,1.66,1.38,.085,'#45352d'],
-  [-1.98,.26,1.842,1.12,1.23,.028,'#7e8378'],
-  [-1.48,.25,1.871,.08,1.24,.025,'#c6b291'],
-  [-2.36,1.58,1.70,1.88,.15,.36,'#b6a488'],
+  // Separate volumes let the center door sit in a true recess. Cream stone
+  // frames use small voxels so the curved crown reads in the particle world.
+  [-4.21,.285,-1.88,2.53,2.88,2.98,'#8d5940',[0,1,2,3]],
+  [.24,.285,-1.79,4.01,2.61,2.89,'#996148',[0,1,2,3]],
+  [-1.68,.285,-1.88,1.92,2.63,2.53,'#67483d',[0,1,2,3]],
+  ...brickFront(-4.21,2.53,3.165,'#8d5940',[-3.86,-2.68]),
+  ...brickFront(.24,4.01,2.895,'#996148',[.6,1.82,3.04]),
+  [-1.79,2.11,.76,2.14,1.01,.95,'#9c6448'],
+  [-4.31,3.165,-1.98,2.67,.19,3.74,'#c0a289'],
+  [.17,2.895,-1.89,4.17,.19,3.65,'#b99a81'],
+  [-1.72,3.12,-1.96,1.99,.16,3.18,'#b99b85'],
+  [-4.25,.285,1.717,8.54,.25,.087,'#514742'],
+  [-1.56,.285,.892,1.71,1.78,.054,'#272d30'],
+  [-1.40,.32,.950,1.36,1.56,.042,'#627272'],
+  [-.755,.30,1.00,.078,1.61,.045,'#3b4140'],
+  // Piers, springers and a keystone rather than a surface-only arch decal.
+  ...[-1.76,.10].map(x=>[x,.54,1.73,.20,1.25,.14,'#c0a38b']),
+  [-1.66,1.72,1.73,.28,.25,.14,'#c7aa8d'],
+  [.0,1.72,1.73,.28,.25,.14,'#c7aa8d'],
+  [-1.49,1.94,1.73,.34,.20,.14,'#d3b79a'],
+  [-.23,1.94,1.73,.34,.20,.14,'#d3b79a'],
+  [-1.22,2.07,1.73,1.05,.17,.14,'#d3b79a'],
+  [-.83,2.10,1.756,.22,.20,.135,'#e2c7a6'],
+  [-1.66,.289,.98,1.88,.023,.93,'#b59b80'],
+  // Repeated tall window bays distinguish Bayes from ESSEC's long glass band.
+  ...[-3.86,-2.68,.6,1.82,3.04].flatMap(x=>[
+    [x,.74,1.695,.82,1.05,.17,'#433a35'],
+    [x+.09,.825,1.869,.64,.87,.026,'#71827f'],
+    [x+.384,.82,1.899,.042,.90,.021,'#465452'],
+    [x-.05,.684,1.704,.94,.058,.21,'#b39479'],
+    [x,2.03,1.697,.87,.57,.165,'#543f35'],
+    [x+.09,2.11,1.868,.67,.39,.022,'#798683'],
+    [x-.043,2.64,1.704,.96,.065,.18,'#b39479']
+  ]),
+  ...[.61,1.86,2.89].flatMap((y,i)=>[-4.07,-3.51,-2.29,.32,1.42,2.65,3.82].map(x=>
+    [x+(i%2)*.10,y,1.71,.38,.084,.030,i%2?'#a46c51':'#b3795a'])),
  ],
  essec:[
-  // A continuous lower glazing volume, set back behind the solid canopy.
-  // The panels and mullions are divisions of the wall, not free-standing plates.
-  [-4.32,.24,-1.64,8.64,1.29,2.92,'#46565a'],
-  [-4.38,1.53,-1.64,8.76,.88,2.98,'#b9b9b0'],
-  [-4.46,2.34,-1.72,8.92,.22,3.10,'#d6d7cf'],
-  ...[-3.96,-2.70,-1.44,1.28,2.54,3.80].map(x=>[x,.53,1.281,.55,.76,.019,'#65787b']),
-  [-.96,.25,1.28,1.92,1.20,.045,'#899c99'],
-  [-.05,.25,1.327,.10,1.20,.024,'#37444b'],
-  ...[-4.07,-1.54,1.45,3.97].map(x=>[x,.24,1.91,.15,1.32,.16,'#e5e3d8']),
-  [-4.62,1.53,1.11,9.24,.22,1.12,'#eeeee1'],
-  [-4.62,1.47,2.189,9.24,.06,.045,'#bfc0b6'],
+  // The canopy is a thin, continuous slab, not the top of the glazing box.
+  // A setback between the glass and the edge leaves a real covered forecourt.
+  // Segment the backing so one wide rear surface cannot occlude nearby
+  // glazing under the canvas depth sort as the planet rotates.
+  ...Array.from({length:12},(_,i)=>[-4.34+i*8.68/12,.24,-1.62,8.68/12,1.29,2.96,'#344549',[0,1,...(i===0?[2]:[]),...(i===11?[3]:[])]]),
+  [-4.40,1.53,-1.72,8.80,.49,3.02,'#a9afab'],
+  [-4.39,2.02,-1.68,8.78,.105,2.94,'#c9cec7'],
+  [-4.72,1.52,-1.83,9.44,.17,4.26,'#efeee4'],
+  [-4.73,1.49,2.394,9.46,.05,.05,'#fbf8ed'],
+  [-4.61,1.495,1.55,9.22,.025,.78,'#c8c7bd'],
+  // Reflective blue-grey panes and slender charcoal mullions stay flush.
+  ...[-4.11,-3.13,-2.15,1.54,2.52,3.50].flatMap((x,i)=>[
+    [x,.43,1.448,.75,.90,.016,i%2?'#596f75':'#647f84'],
+    [x+.06,1.225,1.467,.63,.038,.018,'#829393']
+  ]),
+  ...[-4.19,-3.22,-2.24,-1.34,1.42,2.40,3.38,4.25].map(x=>[x,.30,1.471,.045,1.18,.031,'#344044']),
+  [-1.08,.24,1.448,2.61,1.27,.022,'#252f31'],
+  [-.94,.28,1.478,1.05,1.11,.031,'#768b8b'],
+  [.18,.28,1.478,1.13,1.11,.031,'#7c9291'],
+  [.14,.24,1.512,.058,1.25,.026,'#344044'],
+  [-.96,1.395,1.493,2.29,.055,.071,'#cacdc2'],
+  // Columns leave the central entry and two stairs clear.
+  ...[-4.10,-2.64,2.96,4.16].map(x=>[x,.24,2.13,.13,1.28,.14,'#e1e0d6']),
+  [-1.14,.247,1.46,2.76,.022,.71,'#d1cabe'],
+  // A restrained tree on the outer side marks the approach, not the doorway.
+  [-4.40,.24,1.59,.93,.17,.64,'#777a6b'],
+  [-4.00,.41,1.85,.11,.64,.10,'#6f6960'],
+  [-4.22,.89,1.72,.55,.33,.43,'#697c69'],
+  [-4.11,1.18,1.77,.40,.24,.32,'#84907b'],
  ],
  arthera:[
   // Deep left bay and low right annex; the entry is physically recessed
@@ -162,29 +221,39 @@ function ringPart(r1,r2,a,b,bottom,top,colour){
  return {colour,points:[circle(r1,a,bottom),circle(r1,b,bottom),circle(r1,b,top),circle(r1,a,top),
   circle(r2,a,bottom),circle(r2,b,bottom),circle(r2,b,top),circle(r2,a,top)]};
 }
-function solidPart([x,y,z,w,h,d,colour]){
- return {colour,points:[[0,0,0],[1,0,0],[1,1,0],[0,1,0],[0,0,1],[1,0,1],[1,1,1],[0,1,1]]
+function solidPart([x,y,z,w,h,d,colour,faces]){
+ return {colour,faces,points:[[0,0,0],[1,0,0],[1,1,0],[0,1,0],[0,0,1],[1,0,1],[1,1,1],[0,1,1]]
   .map(([u,v,q])=>[x+w*u,y+h*v,z+d*q])};
 }
-const RADIAL_STEPS=20;
+const RADIAL_STEPS=36;
+function plazaFloor(part){
+ // Bury the floor edge in the sphere. The visible top is a single level.
+ const points=part.points.map(([x,y,z],i)=>[x,i===0||i===1||i===4||i===5?footingGroundHeight(x,z)-.028:y,z]);
+ return {...part,points};
+}
 function plazaParts(spec){
- const parts=[], gap=Math.PI/2, slot=FULL_TURN/RADIAL_STEPS;
+ const parts=[],front=Math.PI/2,slot=FULL_TURN/RADIAL_STEPS;
  for(let i=0;i<RADIAL_STEPS;i++){
-  const a=gap+i*slot,b=a+slot;
-  // The ground stays walkable and unroofed. A wide interruption in the
-  // outer bench ring reveals the threshold instead of implying a closed room.
-  parts.push(ringPart(.012,spec.radius,a,b,-.034,.135,i%2?'#636962':'#717c75'));
-  if(i===0||i===RADIAL_STEPS-1)continue;
-  parts.push(ringPart(2.66,3.26,a+.037,b-.037,.135,.51,'#9aa69e'));
-  if(i%4===2)parts.push(ringPart(2.80,3.12,a+.071,b-.071,.51,.89,'#d1d9cf'));
+  const a=front+i*slot,b=a+slot;
+  const paving='#666b67',mark=i<10||i>13?'#d9dfd4':paving;
+  // Put the orbit stripe in the same plane as the floor, not on top of it.
+  parts.push({...plazaFloor(ringPart(.008,1.44,a,b,0,.068,paving)),faces:[5]});
+  parts.push({...plazaFloor(ringPart(1.44,1.73,a,b,0,.068,mark)),faces:[5]});
+  parts.push({...plazaFloor(ringPart(1.73,spec.radius,a,b,0,.068,paving)),faces:[1,5]});
+  // Keep a broad front opening and a second break through the rear seating.
+  const inFront=i<=2||i>=RADIAL_STEPS-3, inRear=i>=15&&i<=20;
+  if(!inFront&&!inRear){
+   parts.push(ringPart(3.23,3.88,a+.026,b-.026,.066,.35,i%2?'#a5aaa2':'#adb2a9'));
+   if(i%3===0)parts.push(ringPart(3.59,3.91,a+.027,b-.027,.349,.51,'#c4c8ba'));
+  }
  }
- const extra=[
-  [-.83,-.034,2.86,1.66,.119,.63,'#aab3a8'],
-  [-1.02,-.032,3.40,2.04,.074,.25,'#8b968a'],
-  [-.66,.135,-.67,1.32,.14,1.34,'#a4afa3'],
-  [-.49,.28,-.47,.98,.29,.94,'#454e4a']
+ const threshold=plazaFloor(solidPart([-1.27,0,3.77,2.54,.062,2.01,'#8f958b']));
+ const inlay=[
+  [-1.101,.069,3.04,.08,.017,2.52,'#bbc1b3'],[1.021,.069,3.04,.08,.017,2.52,'#bbc1b3'],
+  [-1.04,.069,4.30,2.08,.018,.105,'#c6ccbf'],[-1.04,.067,4.54,2.08,.018,.074,'#aeb7aa'],
+  [-1.063,.072,-1.373,.39,.032,.39,'#e5d3a9']
  ];
- return parts.concat(extra.map(solidPart));
+ return [...parts,threshold,...inlay.map(solidPart)];
 }
 export function landmarkParts(id){
  const spec=EMBEDDED_LANDMARKS[id];
@@ -242,8 +311,8 @@ export function paintSphericalLandmark(ctx,{surfaces}){
 // on the sphere, leaving the steps and the actual entrance unobstructed.
 export function entrancePlanting(id){
  const site=EMBEDDED_LANDMARKS[id];
- if(id==='bayes')return [-1,1].flatMap(side=>site.steps.flatMap((outer,i)=>{
-  const inner=i?site.steps[i-1]:site.depth,w=1.11+i*.24;
+ if(id==='bayes')return [-1,1].flatMap(side=>site.steps.flatMap(({end:outer,half:w},i)=>{
+  const inner=i?site.steps[i-1].end:site.depth;
   return [0,1].map(j=>({x:site.door.x+side*(w+.39+j*.56),z:inner+(outer-inner)*(.28+j*.35),h:.43+i*.12+j*.11,kind:'grass'}));
  }));
  if(id==='arthera')return [{x:site.door.x-2.46,z:site.depth+.43,h:1.66,kind:'flower'}];
@@ -312,4 +381,25 @@ export function workshopDoorTarget(door,preferred,avatar,flower,fits){
   if(next<cost){best=p;cost=next;}
  }
  return best;
+}
+
+
+// Keep the bright threshold in the hit area without using a worker's
+// or resident's visual center as the tap point.
+export function campusDoorTarget(door,obstacles,fits,preferred=door){
+ const blocked=(p,centerOnly)=>obstacles.some(({x,y,halfWidth=22,halfHeight=22})=>
+  Math.abs(p.x-x)<(centerOnly?22:halfWidth)+.5&&Math.abs(p.y-y)<(centerOnly?22:halfHeight)+.5);
+ if(fits(preferred)&&!blocked(preferred,false)&&Math.max(Math.abs(preferred.x-door.x),Math.abs(preferred.y-door.y))<22)return preferred;
+ // First keep the center outside all hit boxes. When a big desktop avatar
+ // fills the area, the raised door can use its edge but must not cover its center.
+ for(const centerOnly of [false,true]){
+  let best=null,cost=Infinity;
+  for(let dy=-21;dy<=21;dy+=3)for(let dx=-21;dx<=21;dx+=3){
+   const p={x:door.x+dx,y:door.y+dy}, d=(p.x-preferred.x)**2+(p.y-preferred.y)**2;
+   if(d>=cost||!fits(p)||blocked(p,centerOnly))continue;
+   best=p;cost=d;
+  }
+  if(best)return best;
+ }
+ return null;
 }
