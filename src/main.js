@@ -1,4 +1,4 @@
-import {DEFAULT_PLANET_ZOOM,PLANET_ZOOM_MIN,PLANET_ZOOM_MAX,zoomedPlanetFrame,setPlanetZoom,wheelZoomFactor,pinchGeometry,inPlanetViewport} from './planet-zoom.js';
+import {DEFAULT_PLANET_ZOOM,DESKTOP_PARTICLE_HOME,planetHomeZoom,PLANET_ZOOM_MIN,PLANET_ZOOM_MAX,zoomedPlanetFrame,setPlanetZoom,wheelZoomFactor,pinchGeometry,inPlanetViewport} from './planet-zoom.js';
 import {mountReleaseTask} from './release-task-view.js';
 import {paintParticleTerrain,paintChapterInset,particleFloorRadius,founderFootPlacement} from './particle-terrain.js';
 import {paintStudioExplorer,paintPlanetExplorer} from './studio-explorer.js';
@@ -63,6 +63,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  let viewZoom=DEFAULT_PLANET_ZOOM,pinch=null,suppressZoomClickUntil=0;
  const zoomPointers=new Map();
  function canZoomPlanet(){return started&&mode==='seed';}
+ function homeZoom(worldMode=mode){return planetHomeZoom(worldMode==='seed'&&desktopParticle.matches);}
  function basePlanetFrame(){
    return planetFrame(size,turn,tilt,!started,started&&(mode==='seed'||mode==='own'),mode==='seed'?corridorLens:0,canZoomPlanet());
  }
@@ -78,7 +79,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    draw();
  }
  function resetPlanetZoom(){
-   viewZoom=DEFAULT_PLANET_ZOOM;turn=0;tilt=.376;manualSurvey=false;corridorLens=0;
+   viewZoom=homeZoom();turn=0;tilt=.376;manualSurvey=false;corridorLens=0;
    founderBackdrop=null;draw();restart();
  }
  let manualSurvey=false,corridorLens=0,founderChapter=null,founderPlaqueWidth=0;
@@ -142,7 +143,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    if(!started||mode!=='seed'||spinning||walkSession)return 0;
    // During the gesture the existing amount stays fixed. The visitor owns
    // the drag, and the camera eases only once the gesture is released.
-   if(grab||viewZoom!==DEFAULT_PLANET_ZOOM)return corridorLens;
+   if(grab||viewZoom!==homeZoom())return corridorLens;
    return corridorLensStrength(turn,STARTER_BUILDINGS.essec.longitude,manualSurvey);
  }
  function lensInMotion(){
@@ -553,6 +554,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    size=canvas.clientWidth;
    if(!size)return;
    founderPlaqueWidth=0;
+   if(started&&(viewZoom===DEFAULT_PLANET_ZOOM||viewZoom===DESKTOP_PARTICLE_HOME))viewZoom=homeZoom();
    const count=size<470?5200:size<760?9600:13200;
    if(surfaceSamples.length!==count)surfaceSamples=makeSurface(count,surfaceSeed);
    const d=Math.min(devicePixelRatio||1,1.8);
@@ -894,7 +896,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  function render(m,w=null,publicRecord=null){
   // Give a newly opened private world a stable camera for direct controls.
   if(m==='own'&&mode!=='own'||m==='seed')pause();
-  manualSurvey=false;corridorLens=0;viewZoom=DEFAULT_PLANET_ZOOM;pinch=null;zoomPointers.clear();grab=null;
+  manualSurvey=false;corridorLens=0;viewZoom=homeZoom(m);pinch=null;zoomPointers.clear();grab=null;
   walkSession=null;ownWalk=null;ownGround=null;founderWalk=null;founderGround=null;founderBackdrop=null;lastGroundTap=null;idleDepth='in';
   if(reviewOnPlanet&&m!=='own'){
     reviewOnPlanet=false;by('creative-walk-preview').hidden=true;clearCreative();
@@ -2223,7 +2225,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  const communityDialog=by('community');
  function startExperience(withHint=false){
     if(started)return;
-    started=true;if(mode==='seed')pause();document.body.dataset.entry='active';document.body.dataset.worldView=mode;
+    started=true;viewZoom=homeZoom();if(mode==='seed')pause();document.body.dataset.entry='active';document.body.dataset.worldView=mode;
     by('start-explore').hidden=true;by('start-create').hidden=true;by('world-heading').hidden=false;by('header-actions').hidden=false;
     by('started-content').hidden=false;by('quiet-footer').hidden=false;by('orbit-banner').hidden=mode==='seed';by('hint').hidden=false;syncExplorerAccess();canvas.tabIndex=0;
     if(withHint&&!seen&&!motion.matches){gesture.hidden=false;setTimeout(hideGesture,3500);}

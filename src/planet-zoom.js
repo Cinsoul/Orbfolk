@@ -1,6 +1,12 @@
 export const PLANET_ZOOM_MIN=.36;
 export const PLANET_ZOOM_MAX=2.6;
 export const DEFAULT_PLANET_ZOOM=Object.freeze({scale:1,x:0,y:0});
+// The wide opening composition starts close. Touch and other worlds keep
+// their original camera, and the full-globe overview remains a zoom step.
+export const DESKTOP_PARTICLE_HOME=Object.freeze({scale:2.38,x:0,y:0});
+export function planetHomeZoom(wideParticle=false){
+ return wideParticle?DESKTOP_PARTICLE_HOME:DEFAULT_PLANET_ZOOM;
+}
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
 
 // Reserve room for the glints, buildings and actors above the surface.

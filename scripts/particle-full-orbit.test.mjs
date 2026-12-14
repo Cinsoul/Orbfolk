@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {dragOrbit,planetFrame,wrapOrbitAngle,surfaceDot,makeSurface} from '../src/particle-surface.js';
-import {DEFAULT_PLANET_ZOOM as home,PLANET_ZOOM_MIN as min,PLANET_ZOOM_MAX as max,zoomedPlanetFrame,setPlanetZoom} from '../src/planet-zoom.js';
+import {DEFAULT_PLANET_ZOOM as home,planetHomeZoom,PLANET_ZOOM_MIN as min,PLANET_ZOOM_MAX as max,zoomedPlanetFrame,setPlanetZoom} from '../src/planet-zoom.js';
 import {STARTER_BUILDINGS,projectedSite} from '../src/planet-construction.js';
 import {pickSurface} from '../src/surface-walk.js';
 import {sphericalLandmarkGeometry} from '../src/landmark-state.js';
@@ -86,4 +86,17 @@ test('desktop chapter label keeps a short leader when near placements are blocke
  assert.ok(pos);
  assert.ok(Math.hypot(pos.joinX-anchor.x,pos.joinY-anchor.y)<=56);
  assert.ok(pos.top+30<=88||pos.top>=165||pos.left>=289||pos.left+76<=163);
+});
+
+test('desktop Particle opens close while mobile keeps its original framing',()=>{
+ const width=1416,height=680,opts={orbitHeight:height,wide:true};
+ const base=planetFrame(width,0,.376,false,true,0,true);
+ const close=planetHomeZoom(true);
+ assert.equal(planetHomeZoom(false),home);
+ assert.ok(close.scale>1&&close.scale<max);
+ const near=zoomedPlanetFrame(base,close,width,opts);
+ const overview=zoomedPlanetFrame(base,home,width,opts);
+ assert.ok(near.r>overview.r*1.8);
+ assert.ok(near.cy-near.r>0&&near.c-near.r>15&&near.c+near.r<width-15);
+ assert.ok(near.cy+near.r>height&&overview.cy+overview.r<height);
 });
