@@ -53,3 +53,11 @@ test('the avatar dialog needs only one control to turn the model',async()=>{
  assert.doesNotMatch(dialog,/data-angle=|Key angles/);
  assert.match(dialog,/id="starter-apply"/);
 });
+
+test('only a narrow-screen owner reaches the wardrobe directly from the character',async()=>{
+ const {avatarEntry}=await import('../src/avatar-library.js');
+ assert.equal(avatarEntry('own',true,true),'wardrobe');
+ assert.equal(avatarEntry('own',false,true),'profile');
+ assert.equal(avatarEntry('own',true,false),'profile');
+ for(const mode of ['seed','community'])assert.equal(avatarEntry(mode,true,true),'profile');
+});

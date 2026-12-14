@@ -2,7 +2,7 @@ import {DEFAULT_PLANET_ZOOM,DESKTOP_PARTICLE_HOME,planetHomeZoom,PLANET_ZOOM_MIN
 import {mountReleaseTask} from './release-task-view.js';
 import {paintParticleTerrain,paintChapterInset,particleFloorRadius,founderFootPlacement} from './particle-terrain.js';
 import {paintStudioExplorer,paintPlanetExplorer} from './studio-explorer.js';
-import {mountAvatarLibrary} from './avatar-library.js';
+import {avatarEntry,mountAvatarLibrary} from './avatar-library.js';
 import {mountCollaborationDesk} from './collaboration-desk.js';
 import {paintExhibit,landmarkCopy,ARTHERA_WEBSITE,FEATURED_EXHIBIT} from './exhibit.js';
 import {BUILD_KITS,buildingBlueprint,parseBuildingBlueprint} from './building-blueprint.js';
@@ -60,6 +60,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  let turn=0, tilt=.376, phase=0, displayed=-1, size=0, last=0, grab=null, frame=0, resumeAt=0;
  const motion=matchMedia('(prefers-reduced-motion: reduce)');
  const canHover=matchMedia('(hover: hover)');
+ const narrowAvatar=matchMedia('(max-width:700px)');
  const desktopParticle=matchMedia('(min-width:960px) and (pointer:fine)');
  let spinning=!motion.matches, walkSession=null, started=false;
  let viewZoom=DEFAULT_PLANET_ZOOM,pinch=null,suppressZoomClickUntil=0;
@@ -922,8 +923,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
   by('world-tools-label').textContent=mode==='own'?'World studio':'What lives here';
   by('seed-return').hidden=m==='seed';by('review-open').hidden=true;by('local-obs').hidden=!active;
   surface=[];zonePage=0;by('add-object').hidden=m!=='own';by('build-open').hidden=m!=='own';
-  const profileLabel='Open '+(active?.avatar.name??'Xindi Wang')+'’s profile';
-  by('avatar-hit').setAttribute('aria-label',profileLabel);
+  syncAvatarHitLabel();
   const c=walkerPalette[active?.avatar.outfit??'sand'],g=by('walker-face');
   g.querySelector('circle').setAttribute('fill',skinColours[appearance(active?.avatar.appearance).skin]);paintTraits(walkerTraits,active?.avatar.appearance);g.querySelector(':scope > path').setAttribute('fill',c[1]);g.querySelector('rect').setAttribute('fill',c[2]);g.querySelector('#stride-front').setAttribute('stroke',c[1]);
   syncExhibitPins();syncRouteStudio();show(0);draw();restart();scheduleIdle();
@@ -1504,6 +1504,11 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
   const first=!started;
   close(studio);startExperience();render('own',owned);if(first)by('world-name').focus({preventScroll:true});notice(disk?(nameMatch?'Draft saved locally. Choose a different name before publishing.':'Draft saved on this device.'):'Storage unavailable here. Export a copy before closing.');
  }catch(err){by('studio-error').textContent=err.message;}};
+ function syncAvatarHitLabel(){
+   const ownWardrobe=avatarEntry(mode,narrowAvatar.matches,Boolean(owned))==='wardrobe';
+   by('avatar-hit').setAttribute('aria-label',ownWardrobe?'Change my explorer look':'Open '+(active?.avatar.name??'Xindi Wang')+'’s profile');
+ }
+ narrowAvatar.addEventListener('change',syncAvatarHitLabel);
  function syncExplorerAccess(){
    by('avatar-hit').hidden=!explorerProfileEnabled(started,mode);
    if(by('avatar-hit').hidden)avatarHover=false;
@@ -1592,9 +1597,10 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    const source=discoveryProfile;discoveryProfile=null;
    if(source==='search')openFinder(true);else openCommunity(true);
  });
- mountAvatarLibrary({
+ const showAvatarLibrary=mountAvatarLibrary({
    read:button=>{
-     const editable=button.id==='own-avatar-library'&&mode==='own'&&Boolean(owned);
+     const direct=button.id==='avatar-hit'&&avatarEntry(mode,narrowAvatar.matches,Boolean(owned))==='wardrobe';
+     const editable=(button.id==='own-avatar-library'||direct)&&mode==='own'&&Boolean(owned);
      return {editable,look:editable?{...appearance(owned.avatar.appearance),outfit:owned.avatar.outfit}:{}};
    },
    preview:id=>{if(mode==='own'&&owned){previewSilhouette=id;draw();}},
@@ -1616,6 +1622,10 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
   // browser dispatches the tap's synthetic click. Never open the card for that tap.
   if(e.detail&&lastGroundTap&&performance.now()-lastGroundTap.time<380&&
      Math.hypot(e.clientX-lastGroundTap.x,e.clientY-lastGroundTap.y)<12)return;
+  if(avatarEntry(mode,narrowAvatar.matches,Boolean(owned))==='wardrobe'&&showAvatarLibrary){
+    showAvatarLibrary(e.currentTarget,{sheet:true});
+    return;
+  }
   showProfile();
  };
  function drawMine(message=''){
@@ -1701,7 +1711,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
      if(owned)persist(updateProfile(owned,data));else saveProfileDraft(data);
      if(mode==='own'){
        active=owned;faces.splice(0,faces.length,...optionsForWorld(active));show(norm(Math.floor(turn/unit)),true);
-       by('avatar-hit').setAttribute('aria-label','Open '+active.avatar.name+'’s profile');
+       syncAvatarHitLabel();
      }
      close(editor);drawMine((owned?disk:profileOnDisk)?'Profile saved on this device. Nothing was published.':'Profile updated for this session only.');
    }catch(err){by('profile-edit-error').textContent=err.message;}

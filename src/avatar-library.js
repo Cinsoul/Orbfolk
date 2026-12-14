@@ -13,6 +13,9 @@ export function viewCell(value){
  return {index,x:index%4*VIEW_W,y:Math.floor(index/4)*VIEW_H,degrees:index*30};
 }
 
+export function avatarEntry(mode,narrow,hasLocalWorld){
+ return mode==='own'&&narrow&&hasLocalWorld?'wardrobe':'profile';
+}
 export function mountAvatarLibrary({read,preview,commit,end}){
  const dialog=document.querySelector('#avatar-library');
  if(!dialog)return;
@@ -46,17 +49,23 @@ export function mountAvatarLibrary({read,preview,commit,end}){
  dialog.querySelectorAll('[data-starter-choice]').forEach(btn=>btn.addEventListener('click',()=>select(btn.dataset.starterChoice)));
  steps.addEventListener('input',paint);
  apply.onclick=()=>{if(editable&&commit(selection))dialog.close('applied');};
- document.querySelectorAll('[data-open-avatar-library]').forEach(btn=>btn.addEventListener('click',()=>{
+ function show(btn,{sheet=false}={}){
+  if(dialog.open)return;
   opener=btn.closest('#world-more')?.querySelector('summary')??btn;
   const options=read(btn);editable=options.editable;look=options.look;
   apply.hidden=!editable;
-  intro.textContent=editable?'Try a 3D shape on your planet. Save to keep it on this device.':'Turn the three starter models. This preview does not change your explorer.';
+  const mobile=sheet&&editable;
+  dialog.toggleAttribute('data-wardrobe-sheet',mobile);
+  dialog.querySelector('h2').textContent=mobile?'Change your look':'Find a silhouette';
+  intro.textContent=mobile?'Try a shape. Save when it feels right.':editable?'Try a 3D shape on your planet. Save to keep it on this device.':'Turn the three starter models. This preview does not change your explorer.';
   steps.value='0';dialog.showModal();
   select(look.silhouette??'scout',{live:false});dialog.querySelector('h2').focus({preventScroll:true});
- }));
+ }
+ document.querySelectorAll('[data-open-avatar-library]').forEach(btn=>btn.addEventListener('click',()=>show(btn)));
  dialog.addEventListener('close',()=>{
   const saved=editable&&dialog.returnValue==='applied';
   dialog.returnValue='';editable=false;end(saved);
   if(!saved)opener?.focus({preventScroll:true});
  });
+ return show;
 }
