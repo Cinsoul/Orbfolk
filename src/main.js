@@ -10,7 +10,7 @@ import {mountSurfaceCrew,CREW_STATIONS} from './surface-crew.js';
 import {initWorkshopCrew} from './workshop-crew.js';
 import {TASK_ROLES,TASK_TOOLS} from './workshop-delivery.js';
 import {rememberSurface,returnToSurface,landmarkVisitCamera,rememberLandmarkSurvey,approachLandmarkCamera,workArrivalCamera,terrainFoundation,drawCampusOnTerrain,sphericalLandmarkGeometry,paintSphericalLandmark,landmarkGarden,paintLandmarkGarden,adjacentGardenTargets,campusDoorTarget} from './landmark-state.js';
-import {LANDMARKS,CHAPTER_LANDMARKS,publicLandmarkAt,publicLandmarkLink,publicWorkAt,publicWorkLink,workshopBrief,FOUNDER_CHAPTERS,featuredFounderChapter,founderPlaquePosition} from './landmark-route.js';
+import {LANDMARKS,CHAPTER_LANDMARKS,publicLandmarkAt,publicLandmarkLink,publicWorkAt,publicWorkLink,sharedWorldLandingPlot,workshopBrief,FOUNDER_CHAPTERS,featuredFounderChapter,founderPlaquePosition} from './landmark-route.js';
 import {bayesViewer} from './bayes-viewer.js';
 import {ZONES,CAPACITY,surfaceItems,pageItems,appearance,publicCharacter} from './world-zones.js';
 import {FIRST_WORLD,WORLD_FLOWS,directoryPage,findPublicWorlds,publicWorldAt,publicWorldLink,discoveryVisibility,directoryWorldId,readWorldFollowing} from './world-directory.js';
@@ -894,7 +894,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  function selectDistrict(i){
    pause();turn=(i+.1)*unit;show(i,true);draw();
  }
- function render(m,w=null,publicRecord=null){
+ function render(m,w=null,publicRecord=null,landingPlot=null){
   clearWorkArrival();
   // Give a newly opened private world a stable camera for direct controls.
   if(m==='own'&&mode!=='own'||m==='seed')pause();
@@ -924,7 +924,13 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
   by('avatar-hit').setAttribute('aria-label',profileLabel);
   const c=walkerPalette[active?.avatar.outfit??'sand'],g=by('walker-face');
   g.querySelector('circle').setAttribute('fill',skinColours[appearance(active?.avatar.appearance).skin]);paintTraits(walkerTraits,active?.avatar.appearance);g.querySelector(':scope > path').setAttribute('fill',c[1]);g.querySelector('rect').setAttribute('fill',c[2]);g.querySelector('#stride-front').setAttribute('stroke',c[1]);
-  syncExhibitPins();syncRouteStudio();show(0);draw();restart();scheduleIdle();
+  const landing=m==='community'&&Number.isInteger(landingPlot)
+    ?active?.marks.find(mark=>!mark.archived&&mark.building?.plot===landingPlot):null;
+  if(landing){
+    pause();
+    turn=workArrivalCamera(customSite(landing.building),{turn,tilt,viewZoom,corridorLens}).turn;
+  }
+  syncExhibitPins();syncRouteStudio();show(landing?norm(Math.floor(turn/unit)):0);draw();restart();scheduleIdle();
  }
  const walkerPalette={sand:['#fff0ca','#f1cf9d','#a780b9'],moss:['#efebd4','#9de1ac','#497c65'],lilac:['#fff0e8','#c9bdff','#7957ad']};
  const skinColours={porcelain:'#fff0ca',warm:'#dba174',brown:'#a26b4a',deep:'#69422e'};
@@ -2306,13 +2312,13 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  }
  by('community-open').onclick=()=>openCommunity();
  by('community-create').onclick=()=>{close(communityDialog);by('studio-open').click();};
- function visitPublished(c,source=null,{openProfileFirst=false}={}){
+ function visitPublished(c,source=null,{openProfileFirst=false,landingPlot=null}={}){
     startExperience();
     close(communityDialog);close(finder);
     lastVisit=source?directoryWorldId(c):null;lastVisitSource=source;
     if(c===FIRST_WORLD){render('seed');notice('Visiting '+FIRST_WORLD.world.name+'.',{passive:true});}
     else{
-     render('community',communityWorld(c),c);
+     render('community',communityWorld(c),c,landingPlot);
      notice('Visiting a reviewed community profile.');
     }
     setPublicAddress(c);by('discovery-return').hidden=!lastVisit;by('discovery-return').textContent=source==='search'?'Back to search':'Back to other worlds';
@@ -2788,7 +2794,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  const fromWork=publicWorkAt(location.href,community);
  const incoming=receivedNoteWorld(location.href,community);
  if(fromLink){
-   visitPublished(fromLink);resize();
+   visitPublished(fromLink,null,{landingPlot:sharedWorldLandingPlot(location.href,community)});resize();
    if(incoming===fromLink){
      history.replaceState(history.state,'',publicWorldLink(location.href,fromLink,community));
      residentNotes.openReceived(by('world-name'));

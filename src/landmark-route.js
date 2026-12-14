@@ -94,6 +94,16 @@ export function publicWorkAt(href,reviewed){
  return building?{world,key:'plot-'+building.plot,plot:building.plot}:null;
 }
 
+// Plain share links get a default landing. Deep links and incoming notes own their entry.
+export function sharedWorldLandingPlot(href,reviewed){
+ const url=new URL(href);
+ if(url.hash||url.searchParams.has('place')||url.searchParams.has('work'))return null;
+ const record=publicWorldAt(href,reviewed);
+ if(!record||record===FIRST_WORLD)return null;
+ const plot=record.world?.pinnedPlot;
+ return Number.isInteger(plot)&&record.world.buildings?.some(b=>b.plot===plot)?plot:null;
+}
+
 export function workshopBrief(href,topic,proposal){
  const topics={demo:'Demo feedback',integration:'Integration idea',other:'Other collaboration'};
  if(!Object.hasOwn(topics,topic)||typeof proposal!=='string'||!proposal.trim()||proposal.trim().length>600)return null;
