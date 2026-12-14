@@ -28,7 +28,6 @@ export function mountAvatarLibrary({read,preview,commit,end}){
   const {index,degrees}=viewCell(Number(steps.value));
   steps.setAttribute('aria-valuetext',directions[index]+' · '+degrees+'°');
   dialog.querySelector('#starter-angle-value').textContent=degrees+'°';
-  dialog.querySelectorAll('[data-angle]').forEach(btn=>btn.setAttribute('aria-pressed',String(Number(btn.dataset.angle)===index)));
   for(const [ctx,scale] of [[primary,2.25],[small,.85]]){
    ctx.clearRect(0,0,VIEW_W,VIEW_H);ctx.save();
    ctx.translate(VIEW_W/2,scale>1?208:169);ctx.scale(scale,scale);
@@ -45,7 +44,6 @@ export function mountAvatarLibrary({read,preview,commit,end}){
   paint();if(editable&&live)preview(id);
  }
  dialog.querySelectorAll('[data-starter-choice]').forEach(btn=>btn.addEventListener('click',()=>select(btn.dataset.starterChoice)));
- dialog.querySelectorAll('[data-angle]').forEach(btn=>btn.addEventListener('click',()=>{steps.value=btn.dataset.angle;paint();}));
  steps.addEventListener('input',paint);
  apply.onclick=()=>{if(editable&&commit(selection))dialog.close('applied');};
  document.querySelectorAll('[data-open-avatar-library]').forEach(btn=>btn.addEventListener('click',()=>{

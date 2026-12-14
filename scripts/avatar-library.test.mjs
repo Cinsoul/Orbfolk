@@ -45,3 +45,11 @@ test('silhouette is optional for existing worlds and validated for new public re
  const record=make({});record.appearance.silhouette='unknown';
  assert.throws(()=>checkCharacter(record),/built-in explorer silhouette/);
 });
+
+test('the avatar dialog needs only one control to turn the model',async()=>{
+ const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+ const dialog=html.slice(html.indexOf('<dialog id="avatar-library"'),html.indexOf('<dialog id="resident-notes"'));
+ assert.match(dialog,/<input id="starter-angle" type="range" min="0" max="11" step="1"/);
+ assert.doesNotMatch(dialog,/data-angle=|Key angles/);
+ assert.match(dialog,/id="starter-apply"/);
+});
