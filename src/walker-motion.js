@@ -219,8 +219,10 @@ export function welcomeRimPoint(seconds){
    alpha:age<WELCOME_VISIBLE?ease(0,.36,age)*(1-ease(WELCOME_VISIBLE-.42,WELCOME_VISIBLE,age)):0};
 }
 
+// Slow the whole welcome gait together so the feet stay planted as the walker advances.
+const WELCOME_PACE=.8;
 export function welcomeRimPose(seconds,globe,still=false){
- const t=still?0:seconds,scale=DEFAULT_EXPLORER_SCALE,unit=500/(globe.c*2);
+ const t=still?0:seconds*WELCOME_PACE,scale=DEFAULT_EXPLORER_SCALE,unit=500/(globe.c*2);
  const render=p=>({x:(globe.c+globe.r*p.x)*unit,y:(globe.cy+globe.r*p.y)*unit});
  const point=welcomeRimPoint(still?1.95:t),base=render(point);
  const c=Math.cos(point.angle),s=Math.sin(point.angle);

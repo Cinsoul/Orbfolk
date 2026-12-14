@@ -221,3 +221,17 @@ test('a stance foot stays on the rim even while the body rotates over it',async(
  assert.notDeepEqual(a.front.knee,b.front.knee);
  assert.deepEqual(pose(.1,g,true),pose(8,g,true));
 });
+
+test('the welcome walker advances at 80% of the original rim pace',async()=>{
+ const {welcomeRimPoint:point,welcomeRimPose:pose,WELCOME_WALK_PERIOD:period}=await import('../src/walker-motion.js');
+ const {planetFrame}=await import('../src/particle-surface.js');
+ for(const width of [390,1440]){
+  const g=planetFrame(width,0,.376,true);
+  const start=pose(0,g);
+  const before=(point(2).angle-point(0).angle)*180/Math.PI;
+  assert.ok(Math.abs((pose(2,g).rotation-start.rotation)/before-.8)<1e-10);
+  const loop=pose(period/.8,g);
+  assert.ok(Math.abs(start.x-loop.x)<1e-9);
+  assert.ok(Math.abs(start.rotation-loop.rotation)<1e-9);
+ }
+});
