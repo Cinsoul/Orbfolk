@@ -1,7 +1,7 @@
 import {exhibitSpec} from './exhibit.js';
 import {buildingSpec,PLOTS} from './planet-construction.js';
 import {planetStyle} from './planet-style.js';
-import { appearance, appearanceOptions } from './world-zones.js';
+import { appearance, appearanceOptions, silhouetteOptions } from './world-zones.js';
 export const palettes = ['snow', 'ember', 'tide'];
 export const behaviours = ['orbit', 'attract', 'drift'];
 export const outfits = ['sand', 'moss', 'lilac'];
@@ -31,7 +31,9 @@ export function checkCharacter(item, filename) {
   const {version, id, name, bio, outfit, world, links} = item;
   let look;
   if (Object.hasOwn(item,'appearance')) {
-    record(item.appearance,Object.keys(appearanceOptions),'Appearance');
+    record(item.appearance,[...Object.keys(appearanceOptions),'silhouette'],'Appearance');
+    if(Object.hasOwn(item.appearance,'silhouette')&&!silhouetteOptions.includes(item.appearance.silhouette))
+      fail('Use a built-in explorer silhouette.');
     for (const [k, choices] of Object.entries(appearanceOptions)) {
       if (!choices.includes(item.appearance[k])) fail('Use the built-in appearance options.');
     }

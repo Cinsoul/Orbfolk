@@ -1,0 +1,22 @@
+name: Ask to add my Orbfolk world
+description: Request human review without forking the repository.
+title: "[World review] "
+body:
+  - type: markdown
+    attributes:
+      value: This issue is public on GitHub as soon as you send it. It does not publish your world in Orbfolk.
+  - type: textarea
+    id: public-world
+    attributes:
+      label: Reviewed world data
+      description: In Orbfolk, choose what visitors can see. Use Copy for review, then paste that data here. Do not attach a private backup or photos.
+      render: json
+    validations:
+      required: true
+  - type: checkboxes
+    id: permission
+    attributes:
+      label: Permission to publish
+      options:
+        - label: I own or have permission to share the selected content. I understand that this request is public and that a maintainer may publish the selected world in Orbfolk after review.
+          required: true

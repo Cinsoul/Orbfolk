@@ -307,7 +307,6 @@ body[data-entry="intro"] .intro-action{margin:0;padding-inline:8px;flex:none;wid
 .name-check{margin:-5px 0 12px;color:#bcb6ae;font-size:11px}
 .name-check[data-conflict="true"]{color:#f1bd94}
 
-#host-artwork{image-rendering:pixelated}
 body[data-entry="active"] .world-heading{margin-bottom:clamp(18px,3.2svh,38px)}
 
 /* Enlarge the stage rather than zooming the canvas. The terrain keeps its
@@ -417,6 +416,26 @@ body[data-entry="active"][data-world-view="own"] .orbital{width:min(1040px,100%,
 .avatar-library-turn output{font-variant-numeric:tabular-nums;color:#c4c5c5}
 .avatar-library-turn input{display:block;width:100%;min-height:26px;margin:0 0 6px;accent-color:#ebe7df}
 @media(max-width:380px){.avatar-library{padding:15px}.avatar-library-options button{font-size:13px}}
+@media(max-width:700px){
+ .avatar-library[data-wardrobe-sheet][open]{
+  position:fixed;inset:auto 0 0;margin:0 auto;width:min(100%,540px);max-height:90dvh;
+  display:flex;flex-direction:column;border-radius:22px 22px 0 0;
+  padding:12px 16px calc(14px + env(safe-area-inset-bottom));overscroll-behavior:contain;
+ }
+ .avatar-library[data-wardrobe-sheet] h2+p{margin-bottom:8px}
+ .avatar-library[data-wardrobe-sheet] .avatar-library-stage{order:1;min-height:0;margin:0 0 8px;flex:none}
+ .avatar-library[data-wardrobe-sheet] #starter-view{width:min(100%,245px,40dvh)}
+ .avatar-library[data-wardrobe-sheet] .avatar-library-scale{display:none}
+ .avatar-library[data-wardrobe-sheet] .avatar-library-options{order:2;margin-bottom:12px}
+ .avatar-library[data-wardrobe-sheet] .avatar-library-description{display:none}
+ .avatar-library[data-wardrobe-sheet] :is(button,input){-webkit-tap-highlight-color:transparent}
+ .avatar-library[data-wardrobe-sheet] :is(button,input):focus-visible{outline:2px solid #f1e8d9;outline-offset:2px}
+ .avatar-library[data-wardrobe-sheet] .avatar-library-options button:active:not([aria-pressed=true]){background:#302d29;border-color:#b9b0a2}
+ .avatar-library[data-wardrobe-sheet] .avatar-library-turn{order:4}
+ .avatar-library[data-wardrobe-sheet] .profile-actions{order:5;margin-top:6px}
+ .avatar-library[data-wardrobe-sheet] #starter-apply{width:100%}
+}
+
 
 .campus-notes{min-height:44px;margin:8px 0 12px}
 .resident-notes{max-height:calc(100dvh - 24px);overflow:auto}
@@ -911,6 +930,21 @@ dialog.create-world{width:min(930px,calc(100% - 24px));overflow:hidden;border-ra
 .public-step-actions :is(button,a){min-height:44px}
 .public-step-actions a{display:inline-flex;align-items:center}
 #public-download-next.public-download-next{margin:0;border:0;padding:0}
+.review-visitor-card{margin:6px 0 14px;overflow:hidden}
+.review-visitor-card .identity-cover{height:116px}
+.review-visitor-card .identity-avatar{bottom:3px}
+.review-visitor-content{padding:10px 12px 12px}
+.review-visitor-content .folio{margin:0 0 4px}
+.review-visitor-content h3{font:600 1.28rem/1.18 var(--sans);overflow-wrap:anywhere;margin:0 0 4px}
+.review-visitor-content p{overflow-wrap:anywhere}
+.review-world-places{list-style:none;margin:10px 0 0;padding:0;border-top:1px solid #333}
+.review-world-places li{padding-top:8px;display:flex;gap:4px;flex-direction:column;overflow-wrap:anywhere}
+.review-world-places li span{font-size:.82rem;color:#bbb}
+.review-public-notice{line-height:1.45}
+#review-public-form{display:inline-flex;max-width:100%;text-align:center;text-decoration:none;align-items:center;justify-content:center;min-height:42px}
+#review-public-status:empty{display:none}
+#review-advanced{margin:8px 0}
+
 #public-next-path{display:block;border-block:1px solid #303030;padding:10px 0;margin:8px 0;overflow-wrap:anywhere;font-size:.86rem}
 @media(max-width:600px){
  #submission-dialog,#submission-dialog.compact-public-step{position:fixed;inset:auto 0 0;margin:0;width:100%;max-width:none;max-height:88dvh;border-radius:18px 18px 0 0;padding:15px 18px calc(12px + env(safe-area-inset-bottom))}

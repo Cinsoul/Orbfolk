@@ -8,8 +8,11 @@ export const appearanceOptions=Object.freeze({
  glasses:Object.freeze(['none','round','square']),
  skin:Object.freeze(['porcelain','warm','brown','deep'])
 });
+export const silhouetteOptions=Object.freeze(['scout','voxel','relay']);
 export function appearance(a){
- return Object.fromEntries(Object.entries(appearanceOptions).map(([key,choices])=>[key,choices.includes(a?.[key])?a[key]:choices[0]]));
+ const look=Object.fromEntries(Object.entries(appearanceOptions).map(([key,choices])=>[key,choices.includes(a?.[key])?a[key]:choices[0]]));
+ if(silhouetteOptions.includes(a?.silhouette))look.silhouette=a.silhouette;
+ return look;
 }
 export function visibleItems(marks,zone){
  return marks.filter(m=>zone===3?m.archived:!m.archived&&(zone===0?m.kind==='milestone':zone===1?m.kind==='creation':m.kind==='shared')).reverse();

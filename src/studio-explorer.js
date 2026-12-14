@@ -9,26 +9,39 @@ const shades={porcelain:'#fff0ca',warm:'#dba174',brown:'#a26b4a',deep:'#69422e'}
 const HAIR='#382c2a',BOOT='#eae7df';
 // Each row is a real box: center X, minimum Y, center Z, width, height, depth.
 const box=(x,y,z,w,h,d,paint)=>({x,y,z,w,h,d,paint});
-export function explorerParts({outfit='sand',skin='porcelain',hair='none',glasses='none'}={}){
+export function explorerParts({outfit='sand',skin='porcelain',hair='none',glasses='none',silhouette='scout'}={}){
  const m=Object.hasOwn(coats,outfit)?coats[outfit]:coats.sand,face=Object.hasOwn(shades,skin)?shades[skin]:shades.porcelain;
+ const robot=silhouette==='relay', square=silhouette==='voxel';
  const parts=[];
  for(const side of [-1,1]){
   const x=side*.37,z=side*.075;
-  parts.push({...box(x,0,z+.105,.48,.23,.76,BOOT),limb:'boot',side},
-   {...box(x,.23,z,.39,.87,.47,m.trim),limb:'leg',side},
-   {...box(side*.78,1.05,-.01,.25,.30,.34,face),limb:'arm',side},
-   {...box(side*.76,1.35,-.02,.32,.69,.46,m.coat),limb:'arm',side});
+  parts.push({...box(x,0,z+.105,robot?.64:.48,robot?.28:.23,.76,robot?m.trim:BOOT),limb:'boot',side},
+   {...box(x,.23,z,robot?.46:.39,.87,.47,m.trim),limb:'leg',side},
+   {...box(side*.78,1.05,-.01,.25,.30,.34,robot?m.trim:face),limb:'arm',side},
+   {...box(side*.76,1.35,-.02,robot?.38:.32,.69,.46,m.coat),limb:'arm',side});
+ }
+ if(robot){
+  parts.push(box(0,1.02,0,1.23,1.03,.8,m.coat),box(0,1.28,-.45,.82,.59,.17,m.trim),
+   box(0,1.45,.44,.64,.28,.13,m.shadow),
+   box(0,2.02,-.04,1.43,.91,1.02,m.shadow),box(0,2.35,.49,1.16,.29,.17,'#24242a'),
+   box(0,2.90,-.06,.09,.29,.11,m.trim),box(0,3.17,-.06,.22,.10,.20,BOOT),
+   box(-.29,2.45,.59,.22,.07,.05,'#a2ede2'),box(.29,2.45,.59,.22,.07,.05,'#a2ede2'),
+   ...[-1,1].map(side=>box(side*.74,2.31,0,.18,.35,.39,m.trim)));
+  return parts;
  }
  parts.push(
   box(0,1.02,0,1.22,1.12,.71,m.coat),
   box(.04,1.12,.371,.075,.77,.038,m.shadow),
   box(-.18,1.31,.373,.30,.16,.037,m.shadow),
-  box(0,1.27,-.42,.79,.83,.34,m.shadow),
-  box(0,2.04,-.04,1.30,1.14,1.02,m.shadow),
-  box(0,2.18,.18,1.06,.86,.75,face),
-  box(0,3.06,-.04,1.08,.15,.85,m.coat),
-  box(0,2.04,-.02,.98,.18,.83,m.coat)
+  box(0,1.27,-.42,.79,square?.60:.83,.34,m.shadow),
+  box(0,2.04,-.04,square?1.13:1.30,square?.98:1.14,1.02,square?face:m.shadow),
+  box(0,2.18,.18,1.06,.86,.75,face)
  );
+ if(square){
+  const cap=hair==='none'?m.trim:HAIR;
+  parts.push(box(0,2.87,-.06,1.16,.23,1.05,cap),box(-.29,2.77,.53,.54,.17,.14,cap),
+   box(.36,2.98,-.24,.29,.13,.49,cap));
+ }else parts.push(box(0,3.06,-.04,1.08,.15,.85,m.coat),box(0,2.04,-.02,.98,.18,.83,m.coat));
  for(const x of [-.267,.267]){
   parts.push(box(x,2.59,.567,.105,.137,.03,'#322c2b'));
   if(glasses!=='none'){
