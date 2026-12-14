@@ -860,6 +860,21 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  function selectDistrict(i){
    pause();turn=(i+.1)*unit;show(i,true);draw();
  }
+ function publicPlaces(world){
+   return world?.marks.filter(mark=>mark.building&&!mark.archived)??[];
+ }
+ function drawVisitorPlaces(places){
+   const directory=by('visitor-places'),list=by('visitor-places-list');
+   directory.hidden=places.length<2;directory.open=false;list.replaceChildren();
+   by('visitor-places-count').textContent=String(places.length);
+   if(directory.hidden)return;
+   for(const mark of places){
+     const item=document.createElement('li'),button=document.createElement('button');
+     button.type='button';button.className='text-action';button.textContent=mark.text;
+     button.onclick=()=>{focusBuilding(mark.building);showExhibit(mark);};
+     item.append(button);list.append(item);
+   }
+ }
  function render(m,w=null,publicRecord=null,landingPlot=null){
   clearWorkArrival();clearVisitorEntrance();
   // Give a newly opened private world a stable camera for direct controls.
@@ -880,9 +895,14 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
   faces.splice(0,faces.length,...(active?optionsForWorld(active):seedFaces));
   by('world-name').textContent=active?active.name:FIRST_WORLD.world.name;
   by('first-building').hidden=m!=='own'||!active||active.marks.some(mark=>Boolean(mark.building)&&!mark.archived);
-  by('world-mode').textContent=m==='seed'?'PERSONAL WORLD':m==='community'?'COMMUNITY WORLD · REVIEWED PROFILE':(disk?'LOCAL STUDIO · SAVED ON THIS DEVICE':'LOCAL STUDIO · NOT SAVED');
+  const visiting=m==='community';
+  by('world-mode').hidden=visiting;
+  by('world-mode').textContent=m==='seed'?'PERSONAL WORLD':visiting?'':(disk?'LOCAL STUDIO · SAVED ON THIS DEVICE':'LOCAL STUDIO · NOT SAVED');
+  by('studio-open').hidden=visiting;by('community-open').hidden=visiting;
+  by('header-community').hidden=!visiting;
+  drawVisitorPlaces(visiting?publicPlaces(w):[]);
   by('studio-open').textContent=mode==='own'?'Edit world':'My world';
-  by('world-tools').hidden=!active;by('world-tools').open=mode==='own';
+  by('world-tools').hidden=mode!=='own';by('world-tools').open=mode==='own';
   by('world-tools-label').textContent=mode==='own'?'World studio':'What lives here';
   by('seed-return').hidden=m==='seed';by('review-open').hidden=true;by('local-obs').hidden=!active;
   surface=[];zonePage=0;by('add-object').hidden=m!=='own';by('build-open').hidden=m!=='own';
@@ -1615,7 +1635,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  let discoveryProfile=null;
  function showProfile(source=null){
   discoveryProfile=source;
-  by('profile-scope').textContent=mode==='own'?'LOCAL PROFILE · THIS DEVICE':'PUBLIC PROFILE';
+  by('profile-scope').textContent=mode==='own'?'LOCAL PROFILE · THIS DEVICE':mode==='community'?'REVIEWED PUBLIC PROFILE':'PUBLIC PROFILE';
   const a=active?.avatar??founderProfile;
   paintIdentity(profile,active,a,mode==='seed');
   by('profile-name').textContent=a.name;by('profile-bio').textContent=a.bio;by('profile-bio').hidden=!a.bio;
@@ -1630,19 +1650,18 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
   by('own-avatar-library').hidden=mode!=='own';
   by('journey-places').hidden=mode!=='seed';
   by('journey-places').open=false;
-  const plot=published?.world.pinnedPlot;
-  const pinned=mode==='community'&&Number.isInteger(plot)?active?.marks.find(m=>m.building?.plot===plot):null;
+  const plot=published?.world.pinnedPlot,places=mode==='community'?publicPlaces(active):[];
+  const pinned=Number.isInteger(plot)?places.find(mark=>mark.building.plot===plot):null;
+  const featured=pinned??(places.length===1?places[0]:null);
   const feature=by('profile-landmark');
-  feature.hidden=mode!=='seed'&&!pinned;
-  by('profile-landmark-title').textContent=mode==='seed'?'Arthera Workshop':pinned?.text??'';
-  by('profile-landmark-note').textContent=mode==='seed'?'See the featured work':pinned?.exhibit?.title??'Find it on the planet';
+  feature.hidden=mode!=='seed'&&!featured;
+  by('profile-landmark-kicker').textContent=mode==='seed'||pinned?'PINNED LANDMARK':'LANDMARK';
+  by('profile-landmark-title').textContent=mode==='seed'?'Arthera Workshop':featured?.text??'';
+  by('profile-landmark-note').textContent=mode==='seed'?'See the featured work':featured?.exhibit?.title??'Open landmark';
   feature.onclick=()=>{
     leaveProfile();
     if(mode==='seed'){showPublicLandmark('arthera',feature);return;}
-    if(pinned){
-      focusBuilding(pinned.building);
-      if(pinned.exhibit)showExhibit(pinned);else exhibitPins.get(pinned.id)?.focus({preventScroll:true});
-    }
+    if(featured){focusBuilding(featured.building);showExhibit(featured);}
   };
   by('profile-journey').hidden=mode!=='seed';by('profile-journey').open=false;
   by('profile-visit').hidden=!source;
@@ -2408,7 +2427,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
     const button=restoreVisit&&Array.from(by('community-list').querySelectorAll('button')).find(btn=>btn.dataset.world===lastVisit);
     (button||by('community-title')).focus({preventScroll:true});
  }
- by('community-open').onclick=()=>openCommunity();
+ by('community-open').onclick=by('header-community').onclick=()=>openCommunity();
  by('community-create').onclick=()=>{close(communityDialog);by('studio-open').click();};
  function visitPublished(c,source=null,{openProfileFirst=false,landingPlot=null}={}){
     startExperience();
@@ -2417,7 +2436,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
     if(c===FIRST_WORLD){render('seed');notice('Visiting '+FIRST_WORLD.world.name+'.',{passive:true});}
     else{
      render('community',communityWorld(c),c,landingPlot);
-     notice('Visiting a reviewed community profile.');
+     notice('');
     }
     setPublicAddress(c);by('discovery-return').hidden=!lastVisit;by('discovery-return').textContent=source==='search'?'Back to search':'Back to other worlds';
     if(openProfileFirst)showProfile(source);else by('world-name').focus();

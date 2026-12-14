@@ -327,6 +327,11 @@ body[data-entry="active"][data-world-view="own"] .orbital{width:min(1040px,100%,
 /* Search lives beside Profile, but browsing and profile editing remain separate. */
 .header-actions{display:flex;align-items:center;gap:8px}
 .header-actions[hidden]{display:none}
+body[data-world-view="community"] #started-content>.world-actions:has(#discovery-return[hidden]){display:none}
+body[data-world-view="community"] .world-heading{padding-top:18px}
+.visitor-places summary span{color:#bdbbb5;font-size:.8em;margin-inline-start:6px}
+.visitor-places ul{list-style:none;margin:0;padding:0 0 8px}
+.visitor-places li+li{border-top:1px solid #282623}
 .header-search{display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:50%;background:none;color:#f4f0e7;cursor:pointer}
 .header-search:hover{opacity:.76}
 .world-finder{width:min(530px,calc(100% - 24px));border-radius:14px;background:#151515;border-color:#3c3a36}
