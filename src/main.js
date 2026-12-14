@@ -36,6 +36,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  const canvas=document.getElementById('sphere'), canvasCtx=canvas.getContext('2d');
  const viewport=canvas.closest('.planet'), exhibitPins=new Map();
  let workArrivalFrame=0,workArrivalTimer=0,workArrivalPin=null;
+ let visitorEntrance=null,visitorEntranceTimer=0;
  // Programmatic focus restoration is not evidence of keyboard navigation.
  document.addEventListener('pointerdown',()=>{delete viewport.dataset.keyboardFocus;},true);
  document.addEventListener('keydown',e=>{
@@ -70,7 +71,9 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  function canZoomPlanet(){return started&&mode==='seed';}
  function homeZoom(worldMode=mode){return planetHomeZoom(worldMode==='seed'&&desktopParticle.matches);}
  function basePlanetFrame(){
-   return planetFrame(size,turn,tilt,!started,started&&(mode==='seed'||mode==='own'),mode==='seed'?corridorLens:0,canZoomPlanet());
+   const visitor=started&&mode==='community';
+   const base=planetFrame(size,turn,tilt,!started,started&&(mode==='seed'||mode==='own'||visitor),mode==='seed'?corridorLens:0,canZoomPlanet());
+   return visitor?{...base,lowerGlobe:.32}:base;
  }
  function pointOnCanvas(e){
    const rect=canvas.getBoundingClientRect();
@@ -859,8 +862,23 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  function selectDistrict(i){
    pause();turn=(i+.1)*unit;show(i,true);draw();
  }
+ function publicPlaces(world){
+   return world?.marks.filter(mark=>mark.building&&!mark.archived)??[];
+ }
+ function drawVisitorPlaces(places){
+   const directory=by('visitor-places'),list=by('visitor-places-list');
+   directory.hidden=places.length<2;directory.open=false;list.replaceChildren();
+   by('visitor-places-count').textContent=String(places.length);
+   if(directory.hidden)return;
+   for(const mark of places){
+     const item=document.createElement('li'),button=document.createElement('button');
+     button.type='button';button.className='text-action';button.textContent=mark.text;
+     button.onclick=()=>{focusBuilding(mark.building);showExhibit(mark);};
+     item.append(button);list.append(item);
+   }
+ }
  function render(m,w=null,publicRecord=null,landingPlot=null){
-  clearWorkArrival();
+  clearWorkArrival();clearVisitorEntrance();
   // Give a newly opened private world a stable camera for direct controls.
   if(m==='own'&&mode!=='own'||m==='seed')pause();
   manualSurvey=false;corridorLens=0;viewZoom=homeZoom(m);pinch=null;zoomPointers.clear();grab=null;
@@ -879,9 +897,14 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
   faces.splice(0,faces.length,...(active?optionsForWorld(active):seedFaces));
   by('world-name').textContent=active?active.name:FIRST_WORLD.world.name;
   by('first-building').hidden=m!=='own'||!active||active.marks.some(mark=>Boolean(mark.building)&&!mark.archived);
-  by('world-mode').textContent=m==='seed'?'PERSONAL WORLD':m==='community'?'COMMUNITY WORLD · REVIEWED PROFILE':(disk?'LOCAL STUDIO · SAVED ON THIS DEVICE':'LOCAL STUDIO · NOT SAVED');
+  const visiting=m==='community';
+  by('world-mode').hidden=visiting;
+  by('world-mode').textContent=m==='seed'?'PERSONAL WORLD':visiting?'':(disk?'LOCAL STUDIO · SAVED ON THIS DEVICE':'LOCAL STUDIO · NOT SAVED');
+  by('studio-open').hidden=visiting;by('community-open').hidden=visiting;
+  by('header-community').hidden=!visiting;
+  drawVisitorPlaces(visiting?publicPlaces(w):[]);
   by('studio-open').textContent=mode==='own'?'Edit world':'My world';
-  by('world-tools').hidden=!active;by('world-tools').open=mode==='own';
+  by('world-tools').hidden=mode!=='own';by('world-tools').open=mode==='own';
   by('world-tools-label').textContent=mode==='own'?'World studio':'What lives here';
   by('seed-return').hidden=m==='seed';by('review-open').hidden=true;by('local-obs').hidden=!active;
   surface=[];zonePage=0;by('add-object').hidden=m!=='own';by('build-open').hidden=m!=='own';
@@ -895,6 +918,11 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
     turn=workArrivalCamera(customSite(landing.building),{turn,tilt,viewZoom,corridorLens}).turn;
   }
   syncExhibitPins();syncRouteStudio();show(landing?norm(Math.floor(turn/unit)):0);draw();restart();scheduleIdle();
+  if(landing){
+    const pin=exhibitPins.get(landing.id);
+    if(pin)visitorEntrance={pin,title:landing.exhibit?.title??landing.text,original:landing.text};
+    showVisitorEntrance();
+  }
  }
  const walkerPalette={sand:['#fff0ca','#f1cf9d','#a780b9'],moss:['#efebd4','#9de1ac','#497c65'],lilac:['#fff0e8','#c9bdff','#7957ad']};
  const skinColours={porcelain:'#fff0ca',warm:'#dba174',brown:'#a26b4a',deep:'#69422e'};
@@ -1286,6 +1314,31 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    }catch(error){by('first-work-error').textContent=error.message;}
  };
 
+ function clearVisitorEntrance(){
+   clearTimeout(visitorEntranceTimer);visitorEntranceTimer=0;
+   if(!visitorEntrance)return;
+   const {pin,original}=visitorEntrance;
+   delete pin.dataset.visitorEntrance;
+   pin.firstElementChild.textContent=original;
+   visitorEntrance=null;
+ }
+ function showVisitorEntrance(){
+   if(!visitorEntrance||visitorEntranceTimer||document.hidden)return;
+   const {pin,title}=visitorEntrance;
+   if(pin.hidden||!pin.isConnected){clearVisitorEntrance();return;}
+   pin.dataset.visitorEntrance='true';
+   pin.firstElementChild.textContent=title;
+   visitorEntranceTimer=setTimeout(clearVisitorEntrance,4000);
+ }
+ document.addEventListener('visibilitychange',()=>{
+   if(document.hidden){if(visitorEntranceTimer)clearVisitorEntrance();}
+   else showVisitorEntrance();
+ });
+ // Let the visitor take over immediately without creating a second click target.
+ viewport.addEventListener('pointerdown',e=>{
+   if(!visitorEntrance?.pin.contains(e.target))clearVisitorEntrance();
+ },{capture:true});
+ viewport.addEventListener('wheel',clearVisitorEntrance,{passive:true});
  function clearWorkArrival(){
    if(workArrivalFrame)cancelAnimationFrame(workArrivalFrame);
    if(workArrivalTimer)clearTimeout(workArrivalTimer);
@@ -1496,7 +1549,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
      pin.setAttribute('aria-label','Enter '+part.text);
      pin.setAttribute('aria-haspopup','dialog');
      label.textContent=part.text;pin.append(label);viewport.append(pin);
-     pin.onclick=()=>showExhibit(part);
+     pin.onclick=()=>{clearVisitorEntrance();showExhibit(part);};
      exhibitPins.set(part.id,pin);
    }
  }
@@ -1584,7 +1637,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  let discoveryProfile=null;
  function showProfile(source=null){
   discoveryProfile=source;
-  by('profile-scope').textContent=mode==='own'?'LOCAL PROFILE · THIS DEVICE':'PUBLIC PROFILE';
+  by('profile-scope').textContent=mode==='own'?'LOCAL PROFILE · THIS DEVICE':mode==='community'?'REVIEWED PUBLIC PROFILE':'PUBLIC PROFILE';
   const a=active?.avatar??founderProfile;
   paintIdentity(profile,active,a,mode==='seed');
   by('profile-name').textContent=a.name;by('profile-bio').textContent=a.bio;by('profile-bio').hidden=!a.bio;
@@ -1599,19 +1652,18 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
   by('own-avatar-library').hidden=mode!=='own';
   by('journey-places').hidden=mode!=='seed';
   by('journey-places').open=false;
-  const plot=published?.world.pinnedPlot;
-  const pinned=mode==='community'&&Number.isInteger(plot)?active?.marks.find(m=>m.building?.plot===plot):null;
+  const plot=published?.world.pinnedPlot,places=mode==='community'?publicPlaces(active):[];
+  const pinned=Number.isInteger(plot)?places.find(mark=>mark.building.plot===plot):null;
+  const featured=pinned??(places.length===1?places[0]:null);
   const feature=by('profile-landmark');
-  feature.hidden=mode!=='seed'&&!pinned;
-  by('profile-landmark-title').textContent=mode==='seed'?'Arthera Workshop':pinned?.text??'';
-  by('profile-landmark-note').textContent=mode==='seed'?'See the featured work':pinned?.exhibit?.title??'Find it on the planet';
+  feature.hidden=mode!=='seed'&&!featured;
+  by('profile-landmark-kicker').textContent=mode==='seed'||pinned?'PINNED LANDMARK':'LANDMARK';
+  by('profile-landmark-title').textContent=mode==='seed'?'Arthera Workshop':featured?.text??'';
+  by('profile-landmark-note').textContent=mode==='seed'?'See the featured work':featured?.exhibit?.title??'Open landmark';
   feature.onclick=()=>{
     leaveProfile();
     if(mode==='seed'){showPublicLandmark('arthera',feature);return;}
-    if(pinned){
-      focusBuilding(pinned.building);
-      if(pinned.exhibit)showExhibit(pinned);else exhibitPins.get(pinned.id)?.focus({preventScroll:true});
-    }
+    if(featured){focusBuilding(featured.building);showExhibit(featured);}
   };
   by('profile-journey').hidden=mode!=='seed';by('profile-journey').open=false;
   by('profile-visit').hidden=!source;
@@ -2377,7 +2429,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
     const button=restoreVisit&&Array.from(by('community-list').querySelectorAll('button')).find(btn=>btn.dataset.world===lastVisit);
     (button||by('community-title')).focus({preventScroll:true});
  }
- by('community-open').onclick=()=>openCommunity();
+ by('community-open').onclick=by('header-community').onclick=()=>openCommunity();
  by('community-create').onclick=()=>{close(communityDialog);by('studio-open').click();};
  function visitPublished(c,source=null,{openProfileFirst=false,landingPlot=null}={}){
     startExperience();
@@ -2386,7 +2438,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
     if(c===FIRST_WORLD){render('seed');notice('Visiting '+FIRST_WORLD.world.name+'.',{passive:true});}
     else{
      render('community',communityWorld(c),c,landingPlot);
-     notice('Visiting a reviewed community profile.');
+     notice('');
     }
     setPublicAddress(c);by('discovery-return').hidden=!lastVisit;by('discovery-return').textContent=source==='search'?'Back to search':'Back to other worlds';
     if(openProfileFirst)showProfile(source);else by('world-name').focus();

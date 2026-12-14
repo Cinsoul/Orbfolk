@@ -327,6 +327,11 @@ body[data-entry="active"][data-world-view="own"] .orbital{width:min(1040px,100%,
 /* Search lives beside Profile, but browsing and profile editing remain separate. */
 .header-actions{display:flex;align-items:center;gap:8px}
 .header-actions[hidden]{display:none}
+body[data-world-view="community"] #started-content>.world-actions:has(#discovery-return[hidden]){display:none}
+body[data-world-view="community"] .world-heading{padding-top:18px}
+.visitor-places summary span{color:#bdbbb5;font-size:.8em;margin-inline-start:6px}
+.visitor-places ul{list-style:none;margin:0;padding:0 0 8px}
+.visitor-places li+li{border-top:1px solid #282623}
 .header-search{display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:50%;background:none;color:#f4f0e7;cursor:pointer}
 .header-search:hover{opacity:.76}
 .world-finder{width:min(530px,calc(100% - 24px));border-radius:14px;background:#151515;border-color:#3c3a36}
@@ -640,6 +645,13 @@ body[data-entry="active"][data-world-view="own"] .orbital{width:min(1040px,100%,
 .exhibit-outward svg{width:16px;height:16px}
 .exhibit-choice{margin-inline-start:18px}
 .exhibit-pin:focus-visible{outline:1px solid #f1e8d9;outline-offset:2px;border-radius:6px}
+.exhibit-pin[data-visitor-entrance]{z-index:4}
+.exhibit-pin[data-visitor-entrance]::after{content:"";position:absolute;inset:10px 17px;border:1px solid #f1e8d9;
+ border-radius:50%;box-shadow:0 0 12px #f1e8d94d;opacity:.72;pointer-events:none;animation:visitor-entrance 1.6s ease-out both}
+.exhibit-pin[data-visitor-entrance] span{bottom:-13px;opacity:1;max-width:152px;overflow:hidden;text-overflow:ellipsis;pointer-events:auto;
+ background:#f1e8d9;color:#16130e;font-size:12px;line-height:1.15;padding:6px 9px}
+.exhibit-pin[data-visitor-entrance] span::after{content:" ›";font-weight:750}
+@keyframes visitor-entrance{0%{opacity:.15;transform:scale(.88)}40%{opacity:.9}100%{opacity:.72;transform:scale(1)}}
 .exhibit-pin[data-new-work]{z-index:4}
 .exhibit-pin[data-new-work]::after{content:"";position:absolute;inset:11px 17px;border:1px solid #f1e8d9;
  border-radius:50%;box-shadow:0 0 13px #f1e8d964;pointer-events:none;
@@ -1165,4 +1177,34 @@ body[data-entry="active"][data-world-view="seed"] .scene::before{
  body[data-entry="active"][data-world-view="seed"] #world-chapter:focus-visible{outline:2px solid #fff;outline-offset:3px}
  body[data-entry="active"][data-world-view="seed"] .campus-pin[data-captioned] span{opacity:0}
  body[data-entry="active"][data-world-view="seed"] .chapter-leader{background:#aaa494;opacity:.58}
+}
+
+/* Visitor framing: let the world fill the viewport without adding UI. */
+body[data-entry="active"][data-world-view="community"] .shell{
+ min-height:100svh;display:flex;flex-direction:column;
+}
+body[data-entry="active"][data-world-view="community"] main{
+ flex:1;display:flex;flex-direction:column;justify-content:center;
+}
+body[data-entry="active"][data-world-view="community"] .scene{
+ min-height:0;padding-block:24px 28px;
+}
+body[data-entry="active"][data-world-view="community"] .world-heading{
+ padding-top:0;margin-bottom:clamp(20px,4svh,38px);
+}
+body[data-entry="active"][data-world-view="community"] .orbital{
+ width:min(1100px,100%,max(480px,calc(148svh - 240px)));
+}
+body[data-entry="active"][data-world-view="community"] .planet{aspect-ratio:1.55}
+body[data-entry="active"][data-world-view="community"] .planet canvas{
+ mask-image:linear-gradient(#000 0 44%,#000d 53%,#0005 62%,transparent 65%);
+}
+@media(max-width:690px) and (orientation:portrait){
+ body[data-entry="active"][data-world-view="community"] .scene{padding-block:16px 40px}
+ body[data-entry="active"][data-world-view="community"] .world-heading{margin-bottom:clamp(30px,5.5svh,50px)}
+ body[data-entry="active"][data-world-view="community"] .orbital{width:min(calc(100vw - 12px),500px)}
+ body[data-entry="active"][data-world-view="community"] .planet{aspect-ratio:1.03}
+ body[data-entry="active"][data-world-view="community"] .planet canvas{
+  mask-image:linear-gradient(#000 0 46%,#000e 58%,#0008 76%,transparent 92%);
+ }
 }
