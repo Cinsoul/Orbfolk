@@ -120,6 +120,23 @@ export function exhibitSource(url){
  return {kind:'Website',host,action:'Open website'};
 }
 
+// Use the link itself for a sensible label; the quick flow does not fetch titles.
+export function firstWorkExhibit(rawLink,rawTitle=''){
+ const url=publicHttps(typeof rawLink==='string'?rawLink.trim():'');
+ if(!url)throw Error('Enter a public HTTPS link to your work.');
+ const parsed=new URL(url);
+ const privateKey=/^(?:token|access[_-]?token|api[_-]?key|password|signature|auth|sig|code|x-amz-.+)$/i;
+ if([...parsed.searchParams.keys()].some(key=>privateKey.test(key)))
+   throw Error('This URL looks private. Paste the public share link instead.');
+ const repo=githubRepository(url);
+ const suggested=repo?parsed.pathname.split('/')[2].replace(/[-_]+/g,' '):
+   youtubeVideoId(url)?'YouTube video':parsed.hostname.replace(/^www\./i,'');
+ const title=(typeof rawTitle==='string'?rawTitle.trim():'')||suggested.trim().slice(0,64).trim()||'My first work';
+ const exhibit=exhibitSpec({title,description:'',url});
+ if(!exhibit)throw Error('Enter a plain title of up to 64 characters.');
+ return exhibit;
+}
+
 const iconPaths={
  globe:'M14.5 8a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0ZM1.5 8h13M8 1.5c1.5 1.8 2.2 4 2.2 6.5S9.5 12.7 8 14.5M8 1.5C6.5 3.3 5.8 5.5 5.8 8s.7 4.7 2.2 6.5',
  external:'M4 12 12 4M5 4h7v7',

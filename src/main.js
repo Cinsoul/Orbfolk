@@ -3,7 +3,7 @@ import {mountReleaseTask} from './release-task-view.js';
 import {paintParticleTerrain,paintChapterInset,particleFloorRadius,founderFootPlacement} from './particle-terrain.js';
 import {paintStudioExplorer,paintPlanetExplorer} from './studio-explorer.js';
 import {mountCollaborationDesk} from './collaboration-desk.js';
-import {paintExhibit,landmarkCopy,ARTHERA_WEBSITE,FEATURED_EXHIBIT} from './exhibit.js';
+import {paintExhibit,landmarkCopy,firstWorkExhibit,ARTHERA_WEBSITE,FEATURED_EXHIBIT} from './exhibit.js';
 import {BUILD_KITS,buildingBlueprint,parseBuildingBlueprint} from './building-blueprint.js';
 import {crewAction,crewMember,crewTask,CREW_LIMIT} from './crew-action.js';
 import {mountSurfaceCrew,CREW_STATIONS} from './surface-crew.js';
@@ -911,7 +911,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
   mode=m;by('orbit-banner').hidden=!started||m==='seed';document.body.dataset.worldView=m;syncExplorerAccess();active=w;displayed=-1;turn=0;phase=0;tilt=.376;
   faces.splice(0,faces.length,...(active?optionsForWorld(active):seedFaces));
   by('world-name').textContent=active?active.name:FIRST_WORLD.world.name;
-  by('first-building').hidden=m!=='own'||!active||active.marks.some(mark=>Boolean(mark.building));
+  by('first-building').hidden=m!=='own'||!active||active.marks.some(mark=>Boolean(mark.building)&&!mark.archived);
   by('world-mode').textContent=m==='seed'?'PERSONAL WORLD':m==='community'?'COMMUNITY WORLD · REVIEWED PROFILE':(disk?'LOCAL STUDIO · SAVED ON THIS DEVICE':'LOCAL STUDIO · NOT SAVED');
   by('studio-open').textContent=mode==='own'?'Edit world':'My world';
   by('world-tools').hidden=!active;by('world-tools').open=mode==='own';
@@ -1291,6 +1291,29 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    open(buildDialog);previewBuilding();drawPlotMap();announcePlot(null);
  }
  by('first-building-open').onclick=()=>editBuilding(null,{first:true});
+ const firstWorkDialog=by('first-work-dialog'),firstWorkForm=by('first-work-form');
+ const canPlaceFirstWork=()=>mode==='own'&&owned&&!owned.marks.some(mark=>mark.building&&!mark.archived);
+ by('first-work-open').onclick=()=>{
+   if(!canPlaceFirstWork())return;
+   firstWorkForm.reset();by('first-work-error').textContent='';
+   open(firstWorkDialog);by('first-work-url').focus({preventScroll:true});
+ };
+ firstWorkForm.onsubmit=e=>{
+   e.preventDefault();if(!canPlaceFirstWork())return;
+   try{
+     const exhibit=firstWorkExhibit(by('first-work-url').value,by('first-work-name').value);
+     if(owned.marks.length>=CAPACITY)throw Error('Your world is full. Remove an archived object first.');
+     const plot=PLOTS.findIndex((_,i)=>!occupant(owned.marks,i));
+     if(plot===-1)throw Error('There are no open plots.');
+     const building=buildingSpec({...BUILD_KITS.gallery,plot});
+     const mark={id:D.id(),worldId:owned.id,text:exhibit.title,author:owned.avatar.name,kind:'creation',
+       shape:'beacon',archived:false,details:'',building,exhibit};
+     persist({...owned,marks:[...owned.marks,mark]});
+     close(firstWorkDialog);render('own',owned);focusBuilding(building);showExhibit(mark);
+     by('exhibit-save-status').textContent=disk?'Work placed on this device. Nothing was published.':'Work placed for this session. Device storage is unavailable.';
+   }catch(error){by('first-work-error').textContent=error.message;}
+ };
+
  by('build-open').onclick=()=>editBuilding();
  buildingForm.onchange=()=>{previewBuilding();drawPlotMap();announcePlot(null);};
  buildingForm.onsubmit=e=>{

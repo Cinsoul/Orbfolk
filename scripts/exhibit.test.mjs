@@ -115,3 +115,14 @@ test('demo remains private unless its work is selected, and a public round trip 
  candidate.world.buildings[0].exhibit.demoUrl='http://example.org/demo';
  assert.throws(()=>checkCharacter(candidate),/valid HTTPS/);
 });
+
+test('first works use the existing exhibit schema without fetching titles',async()=>{
+ const {firstWorkExhibit}=await import('../src/exhibit.js');
+ assert.deepEqual(firstWorkExhibit('https://github.com/Cinsoul/Orbfolk'),{title:'Orbfolk',url:'https://github.com/Cinsoul/Orbfolk',description:''});
+ assert.equal(firstWorkExhibit('https://youtu.be/abcdefghijk').title,'YouTube video');
+ assert.equal(firstWorkExhibit('  https://example.com/launch  ').title,'example.com');
+ assert.equal(firstWorkExhibit('https://example.com/launch','  Launch Film  ').title,'Launch Film');
+ assert.throws(()=>firstWorkExhibit('https://example.com/demo?access_token=example'),/looks private/);
+ assert.throws(()=>firstWorkExhibit('javascript:alert(1)'),/public HTTPS/);
+ assert.throws(()=>firstWorkExhibit('https://example.com','<b>unsafe</b>'),/plain title/);
+});
