@@ -30,9 +30,9 @@ export function worldPoint(p){
  const radius=Math.sin(p.latitude);
  return [radius*Math.cos(p.longitude),-Math.cos(p.latitude),radius*Math.sin(p.longitude)];
 }
-export function projectedSite(site,project,size,turn){
+export function projectedSite(site,project,size,turn,{fullOrbit=false}={}){
  const [x,y,depth]=project(...worldPoint(site));
- if(![x,y,depth].every(Number.isFinite)||depth<.18||x<size*.13||x>size*.87||y>size*.47)return null;
+ if(![x,y,depth].every(Number.isFinite)||depth<.18||(!fullOrbit&&(x<size*.13||x>size*.87||y>size*.47)))return null;
  const facing=Math.sin(site.longitude-turn+site.heading);
  return {x,y,depth,mirror:Math.cos(site.longitude-turn+site.heading)<0,faceWidth:.55+.45*Math.abs(facing)};
 }

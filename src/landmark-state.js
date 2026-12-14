@@ -1,4 +1,4 @@
-import {planetFrame} from './particle-surface.js';
+import {planetFrame,wrapOrbitAngle} from './particle-surface.js';
 import {DEFAULT_PLANET_ZOOM,setPlanetZoom} from './planet-zoom.js';
 import {footingGroundHeight,landmarkFootingParts} from './landmark-footing.js';
 import {BUILDING_COLOURS,BUILDING_STYLES,EMBEDDED_LANDMARKS,STARTER_BUILDINGS,landmarkGroundPoint,landmarkArrival,landmarkTangentPoint,TAU as FULL_TURN} from './planet-construction.js';
@@ -20,18 +20,18 @@ export function returnToSurface(snapshot,now){
 }
 
 // A visit uses a separate camera target; the caller retains the survey state.
-export function landmarkVisitCamera(id,width,height,previousTurn){
+export function landmarkVisitCamera(id,width,height,previousTurn,previousTilt=.376){
  const site=Object.hasOwn(STARTER_BUILDINGS,id)?STARTER_BUILDINGS[id]:null;
- if(!site||!(width>0)||!(height>0)||!Number.isFinite(previousTurn))return null;
+ if(!site||!(width>0)||!(height>0)||![previousTurn,previousTilt].every(Number.isFinite))return null;
  const heading=site.longitude-Math.PI/2;
  const delta=Math.atan2(Math.sin(heading-previousTurn),Math.cos(heading-previousTurn));
- const turn=previousTurn+delta,tilt=.376;
- const base=planetFrame(width,turn,tilt,false,true,0);
+ const turn=previousTurn+delta,tilt=previousTilt+wrapOrbitAngle(.376-previousTilt);
+ const base=planetFrame(width,turn,tilt,false,true,0,true);
  const mesh=sphericalLandmarkGeometry(base,site,id);
  if(!mesh?.surfaces.length)return null;
  const target={x:width*.47,y:height*.48};
  const origin={x:mesh.hit.left,y:mesh.hit.top};
- return {turn,tilt,corridorLens:0,viewZoom:setPlanetZoom(DEFAULT_PLANET_ZOOM,base,width,height,1.23,origin,target)};
+ return {turn,tilt,corridorLens:0,viewZoom:setPlanetZoom(DEFAULT_PLANET_ZOOM,base,width,height,1.23,origin,target,{fullOrbit:true})};
 }
 export function rememberLandmarkSurvey(state){
  const {viewZoom,manualSurvey,corridorLens}=state;

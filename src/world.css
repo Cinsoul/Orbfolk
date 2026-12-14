@@ -994,7 +994,7 @@ dialog.create-world{width:min(930px,calc(100% - 24px));overflow:hidden;border-ra
 body[data-entry="active"][data-world-view="seed"] .planet,
 body[data-entry="active"][data-world-view="seed"] .planet canvas,
 body[data-entry="active"][data-world-view="seed"] .planet button{touch-action:none}
-body[data-entry="active"][data-world-view="seed"] .planet canvas[data-manual-zoom]{mask-image:none}
+body[data-entry="active"][data-world-view="seed"] .planet canvas[data-full-orbit]{mask-image:none}
 
 /* A landmark visit leaves the planet visible. The close action does not
    scroll away when reading a long work or opening the building model. */

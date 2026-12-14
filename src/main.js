@@ -27,7 +27,7 @@ import {createParticleAvatar} from './particle-avatar.js';
 import {mountResidentNotes,publishedWork,receivedNoteWorld} from './resident-notes.js';
 import {pickSurface,ridgeForward,distanceOnWalk,sampleSurfaceWalk,projectSurfacePose,surfaceAtDistance,residentPose} from './surface-walk.js';
 import {buildingFootprints,founderFootprints,doorOnGround,idleJourney,insideFootprint,makeResidentJourney,residentLeg} from './surface-navigation.js';
-import {makeSurface,planetFrame,surfaceDot,paintStyle,clampOrbitTilt,dragOrbit,corridorLensStrength,advanceCorridorLens} from './particle-surface.js';
+import {makeSurface,planetFrame,surfaceDot,paintStyle,clampOrbitTilt,dragOrbit,wrapOrbitAngle,corridorLensStrength,advanceCorridorLens} from './particle-surface.js';
 import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyle,sameStyle,styleBrief} from './planet-style.js';
 (() => {
  const asset=path=>new URL(path,import.meta.url).href;
@@ -63,7 +63,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  const zoomPointers=new Map();
  function canZoomPlanet(){return started&&mode==='seed';}
  function basePlanetFrame(){
-   return planetFrame(size,turn,tilt,!started,started&&(mode==='seed'||mode==='own'),mode==='seed'?corridorLens:0);
+   return planetFrame(size,turn,tilt,!started,started&&(mode==='seed'||mode==='own'),mode==='seed'?corridorLens:0,canZoomPlanet());
  }
  function pointOnCanvas(e){
    const rect=canvas.getBoundingClientRect();
@@ -72,12 +72,13 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  function zoomPlanet(requested,from,to=from,previous=viewZoom){
    if(!canZoomPlanet()||!size)return;
    pause();
-   viewZoom=setPlanetZoom(previous,basePlanetFrame(),size,viewport.clientHeight,requested,from,to);
+   viewZoom=setPlanetZoom(previous,basePlanetFrame(),size,viewport.clientHeight,requested,from,to,{fullOrbit:true});
    founderBackdrop=null;
    draw();
  }
  function resetPlanetZoom(){
-   viewZoom=DEFAULT_PLANET_ZOOM;founderBackdrop=null;draw();restart();
+   viewZoom=DEFAULT_PLANET_ZOOM;turn=0;tilt=.376;manualSurvey=false;corridorLens=0;
+   founderBackdrop=null;draw();restart();
  }
  let manualSurvey=false,corridorLens=0,founderChapter=null,founderPlaqueWidth=0;
  let particleAvatar=null, particleAvatarRequested=false;
@@ -148,14 +149,14 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  }
  function livePlanetFrame(){
    const base=basePlanetFrame();
-   return canZoomPlanet()?zoomedPlanetFrame(base,viewZoom,size):base;
+   return canZoomPlanet()?zoomedPlanetFrame(base,viewZoom,size,{orbitHeight:viewport.clientHeight}):base;
  }
  function draw(){
    if(!size)return;
    if(motion.matches&&!document.querySelector('dialog[open]'))corridorLens=lensTarget();
    canvas.dataset.corridorLens=corridorLens.toFixed(3);
    canvas.dataset.planetZoom=(canZoomPlanet()?viewZoom.scale:1).toFixed(4);
-   canvas.toggleAttribute('data-manual-zoom',canZoomPlanet()&&viewZoom!==DEFAULT_PLANET_ZOOM);
+   canvas.toggleAttribute('data-full-orbit',canZoomPlanet());
    const globe=livePlanetFrame();
    const {c,r,project:proj,ridgeY}=globe;
    surfaceTeam.draw(globe,size,w=>started&&visibleWorker(w),motion.matches,mode==='seed'?particleFloorRadius:undefined);
@@ -214,14 +215,14 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    const candidates=mode==='seed'
      ?Object.entries(STARTER_BUILDINGS).map(([id,site])=>({id,site}))
      :(walkSession?.previewMarks??active?.marks)?.filter(m=>m.building&&!m.archived).map(m=>({id:m.id,site:customSite(m.building),building:m.building}))??[];
-   const zoomed=canZoomPlanet()&&viewZoom!==DEFAULT_PLANET_ZOOM;
-   const visible=candidates.map(c=>({...c,view:projectedSite(c.site,proj,size,turn)})).filter(c=>c.view);
+   const zoomed=canZoomPlanet();
+   const visible=candidates.map(c=>({...c,view:projectedSite(c.site,proj,size,turn,{fullOrbit:zoomed})})).filter(c=>c.view);
    const painted=[];
    const privateLots=mode==='own'&&!walkSession;
    let lane=null,flower=null;
    for(const c of (started?visible:[]).sort((a,b)=>Number(b.id===walkSession?.target)-Number(a.id===walkSession?.target)||b.view.depth-a.view.depth)){
      const {x}=c.view;
-     if((!zoomed&&painted.some(p=>Math.abs(p.view.x-x)<size*.106))||painted.length>=(mode==='seed'?2:3))continue;
+     if((!zoomed&&painted.some(p=>Math.abs(p.view.x-x)<size*.106))||painted.length>=(mode==='seed'?4:3))continue;
      const mesh=mode==='seed'?sphericalLandmarkGeometry(globe,c.site,c.id):null;
      if(mesh){
        const b=mesh.bounds;
@@ -695,8 +696,8 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    }
    if(canZoomPlanet()&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)){
      e.preventDefault();pause();hideGesture();
-     if(e.key==='ArrowLeft'||e.key==='ArrowRight')turn+=e.key==='ArrowLeft'?-.13:.13;
-     else tilt=clampOrbitTilt(tilt+(e.key==='ArrowUp'?-.13:.13));
+     if(e.key==='ArrowLeft'||e.key==='ArrowRight')turn=wrapOrbitAngle(turn+(e.key==='ArrowLeft'?-.13:.13));
+     else tilt=wrapOrbitAngle(tilt+(e.key==='ArrowUp'?-.13:.13));
      draw();restart();return;
    }
    const moveKey={w:[0,-1],s:[0,1],a:[-1,0],d:[1,0]}[e.key.toLowerCase()];
@@ -754,7 +755,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    }
    if(!grab||e.pointerId!==grab.id)return;
    const dx=e.clientX-grab.x,dy=e.clientY-grab.y;
-   const camera=dragOrbit(grab,dx,dy);
+   const camera=dragOrbit(grab,dx,dy,{fullOrbit:canZoomPlanet()});
    if(!camera)return;
    if(!grab.moved)pause();
    grab.moved=true;
@@ -1476,7 +1477,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    if(by('avatar-hit').hidden)avatarHover=false;
    by('hint').textContent=mode==='seed'||mode==='own'
      ?('Drag to orbit or tilt. Tap the ground to walk, or use W, A, S, D. Press Space to toggle spinning.'+
-       (mode==='seed'?' Scroll or pinch to zoom. With the planet focused, press plus or minus to zoom and zero to reset zoom.':'') )
+       (mode==='seed'?' Drag horizontally or vertically for a full turn. Scroll or pinch to zoom. With the planet focused, press plus or minus to zoom and zero to reset the view.':'') )
      :'Drag sideways to orbit or up and down to tilt. The view stays where you leave it. Tap the explorer to see their profile. Press Space to toggle spinning.';
  }
  const mine=by('my-profile'),editor=by('profile-editor'),editForm=by('profile-edit-form');
@@ -2619,7 +2620,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    roomToggle.setAttribute('aria-expanded','false');roomToggle.textContent='Explore the building';
    if(isWorkshop)paintWorkshop();
    by('particle-lab-journal').hidden=id!=='particle-lab';
-   const destination=landmarkVisitCamera(id,size,viewport.clientHeight,turn);
+   const destination=landmarkVisitCamera(id,size,viewport.clientHeight,turn,tilt);
    campusOpener=opener;
    if(direct&&destination){
      pause();manualSurvey=false;applyVisitCamera(destination);
