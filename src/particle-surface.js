@@ -24,7 +24,7 @@ export function advanceCorridorLens(current,target,seconds,reduceMotion=false){
  if(reduceMotion||Math.abs(target-current)<.002)return target;
  return current+(target-current)*(1-Math.exp(-10*clamp(seconds,0,.12)));
 }
-export function planetFrame(size,turn,tilt,intro=false,wide=false,corridorLens=0){
+export function planetFrame(size,turn,tilt,intro=false,wide=false,corridorLens=0,fullOrbit=false){
  const c=size/2;
  const close=wide&&!intro?clamp(corridorLens,0,1):0;
  const radius=intro?(.5-WELCOME_RIDGE_HEADROOM/500):BASE_WORLD_RADIUS*(wide?PERSONAL_WORLD_SCALE*(1+.20*close):1);
@@ -32,7 +32,7 @@ export function planetFrame(size,turn,tilt,intro=false,wide=false,corridorLens=0
  // upper silhouette instead of shifting the planet upwards when we zoom.
  const r=size*radius,cy=intro||!wide?c:c+(radius-BASE_WORLD_RADIUS)*size;
  turn+=.11*close;
- tilt=clamp(tilt-.24*close,-1.12,1.12);
+ tilt=fullOrbit?tilt-.24*close:clamp(tilt-.24*close,-1.12,1.12);
  const a=turn,b=tilt;
  const cs=Math.cos(a), ss=Math.sin(a), ct=Math.cos(b), st=Math.sin(b);
  return {
@@ -99,11 +99,12 @@ export function paintStyle(ctx,points,frame,style,{phase=0,rule='orbit',target=f
  ctx.globalAlpha=1;
 }
 
-// Camera orientation changes only. The caller keeps all authored positions
-// and actor poses in world coordinates, and never rolls the view.
+// Keep authored world positions fixed while changing only the camera.
+export const wrapOrbitAngle=value=>Math.atan2(Math.sin(value),Math.cos(value));
 export const clampOrbitTilt=value=>clamp(value,-1.12,1.12);
-export function dragOrbit(anchor,dx,dy){
+export function dragOrbit(anchor,dx,dy,{fullOrbit=false}={}){
  if(![anchor?.turn,anchor?.tilt,dx,dy].every(Number.isFinite))return null;
  if(Math.hypot(dx,dy)<7&&!anchor.moved)return null;
- return {turn:anchor.turn-dx*.013,tilt:clampOrbitTilt(anchor.tilt+dy*.010)};
+ const turn=anchor.turn-dx*.013,tilt=anchor.tilt+dy*.010;
+ return fullOrbit?{turn:wrapOrbitAngle(turn),tilt:wrapOrbitAngle(tilt)}:{turn,tilt:clampOrbitTilt(tilt)};
 }

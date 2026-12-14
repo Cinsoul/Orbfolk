@@ -243,7 +243,7 @@ export function paintParticleTerrain(ctx,frame){
  const batches=new Map();
  for(const {point,size,strength,tone} of PARTICLE_PATH_GRAINS){
    const [x,y,d]=frame.project(...point);
-   if(d<.040||y>frame.cy||Math.hypot(x-frame.c,y-frame.cy)+size*scale>=frame.r)continue;
+   if(d<.040||(y>frame.cy&&!frame.lowerGlobe)||Math.hypot(x-frame.c,y-frame.cy)+size*scale>=frame.r)continue;
    const level=Math.max(0,Math.min(5,Math.round(strength*6*Math.min(1,(d-.04)*5))));
    if(!level)continue;
    const key=tone+Math.round(level*35).toString(16).padStart(2,'0');

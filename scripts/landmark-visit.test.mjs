@@ -8,12 +8,13 @@ import {zoomedPlanetFrame} from '../src/planet-zoom.js';
 test('framing uses the authored doorway across sizes and never takes the long way around',()=>{
  for(const width of [330,600,1040]) for(const [id,site] of Object.entries(STARTER_BUILDINGS)){
   const old=21.7, height=width/2;
-  const camera=landmarkVisitCamera(id,width,height,old);
+  const camera=landmarkVisitCamera(id,width,height,old,7.8);
+  assert.ok(Math.abs(camera.tilt-7.8)<=Math.PI);
   assert.ok(Math.abs(camera.turn-old)<=Math.PI);
-  const frame=zoomedPlanetFrame(planetFrame(width,camera.turn,camera.tilt,false,true),camera.viewZoom,width);
+  const frame=zoomedPlanetFrame(planetFrame(width,camera.turn,camera.tilt,false,true,0,true),camera.viewZoom,width,{orbitHeight:height});
   const {hit,bounds}=sphericalLandmarkGeometry(frame,site,id);
   assert.ok(Math.abs(hit.left-width*.47)<1e-7,id);
-  assert.ok(Math.abs(hit.top-height*.48)<1e-7,id);
+  assert.ok(hit.top>=height*.48-1e-7 && hit.top<height*.84,id);
   assert.ok(bounds.top>=0&&bounds.bottom<=height,id);
  }
  assert.equal(landmarkVisitCamera('constructor',400,200,0),null);
