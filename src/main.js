@@ -71,7 +71,9 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  function canZoomPlanet(){return started&&mode==='seed';}
  function homeZoom(worldMode=mode){return planetHomeZoom(worldMode==='seed'&&desktopParticle.matches);}
  function basePlanetFrame(){
-   return planetFrame(size,turn,tilt,!started,started&&(mode==='seed'||mode==='own'),mode==='seed'?corridorLens:0,canZoomPlanet());
+   const visitor=started&&mode==='community';
+   const base=planetFrame(size,turn,tilt,!started,started&&(mode==='seed'||mode==='own'||visitor),mode==='seed'?corridorLens:0,canZoomPlanet());
+   return visitor?{...base,lowerGlobe:.32}:base;
  }
  function pointOnCanvas(e){
    const rect=canvas.getBoundingClientRect();

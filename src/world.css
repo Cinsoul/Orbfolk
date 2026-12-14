@@ -1178,3 +1178,33 @@ body[data-entry="active"][data-world-view="seed"] .scene::before{
  body[data-entry="active"][data-world-view="seed"] .campus-pin[data-captioned] span{opacity:0}
  body[data-entry="active"][data-world-view="seed"] .chapter-leader{background:#aaa494;opacity:.58}
 }
+
+/* Visitor framing: let the world fill the viewport without adding UI. */
+body[data-entry="active"][data-world-view="community"] .shell{
+ min-height:100svh;display:flex;flex-direction:column;
+}
+body[data-entry="active"][data-world-view="community"] main{
+ flex:1;display:flex;flex-direction:column;justify-content:center;
+}
+body[data-entry="active"][data-world-view="community"] .scene{
+ min-height:0;padding-block:24px 28px;
+}
+body[data-entry="active"][data-world-view="community"] .world-heading{
+ padding-top:0;margin-bottom:clamp(20px,4svh,38px);
+}
+body[data-entry="active"][data-world-view="community"] .orbital{
+ width:min(1100px,100%,max(480px,calc(148svh - 240px)));
+}
+body[data-entry="active"][data-world-view="community"] .planet{aspect-ratio:1.55}
+body[data-entry="active"][data-world-view="community"] .planet canvas{
+ mask-image:linear-gradient(#000 0 44%,#000d 53%,#0005 62%,transparent 65%);
+}
+@media(max-width:690px) and (orientation:portrait){
+ body[data-entry="active"][data-world-view="community"] .scene{padding-block:16px 40px}
+ body[data-entry="active"][data-world-view="community"] .world-heading{margin-bottom:clamp(30px,5.5svh,50px)}
+ body[data-entry="active"][data-world-view="community"] .orbital{width:min(calc(100vw - 12px),500px)}
+ body[data-entry="active"][data-world-view="community"] .planet{aspect-ratio:1.03}
+ body[data-entry="active"][data-world-view="community"] .planet canvas{
+  mask-image:linear-gradient(#000 0 46%,#000e 58%,#0008 76%,transparent 92%);
+ }
+}
