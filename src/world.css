@@ -427,9 +427,11 @@ body[data-entry="active"][data-world-view="own"] .orbital{width:min(1040px,100%,
  .avatar-library[data-wardrobe-sheet] .avatar-library-stage{order:1;min-height:0;margin:0 0 8px;flex:none}
  .avatar-library[data-wardrobe-sheet] #starter-view{width:min(100%,245px,40dvh)}
  .avatar-library[data-wardrobe-sheet] .avatar-library-scale{display:none}
- .avatar-library[data-wardrobe-sheet] .avatar-library-options{order:2}
- .avatar-library[data-wardrobe-sheet] .avatar-library-description{order:3;min-height:0;margin:7px 0}
- .avatar-library[data-wardrobe-sheet] #starter-detail{display:none}
+ .avatar-library[data-wardrobe-sheet] .avatar-library-options{order:2;margin-bottom:12px}
+ .avatar-library[data-wardrobe-sheet] .avatar-library-description{display:none}
+ .avatar-library[data-wardrobe-sheet] :is(button,input){-webkit-tap-highlight-color:transparent}
+ .avatar-library[data-wardrobe-sheet] :is(button,input):focus-visible{outline:2px solid #f1e8d9;outline-offset:2px}
+ .avatar-library[data-wardrobe-sheet] .avatar-library-options button:active:not([aria-pressed=true]){background:#302d29;border-color:#b9b0a2}
  .avatar-library[data-wardrobe-sheet] .avatar-library-turn{order:4}
  .avatar-library[data-wardrobe-sheet] .profile-actions{order:5;margin-top:6px}
  .avatar-library[data-wardrobe-sheet] #starter-apply{width:100%}
