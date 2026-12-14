@@ -1,3 +1,4 @@
+import {publicationStatus,WORLD_REVIEW_FORM} from './world-publication.js';
 import {DEFAULT_PLANET_ZOOM,DESKTOP_PARTICLE_HOME,planetHomeZoom,PLANET_ZOOM_MIN,PLANET_ZOOM_MAX,zoomedPlanetFrame,setPlanetZoom,wheelZoomFactor,pinchGeometry,inPlanetViewport} from './planet-zoom.js';
 import {mountReleaseTask} from './release-task-view.js';
 import {paintParticleTerrain,paintChapterInset,particleFloorRadius,founderFootPlacement} from './particle-terrain.js';
@@ -1595,6 +1596,14 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
      Math.hypot(e.clientX-lastGroundTap.x,e.clientY-lastGroundTap.y)<12)return;
   showProfile();
  };
+ let preparedMemory=null;
+ const publicReceiptKey=id=>'orbfolk-public-prepared-v1:'+id;
+ function ownPublication(){
+   if(!owned)return {state:'draft'};
+   let raw=preparedMemory?.id===owned.id?preparedMemory.data:null;
+   if(!raw)try{raw=localStorage.getItem(publicReceiptKey(owned.id));}catch{}
+   return publicationStatus(raw,community);
+ }
  function drawMine(message=''){
    mine.querySelector('.identity-cover').hidden=!owned;
    if(owned)paintIdentity(mine,owned,owned.avatar);
@@ -1611,6 +1620,17 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    share.classList.toggle('profile-preview-entry',Boolean(owned));
    by('profile-share-label').hidden=!owned;share.querySelector('svg').toggleAttribute('hidden',Boolean(owned));
    share.setAttribute('aria-label',shareLabel);share.title=shareLabel;
+   const publication=ownPublication(),status=by('my-publication-state');
+   status.hidden=!owned;
+   status.textContent={
+     draft:'Local draft · not published',
+     prepared:'Review data prepared · submission not verified',
+     different:'That ID is live with different content · ask a maintainer',
+     published:'Public version available · edits save locally'
+   }[publication.state];
+   by('profile-share-live').hidden=publication.state!=='published';
+   by('profile-review-resume').hidden=publication.state!=='prepared';
+
 
    by('my-profile-status').textContent=message||(!identity&&(!disk||!profileOnDisk)?'Saved data could not be read in this browser. If you opened Orbfolk inside another app, try the browser you originally used.':owned?(disk?'Saved on this device only.':'Changes are in this session only. Download a backup.'):(identity&&!profileOnDisk?'Profile available for this session only.':'Your changes stay on this device unless you choose to share.'));
  }
@@ -1734,6 +1754,15 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  by('profile-share-open').onclick=()=>{
    if(owned)openPublicationPreview();
    else showShareLink({lookup:true,title:'Share my public profile'});
+ };
+ by('profile-share-live').onclick=()=>{
+   const {live}=ownPublication();
+   const url=live&&publicWorldLink(location.href,live,community);
+   if(url)showShareLink({url,context:live.world.name+' · @'+live.id,title:'Share published world'});
+ };
+ by('profile-review-resume').onclick=()=>{
+   const {candidate,state}=ownPublication();
+   if(state==='prepared'){openPublicationPreview();showReviewHandoff(candidate);}
  };
  by('public-find-existing').onclick=()=>{
    close(submission);
@@ -1929,7 +1958,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    submission.dataset.publicStep=step;
    submission.classList.toggle('compact-public-step',!orbitStep);
    const title=by('submission-title');
-   title.textContent={visitor:owned?.name??'Visitor preview',curate:'Choose what visitors see',details:'Public details',handoff:'File prepared. Not published.'}[step];
+   title.textContent={visitor:owned?.name??'Visitor preview',curate:'Choose what visitors see',details:'Public details',handoff:'Ready for review'}[step];
    submission.scrollTop=0;
    if(step!=='handoff')previewPublic();
    if(focus)title.focus({preventScroll:true});
@@ -2029,7 +2058,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  function validatedPublic(candidate){
    const c=parsePlanetPack(JSON.stringify(candidate));
    if(checkedWorldName(c.world.name))throw Error('This world name is already in the public directory. Rename your world before submitting.');
-   if(community.some(x=>x.id===c.id))throw Error('That ID is already in the directory. Choose a different ID.');
+   if(c.id==='xindi'||community.some(x=>x.id===c.id))throw Error('That ID is already in the directory. Choose a different ID.');
    return c;
  }
  function previewPublic(){
@@ -2099,20 +2128,41 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    paintIdentity(by('public-preview'),owned,owned.avatar);
    showPublicationStep('visitor',{focus:false});open(submission);by('submission-title').focus({preventScroll:true});
  }
+ let reviewCandidate=null;
+ function showReviewHandoff(candidate){
+   reviewCandidate=candidate;
+   by('review-public-data').value=JSON.stringify(candidate,null,2);
+   by('review-public-form').href=WORLD_REVIEW_FORM;
+   by('review-public-status').textContent='';
+   by('public-next-path').textContent='community/characters/'+candidate.id+'.json';
+   showPublicationStep('handoff');
+ }
+ by('review-public-copy').onclick=async()=>{
+   if(!reviewCandidate)return;
+   const field=by('review-public-data'),value=field.value;
+   try{
+     await navigator.clipboard.writeText(value);
+     if(submission.open&&reviewCandidate&&value===field.value)
+       by('review-public-status').textContent='Copied. Nothing has been sent.';
+   }catch{
+     if(submission.open){field.focus();field.select();by('review-public-status').textContent='Copy the selected world data.';}
+   }
+ };
+ by('review-public-file').onclick=()=>{if(reviewCandidate)writeFile(reviewCandidate,reviewCandidate.id+'.json',true);};
  submissionForm.oninput=previewPublic;
  submissionForm.onsubmit=e=>{
   e.preventDefault();
   if(!owned||publicStep!=='details')return;
   try{
-   const c=validatedPublic(publicCandidate());
-   writeFile(c,c.id+'.json',true);
-   by('public-next-path').textContent='community/characters/'+c.id+'.json';
-   showPublicationStep('handoff');
-   drawMine('Public profile file prepared. Nothing was uploaded.');
+   const c=validatedPublic(publicCandidate()),data=JSON.stringify(c);
+   preparedMemory={id:owned.id,data};
+   try{localStorage.setItem(publicReceiptKey(owned.id),data);}catch{}
+   showReviewHandoff(c);
+   drawMine('Review data prepared. Nothing was uploaded.');
   }catch(err){by('submission-error').textContent=err.message;}
  };
  submission.addEventListener('close',()=>{
-   by('public-next-path').textContent='';publicDrag=null;publicProjection=null;publicPins.replaceChildren();
+   reviewCandidate=null;by('review-public-data').value='';by('public-next-path').textContent='';publicDrag=null;publicProjection=null;publicPins.replaceChildren();
    submissionForm.reset();by('public-link-choices').replaceChildren();by('public-building-choices').replaceChildren();by('public-preview-exhibits').replaceChildren();
    by('public-download').disabled=true;
  });

@@ -255,6 +255,11 @@
  <p id="my-profile-bio" class="identity-bio"></p>
  <nav id="my-profile-social" class="profile-social" aria-label="My social profiles"></nav>
  <div class="profile-actions profile-primary"><button id="profile-edit" type="button" class="primary">Edit profile</button><button id="profile-world" type="button" class="secondary">Enter my world</button><button type="button" id="profile-share-open" class="profile-share-icon" aria-label="Share my public profile" title="Share my public profile" aria-haspopup="dialog"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4M7 11H5v9h14v-9h-2"/></svg><span id="profile-share-label" hidden>Preview for visitors</span></button></div>
+ <p id="my-publication-state" class="folio" hidden></p>
+ <div class="context-actions">
+   <button type="button" id="profile-review-resume" class="text-action" hidden>Continue to review</button>
+   <button type="button" id="profile-share-live" class="secondary" hidden>Share published world</button>
+ </div>
  <p class="identity-storage soft" id="my-profile-status" role="status"></p>
  <div class="profile-recovery" id="profile-recovery" hidden>
   <h3>Already have a profile?</h3>
@@ -713,18 +718,29 @@
   <p class="soft public-scope-note">Name and appearance are included. Unselected landmarks, private stories and reference photos stay on this device.</p>
   <p id="submission-error" class="error" role="status"></p>
   <div class="public-step-actions">
-   <button class="primary" id="public-download" type="submit" disabled>Download public profile file</button>
+   <button class="primary" id="public-download" type="submit" disabled>Prepare for review</button>
    <button class="text-action" id="public-back-to-curate" type="button">Back to preview</button>
   </div>
  </section>
  <section id="public-download-next" class="public-download-next" aria-labelledby="submission-title" hidden>
-   <p class="soft">To submit the world for review, put the downloaded file at this path in your GitHub fork and open a pull request:</p>
-   <code id="public-next-path"></code>
-   <p class="soft">Nothing has been uploaded. The world goes live only after review, merge and site publication.</p>
+   <p class="soft">Nothing was sent. A maintainer reviews the content before your world can appear in Orbfolk.</p>
+   <label>Data you selected for review<textarea id="review-public-data" readonly rows="4" spellcheck="false"></textarea></label>
+   <p class="soft"><strong>GitHub requests are public.</strong> Copy this data only if you want it visible on GitHub. Paste it into the review form and send it there. No fork or pull request is needed.</p>
    <div class="public-step-actions">
-    <a href="https://github.com/Cinsoul/Orbfolk/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer" class="read-link">Open GitHub submission guide ↗</a>
-    <button class="text-action" id="public-back-to-details" type="button">Back to details</button>
+    <button type="button" class="primary" id="review-public-copy">Copy for review</button>
+    <a id="review-public-form" class="read-link" target="_blank" rel="noopener noreferrer">Open review form on GitHub ↗</a>
    </div>
+   <p id="review-public-status" class="soft" role="status"></p>
+   <details class="landmark-disclosure">
+    <summary>Send privately or use a pull request</summary>
+    <p class="soft">Download only the data you selected. You can share it privately with a maintainer yourself, or open a pull request at this path:</p>
+    <code id="public-next-path"></code>
+    <div class="public-step-actions">
+     <button type="button" class="secondary" id="review-public-file">Download public JSON</button>
+     <a href="https://github.com/Cinsoul/Orbfolk/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer" class="read-link">GitHub contribution guide ↗</a>
+    </div>
+   </details>
+   <button id="public-back-to-details" type="button" class="text-action">Back to details</button>
  </section>
  </form></dialog>
  <dialog id="planet-pack-dialog" class="public-preview-dialog" aria-labelledby="planet-pack-title">
