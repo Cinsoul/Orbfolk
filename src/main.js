@@ -126,7 +126,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    if(!founderPlaqueWidth){el.hidden=false;founderPlaqueWidth=el.offsetWidth;}
    const blockers=bounds.concat(actors.map(({x,y,halfWidth=20,halfHeight=20})=>
     ({left:x-halfWidth,right:x+halfWidth,top:y-halfHeight,bottom:y+halfHeight})));
-   const pos=founderPlaquePosition(anchor,size,founderPlaqueWidth,blockers,Math.min(viewport.clientHeight,Math.max(size/2,viewport.clientHeight*.84)));
+   const pos=founderPlaquePosition(anchor,size,founderPlaqueWidth,blockers,Math.min(viewport.clientHeight,Math.max(size/2,viewport.clientHeight*.84)),el.offsetHeight||20);
    el.hidden=!pos;leader.hidden=!pos;
    if(!pos)return;
    el.style.transform='translate('+pos.left.toFixed(1)+'px,'+pos.top.toFixed(1)+'px)';
@@ -432,6 +432,23 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    }:null;
    if(avatar)campusBlockers.push(avatar);
    placeFounderChapter(chapterAnchor,painted.map(c=>c.meshBounds).filter(Boolean),campusBlockers);
+   const chapterLabel=by('world-chapter');
+   const chapterPin=landmarkPins.get(founderChapter);
+   const openLabel=Boolean(zoomed&&desktopParticle.matches&&!chapterLabel.hidden&&chapterPin&&!chapterPin.hidden);
+   chapterLabel.tabIndex=openLabel?0:-1;
+   chapterLabel.setAttribute('aria-hidden',String(!openLabel));
+   if(openLabel){
+     chapterLabel.dataset.landmark=founderChapter;
+     chapterLabel.setAttribute('aria-label',chapterPin.getAttribute('aria-label'));
+   }else{
+     delete chapterLabel.dataset.landmark;
+     chapterLabel.removeAttribute('aria-label');
+   }
+   for(const pin of landmarkPins.values()){
+     const represented=openLabel&&pin===chapterPin;
+     pin.tabIndex=represented?-1:0;
+     pin.toggleAttribute('data-captioned',represented);
+   }
    let safeFlower=targets&&fits(targets.flower)&&fits(targets.door)&&
      !painted.some(({id,pinPoint:p})=>id!=='arthera'&&p&&overlaps(targets.flower,{x:p.left,y:p.top},69,44))&&
      !campusBlockers.some(p=>overlaps(targets.flower,p,44,44));
@@ -535,6 +552,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  function resize(){
    size=canvas.clientWidth;
    if(!size)return;
+   founderPlaqueWidth=0;
    const count=size<470?5200:size<760?9600:13200;
    if(surfaceSamples.length!==count)surfaceSamples=makeSurface(count,surfaceSeed);
    const d=Math.min(devicePixelRatio||1,1.8);
@@ -726,7 +744,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  viewport.addEventListener('wheel',e=>{
    if(!canZoomPlanet()||!size||e.metaKey||e.altKey)return;
    const target=e.target;
-   if(target!==canvas&&!target.closest?.('.campus-pin,.avatar-hit,.surface-worker,.work-flower'))return;
+   if(target!==canvas&&!target.closest?.('.campus-pin,.avatar-hit,.surface-worker,.work-flower,#world-chapter'))return;
    e.preventDefault();hideGesture();interruptIdle();
    const factor=wheelZoomFactor(e.deltaY,e.deltaMode,viewport.clientHeight,e.ctrlKey);
    zoomPlanet(Math.max(PLANET_ZOOM_MIN,Math.min(PLANET_ZOOM_MAX,viewZoom.scale*factor)),pointOnCanvas(e));
@@ -2609,7 +2627,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  });
  function enterCampus(e){
    const source=e.currentTarget,id=source.dataset.landmark;
-   if(id==='particle-lab'&&(source===landmarkPins.get(id)||source===by('journey-enter'))){
+   if(id==='particle-lab'&&(source===landmarkPins.get(id)||source===by('journey-enter')||source===by('world-chapter'))){
      if(mode==='seed'){pause();interruptIdle();openCommunity(false,{browseAll:true});}
      return;
    }
@@ -2658,6 +2676,8 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  }
  for(const pin of landmarkPins.values())pin.onclick=enterCampus;
  by('journey-enter').onclick=enterCampus;
+ by('world-chapter').onclick=enterCampus;
+ by('world-chapter').addEventListener('focus',()=>{if(desktopParticle.matches)pause();});
  for(const b of places.querySelectorAll('[data-landmark]'))b.onclick=e=>{
    leaveProfile();enterCampus(e);
  };

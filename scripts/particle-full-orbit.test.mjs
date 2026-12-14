@@ -78,3 +78,12 @@ test('desktop wide framing preserves both sides during zoom and keeps the whole 
   }
  }
 });
+
+test('desktop chapter label keeps a short leader when near placements are blocked',async()=>{
+ const {founderPlaquePosition}=await import('../src/landmark-route.js');
+ const anchor={x:235,y:120},blockers=[{left:166,top:91,right:286,bottom:162}];
+ const pos=founderPlaquePosition(anchor,520,76,blockers,240,30);
+ assert.ok(pos);
+ assert.ok(Math.hypot(pos.joinX-anchor.x,pos.joinY-anchor.y)<=56);
+ assert.ok(pos.top+30<=88||pos.top>=165||pos.left>=289||pos.left+76<=163);
+});

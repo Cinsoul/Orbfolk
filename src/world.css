@@ -1091,3 +1091,32 @@ body[data-entry="active"][data-world-view="seed"] .scene::before{
    radial-gradient(circle at 93% 42%,rgb(229 232 242 / 0.32) 0 0.55px,transparent 1.20px);
  }
 }
+
+/* Particle desktop controls live below the art, not on top of the globe. */
+@media(min-width:960px) and (pointer:fine){
+ body[data-entry="active"][data-world-view="seed"] .planet{
+  height:min(calc((100vw - 24px) / 2),860px,max(280px,calc(100svh - 280px)));
+  aspect-ratio:auto;
+ }
+ body[data-entry="active"][data-world-view="seed"] .walker-art{
+  height:auto;aspect-ratio:2;inset:0 auto auto 0;
+ }
+ body[data-entry="active"][data-world-view="seed"] #started-content>.world-actions{gap:14px;margin-top:8px}
+ body[data-entry="active"][data-world-view="seed"] #studio-open{border-radius:999px;padding-inline:17px}
+ body[data-entry="active"][data-world-view="seed"] #community-open{
+  border-color:transparent;background:transparent;padding-inline:12px;color:#d5d2cc;
+ }
+ body[data-entry="active"][data-world-view="seed"] #community-open:hover{color:#fff;text-decoration:underline;text-underline-offset:4px}
+ body[data-entry="active"][data-world-view="seed"] #world-status[data-passive]{
+  clip-path:inset(50%);position:absolute;width:1px;height:1px;overflow:hidden;white-space:nowrap;
+ }
+ body[data-entry="active"][data-world-view="seed"] #world-chapter{
+  height:30px;padding-inline:9px;gap:6px;background:#0c0d0ded;
+  border:1px solid #ffffff29;border-radius:999px;color:#f3f0ea;font-size:11px;
+ }
+ body[data-entry="active"][data-world-view="seed"] #world-chapter[data-landmark]{pointer-events:auto;cursor:pointer}
+ body[data-entry="active"][data-world-view="seed"] #world-chapter[data-landmark]:hover{border-color:#ffffff73;background:#161718}
+ body[data-entry="active"][data-world-view="seed"] #world-chapter:focus-visible{outline:2px solid #fff;outline-offset:3px}
+ body[data-entry="active"][data-world-view="seed"] .campus-pin[data-captioned] span{opacity:0}
+ body[data-entry="active"][data-world-view="seed"] .chapter-leader{background:#aaa494;opacity:.58}
+}

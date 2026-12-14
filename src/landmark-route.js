@@ -108,16 +108,22 @@ export function workshopBrief(href,topic,proposal){
 
 
 // The plaque stays beside its ground anchor, clear of the model and actors.
-export function founderPlaquePosition(anchor,size,width,obstacles,height=size/2){
+export function founderPlaquePosition(anchor,size,width,obstacles,height=size/2,labelHeight=20){
  if(!anchor||!(size>0)||!(width>0))return null;
- const {x,y}=anchor,h=20,margin=5;
+ const {x,y}=anchor,h=labelHeight,margin=5;
  const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
  const candidates=[[x+8,y+3],[x-width-8,y+3],[x-width/2,y+10],[x+12,y+21],[x-width-12,y+21],
    [x-width/2,y+29],[x,y+27],[x-width,y+27],[x-width/2,y+39],[x-width,y+39],[x,y+39]];
+ // Desktop's taller clickable label may need room beyond the first row
+ // of candidates when the full globe is small and actors cluster there.
+ if(labelHeight>20)for(const offset of [36,50])candidates.push(
+   [x+offset,y+5],[x-width-offset,y+5],[x+offset,y-25],[x-width-offset,y-25],
+   [x-width/2,y+offset],[x-width/2,y-h-offset]
+ );
  const fits=(left,top)=>obstacles.every(({left:l,top:t,right:r,bottom:b})=>left+width+3<=l||left>=r+3||top+h+3<=t||top>=b+3);
  for(const [xx,yy] of candidates){
   const left=clamp(xx,margin,size-width-margin),top=clamp(yy,margin,height-h-margin);
-  if(Math.abs(clamp(x,left,left+width)-x)<=38&&fits(left,top))return {left,top,
+  if(Math.abs(clamp(x,left,left+width)-x)<=(labelHeight>20?54:38)&&fits(left,top))return {left,top,
    joinX:clamp(x,left,left+width),joinY:clamp(y,top,top+h)};
  }
  return null;
