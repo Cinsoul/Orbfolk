@@ -1,6 +1,7 @@
+import {paintStudioExplorer} from './studio-explorer.js';
 export const STARTERS=Object.freeze({
- scout:Object.freeze({name:'White explorer',detail:'Soft hood, springy cuffs, and a crossbody bag that reads from the back.'}),
- voxel:Object.freeze({name:'Voxel resident',detail:'A stepped hairline, separate layers of clothing, and a square back pocket.'}),
+ scout:Object.freeze({name:'White explorer',detail:'Soft hood and a rounded pack you can see from the back.'}),
+ voxel:Object.freeze({name:'Voxel resident',detail:'Stepped hair and a shorter backpack, with a squarer face.'}),
  relay:Object.freeze({name:'Geometric robot',detail:'A horizontal visor, wide boots, side hinges, and an inset rear service panel.'})
 });
 export const TURN_FRAMES=12;
@@ -12,73 +13,59 @@ export function viewCell(value){
  return {index,x:index%4*VIEW_W,y:Math.floor(index/4)*VIEW_H,degrees:index*30};
 }
 
-function mount(){
+export function avatarEntry(mode,narrow,hasLocalWorld){
+ return mode==='own'&&narrow&&hasLocalWorld?'wardrobe':'profile';
+}
+export function mountAvatarLibrary({read,preview,commit,end}){
  const dialog=document.querySelector('#avatar-library');
  if(!dialog)return;
- const main=dialog.querySelector('#starter-view'), tiny=dialog.querySelector('#starter-small');
- const primary=main.getContext('2d'), small=tiny.getContext('2d');
+ const main=dialog.querySelector('#starter-view'),tiny=dialog.querySelector('#starter-small');
+ const primary=main.getContext('2d'),small=tiny.getContext('2d');
  if(!primary||!small)return;
- const steps=dialog.querySelector('#starter-angle');
- const statuses=dialog.querySelector('#starter-status');
- const name=dialog.querySelector('#starter-name'), detail=dialog.querySelector('#starter-detail');
- const cache=new Map();
- let selection='scout',opener=null,generation=0;
- function load(id){
-  if(cache.has(id))return cache.get(id);
-  const pending=new Promise((resolve,reject)=>{
-   const img=new Image();
-   img.onload=()=>{
-    if(img.naturalWidth!==VIEW_W*4||img.naturalHeight!==VIEW_H*3){reject(Error('Wrong turntable dimensions'));return;}
-    resolve(img);
-   };
-   img.onerror=()=>reject(Error('Could not load the turntable'));
-   img.src=new URL('./avatar-library/'+id+'.webp',import.meta.url).href;
-  });
-  cache.set(id,pending);pending.catch(()=>cache.delete(id));
-  return pending;
- }
+ const steps=dialog.querySelector('#starter-angle'),name=dialog.querySelector('#starter-name');
+ const detail=dialog.querySelector('#starter-detail'),apply=dialog.querySelector('#starter-apply');
+ const intro=dialog.querySelector('#starter-intro');
  const directions=['Front','Front right','Right three-quarter','Right side','Rear right','Rear right','Back','Rear left','Rear left','Left side','Left three-quarter','Front left'];
- async function paint(){
-  const seq=++generation, id=selection, {index,x,y,degrees}=viewCell(Number(steps.value));
+ let selection='scout',opener=null,editable=false,look={};
+ function paint(){
+  const {index,degrees}=viewCell(Number(steps.value));
   steps.setAttribute('aria-valuetext',directions[index]+' · '+degrees+'°');
   dialog.querySelector('#starter-angle-value').textContent=degrees+'°';
-  dialog.querySelectorAll('[data-angle]').forEach(btn=>btn.setAttribute('aria-pressed',String(Number(btn.dataset.angle)===index)));
-  try{
-   const page=await load(id);if(seq!==generation||!dialog.open)return;
-   primary.clearRect(0,0,VIEW_W,VIEW_H);
-   primary.drawImage(page,x,y,VIEW_W,VIEW_H,0,0,VIEW_W,VIEW_H);
-   small.clearRect(0,0,VIEW_W,VIEW_H);
-   small.drawImage(page,x,y,VIEW_W,VIEW_H,0,0,VIEW_W,VIEW_H);
-   main.setAttribute('aria-label',STARTERS[id].name+' · '+directions[index]);
-   statuses.textContent='';
-   dialog.dataset.starter=id;dialog.dataset.angle=String(degrees);
-  }catch{
-   if(seq!==generation||!dialog.open)return;
-   primary.clearRect(0,0,VIEW_W,VIEW_H);small.clearRect(0,0,VIEW_W,VIEW_H);
-   statuses.textContent='Preview unavailable. Switch to another starter or try again.';
-   delete dialog.dataset.starter;
+  for(const [ctx,scale] of [[primary,2.25],[small,.85]]){
+   ctx.clearRect(0,0,VIEW_W,VIEW_H);ctx.save();
+   ctx.translate(VIEW_W/2,scale>1?208:169);ctx.scale(scale,scale);
+   paintStudioExplorer(ctx,0,0,{...look,silhouette:selection},degrees*Math.PI/180);
+   ctx.restore();
   }
+  main.setAttribute('aria-label',STARTERS[selection].name+' · '+directions[index]);
+  dialog.dataset.starter=selection;dialog.dataset.angle=String(degrees);
  }
- function select(id){
+ function select(id,{live=true}={}){
   if(!Object.hasOwn(STARTERS,id))return;
-  if(selection!==id||!dialog.dataset.starter){
-   primary.clearRect(0,0,VIEW_W,VIEW_H);small.clearRect(0,0,VIEW_W,VIEW_H);
-   delete dialog.dataset.starter;
-   statuses.textContent='Loading model views…';
-  }
-  selection=id;
-  name.textContent=STARTERS[id].name;detail.textContent=STARTERS[id].detail;
+  selection=id;name.textContent=STARTERS[id].name;detail.textContent=STARTERS[id].detail;
   dialog.querySelectorAll('[data-starter-choice]').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.starterChoice===id)));
-  void paint();
+  paint();if(editable&&live)preview(id);
  }
  dialog.querySelectorAll('[data-starter-choice]').forEach(btn=>btn.addEventListener('click',()=>select(btn.dataset.starterChoice)));
- dialog.querySelectorAll('[data-angle]').forEach(btn=>btn.addEventListener('click',()=>{steps.value=btn.dataset.angle;void paint();}));
- steps.addEventListener('input',()=>void paint());
- document.querySelectorAll('[data-open-avatar-library]').forEach(btn=>btn.addEventListener('click',()=>{
+ steps.addEventListener('input',paint);
+ apply.onclick=()=>{if(editable&&commit(selection))dialog.close('applied');};
+ function show(btn,{sheet=false}={}){
+  if(dialog.open)return;
   opener=btn.closest('#world-more')?.querySelector('summary')??btn;
-  if(!dialog.open)dialog.showModal();
-  select(selection);dialog.querySelector('h2').focus({preventScroll:true});
- }));
- dialog.addEventListener('close',()=>{generation++;opener?.focus({preventScroll:true});});
+  const options=read(btn);editable=options.editable;look=options.look;
+  apply.hidden=!editable;
+  const mobile=sheet&&editable;
+  dialog.toggleAttribute('data-wardrobe-sheet',mobile);
+  dialog.querySelector('h2').textContent=mobile?'Change your look':'Find a silhouette';
+  intro.textContent=mobile?'Try a shape. Save when it feels right.':editable?'Try a 3D shape on your planet. Save to keep it on this device.':'Turn the three starter models. This preview does not change your explorer.';
+  steps.value='0';dialog.showModal();
+  select(look.silhouette??'scout',{live:false});dialog.querySelector('h2').focus({preventScroll:true});
+ }
+ document.querySelectorAll('[data-open-avatar-library]').forEach(btn=>btn.addEventListener('click',()=>show(btn)));
+ dialog.addEventListener('close',()=>{
+  const saved=editable&&dialog.returnValue==='applied';
+  dialog.returnValue='';editable=false;end(saved);
+  if(!saved)opener?.focus({preventScroll:true});
+ });
+ return show;
 }
-if(typeof document!=='undefined')mount();

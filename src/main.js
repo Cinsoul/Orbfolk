@@ -3,6 +3,7 @@ import {DEFAULT_PLANET_ZOOM,DESKTOP_PARTICLE_HOME,planetHomeZoom,PLANET_ZOOM_MIN
 import {mountReleaseTask} from './release-task-view.js';
 import {paintParticleTerrain,paintChapterInset,particleFloorRadius,founderFootPlacement} from './particle-terrain.js';
 import {paintStudioExplorer,paintPlanetExplorer} from './studio-explorer.js';
+import {avatarEntry,mountAvatarLibrary} from './avatar-library.js';
 import {mountCollaborationDesk} from './collaboration-desk.js';
 import {paintExhibit,landmarkCopy,ARTHERA_WEBSITE,FEATURED_EXHIBIT} from './exhibit.js';
 import {BUILD_KITS,buildingBlueprint,parseBuildingBlueprint} from './building-blueprint.js';
@@ -46,6 +47,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  const flowerWork=publishedWork(FIRST_WORLD,'aria-code');
  const surfaceTeam=mountSurfaceCrew(viewport,selectSurfaceWorker);
  const residentArt=by('resident-walker');
+ let previewSilhouette=null;
  let selectedSurfaceWorker=null,crewDelivery=null,crewRunVersion=0,crewCardKey='';
  const faces=[
   {tag:'2022 · London',title:'Bayes Business School',copy:'I started studying Business with Finance.',rgb:[255,255,255]},
@@ -59,6 +61,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  let turn=0, tilt=.376, phase=0, displayed=-1, size=0, last=0, grab=null, frame=0, resumeAt=0;
  const motion=matchMedia('(prefers-reduced-motion: reduce)');
  const canHover=matchMedia('(hover: hover)');
+ const narrowAvatar=matchMedia('(max-width:700px)');
  const desktopParticle=matchMedia('(min-width:960px) and (pointer:fine)');
  let spinning=!motion.matches, walkSession=null, started=false;
  let viewZoom=DEFAULT_PLANET_ZOOM,pinch=null,suppressZoomClickUntil=0;
@@ -303,7 +306,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    const role=publicWalker(started,mode), art=by('trail-explorer'), host=by('host-explorer');
    art.toggleAttribute('hidden',role!=='default');
    if(hostMode)preloadParticleAvatar();
-   const freeResident=started&&mode==='own'&&!walking;
+   const freeResident=started&&!walking&&(mode==='own'||(mode==='community'&&Boolean(active?.avatar.appearance?.silhouette)));
    by('walker-position').toggleAttribute('hidden',role!=='community'||freeResident);
    if(role==='default')drawWelcomeWalker(art,globe);
    if(walking){
@@ -488,7 +491,9 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    else delete residentArt.dataset.direction;
    if(visible){
      const look=appearance(active.avatar.appearance);
-     paintPlanetExplorer(ctx,globe,ownGround,{...look,outfit:active.avatar.outfit},{feet,arm,bob});
+     const silhouette=(mode==='own'?previewSilhouette:null)??look.silhouette??'scout';
+     residentArt.dataset.silhouette=silhouette;
+     paintPlanetExplorer(ctx,globe,ownGround,{...look,silhouette,outfit:active.avatar.outfit},{feet,arm,bob});
    }
    if(ownWalk&&!ownWalk.idle&&walkingOwn()){
      const [x,y,depth]=globe.project(...ownWalk.journey.goal);
@@ -878,8 +883,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
   by('world-tools-label').textContent=mode==='own'?'World studio':'What lives here';
   by('seed-return').hidden=m==='seed';by('review-open').hidden=true;by('local-obs').hidden=!active;
   surface=[];zonePage=0;by('add-object').hidden=m!=='own';by('build-open').hidden=m!=='own';
-  const profileLabel='Open '+(active?.avatar.name??'Xindi Wang')+'’s profile';
-  by('avatar-hit').setAttribute('aria-label',profileLabel);
+  syncAvatarHitLabel();
   const c=walkerPalette[active?.avatar.outfit??'sand'],g=by('walker-face');
   g.querySelector('circle').setAttribute('fill',skinColours[appearance(active?.avatar.appearance).skin]);paintTraits(walkerTraits,active?.avatar.appearance);g.querySelector(':scope > path').setAttribute('fill',c[1]);g.querySelector('rect').setAttribute('fill',c[2]);g.querySelector('#stride-front').setAttribute('stroke',c[1]);
   syncExhibitPins();syncRouteStudio();show(0);draw();restart();scheduleIdle();
@@ -900,7 +904,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    const glasses={round:'M-8 1a3 3 0 1 0 6 0a3 3 0 1 0-6 0M2 1a3 3 0 1 0 6 0a3 3 0 1 0-6 0M-2 1h4',square:'M-8-2h6v6h-6zM2-2h6v6h-6zM-2 1h4'};
    if(glasses[look.glasses])path(glasses[look.glasses],{fill:'none',stroke:'#252324','stroke-width':'1.1'});
  }
- function readLook(){return appearance({hair:by('hair-input').value,glasses:by('glasses-input').value,skin:by('skin-input').value});}
+ function readLook(){return appearance({silhouette:owned?.avatar.appearance?.silhouette,hair:by('hair-input').value,glasses:by('glasses-input').value,skin:by('skin-input').value});}
  const styleCards={quiet:['Quiet white','Fine, sharply lit grains'],tide:['Tide','Slow, blue particle bands'],ember:['Ember','Warm, coarse grains'],mist:['Stardust','Soft, drifting edges']};
  let draftStyle=null, initialStyle=null, previewPhase=0, previewHandle=0, previewPoints=[], previewSeed=-1;
  const styleCanvas=by('style-canvas');
@@ -1437,7 +1441,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
   by('world-input').value=owned?.name??'';by('rule-input').value=owned?.rule??'orbit';
   by('studio-initial-name').hidden=Boolean(owned);
   by('avatar-name').value=owned?.avatar.name??profileDraft?.name??'';by('outfit-input').value=owned?.avatar.outfit??'sand';
-  const look=appearance(owned?.avatar.appearance);for(const k of Object.keys(look))by(k+'-input').value=look[k];previewLook();
+  const look=appearance(owned?.avatar.appearance);for(const k of ['hair','glasses','skin'])by(k+'-input').value=look[k];previewLook();
   initialStyle=owned?(owned.style??null):planetStyle(planetPresets.quiet);previewPhase=0;
   by('style-json').value='';by('style-brief-value').value='';by('style-brief-label').hidden=true;
   setStudioStyle(initialStyle);
@@ -1460,6 +1464,11 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
   const first=!started;
   close(studio);startExperience();render('own',owned);if(first)by('world-name').focus({preventScroll:true});notice(disk?(nameMatch?'Draft saved locally. Choose a different name before publishing.':'Draft saved on this device.'):'Storage unavailable here. Export a copy before closing.');
  }catch(err){by('studio-error').textContent=err.message;}};
+ function syncAvatarHitLabel(){
+   const ownWardrobe=avatarEntry(mode,narrowAvatar.matches,Boolean(owned))==='wardrobe';
+   by('avatar-hit').setAttribute('aria-label',ownWardrobe?'Change my explorer look':'Open '+(active?.avatar.name??'Xindi Wang')+'’s profile');
+ }
+ narrowAvatar.addEventListener('change',syncAvatarHitLabel);
  function syncExplorerAccess(){
    by('avatar-hit').hidden=!explorerProfileEnabled(started,mode);
    if(by('avatar-hit').hidden)avatarHover=false;
@@ -1548,11 +1557,35 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    const source=discoveryProfile;discoveryProfile=null;
    if(source==='search')openFinder(true);else openCommunity(true);
  });
+ const showAvatarLibrary=mountAvatarLibrary({
+   read:button=>{
+     const direct=button.id==='avatar-hit'&&avatarEntry(mode,narrowAvatar.matches,Boolean(owned))==='wardrobe';
+     const editable=(button.id==='own-avatar-library'||direct)&&mode==='own'&&Boolean(owned);
+     return {editable,look:editable?{...appearance(owned.avatar.appearance),outfit:owned.avatar.outfit}:{}};
+   },
+   preview:id=>{if(mode==='own'&&owned){previewSilhouette=id;draw();}},
+   commit:id=>{
+     if(mode!=='own'||!owned)return false;
+     persist({...owned,avatar:{...owned.avatar,appearance:appearance({...owned.avatar.appearance,silhouette:id})}});
+     active=owned;
+     leaveProfile();
+     notice(disk?'Your look is saved on this device. Nothing was published.':'Your look is available for this session. Nothing was published.');
+     return true;
+   },
+   end:saved=>{
+     previewSilhouette=null;draw();scheduleIdle();
+     if(saved)(by('avatar-hit').hidden?canvas:by('avatar-hit')).focus({preventScroll:true});
+   }
+ });
  by('avatar-hit').onclick=e=>{
   // A reduced-motion walk can put the button under the finger before the
   // browser dispatches the tap's synthetic click. Never open the card for that tap.
   if(e.detail&&lastGroundTap&&performance.now()-lastGroundTap.time<380&&
      Math.hypot(e.clientX-lastGroundTap.x,e.clientY-lastGroundTap.y)<12)return;
+  if(avatarEntry(mode,narrowAvatar.matches,Boolean(owned))==='wardrobe'&&showAvatarLibrary){
+    showAvatarLibrary(e.currentTarget,{sheet:true});
+    return;
+  }
   showProfile();
  };
  let preparedMemory=null;
@@ -1657,7 +1690,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
      if(owned)persist(updateProfile(owned,data));else saveProfileDraft(data);
      if(mode==='own'){
        active=owned;faces.splice(0,faces.length,...optionsForWorld(active));show(norm(Math.floor(turn/unit)),true);
-       by('avatar-hit').setAttribute('aria-label','Open '+active.avatar.name+'’s profile');
+       syncAvatarHitLabel();
      }
      close(editor);drawMine((owned?disk:profileOnDisk)?'Profile saved on this device. Nothing was published.':'Profile updated for this session only.');
    }catch(err){by('profile-edit-error').textContent=err.message;}
