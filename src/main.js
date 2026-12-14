@@ -126,7 +126,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    if(!founderPlaqueWidth){el.hidden=false;founderPlaqueWidth=el.offsetWidth;}
    const blockers=bounds.concat(actors.map(({x,y,halfWidth=20,halfHeight=20})=>
     ({left:x-halfWidth,right:x+halfWidth,top:y-halfHeight,bottom:y+halfHeight})));
-   const pos=founderPlaquePosition(anchor,size,founderPlaqueWidth,blockers);
+   const pos=founderPlaquePosition(anchor,size,founderPlaqueWidth,blockers,Math.min(viewport.clientHeight,Math.max(size/2,viewport.clientHeight*.84)));
    el.hidden=!pos;leader.hidden=!pos;
    if(!pos)return;
    el.style.transform='translate('+pos.left.toFixed(1)+'px,'+pos.top.toFixed(1)+'px)';
@@ -154,6 +154,8 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  }
  function draw(){
    if(!size)return;
+   const viewportHeight=viewport.clientHeight;
+   const yPct=y=>100*y/viewportHeight;
    if(motion.matches&&!document.querySelector('dialog[open]'))corridorLens=lensTarget();
    canvas.dataset.corridorLens=corridorLens.toFixed(3);
    canvas.dataset.planetZoom=(canZoomPlanet()?viewZoom.scale:1).toFixed(4);
@@ -239,7 +241,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
        const pin=landmarkPins.get(c.id);
        if(pin){
          pin.style.left=(100*mesh.hit.left/size).toFixed(2)+'%';
-         pin.style.top=(200*mesh.hit.top/size).toFixed(2)+'%';
+         pin.style.top=(yPct(mesh.hit.top)).toFixed(2)+'%';
        }
        continue;
      }
@@ -256,7 +258,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
      const pin=landmarkPins.get(c.id)??exhibitPins.get(c.id);
      if(!pin)continue;
      c.pin=pin;c.pinTop=hit.top;
-     pin.style.left=(100*hit.left/size).toFixed(2)+'%';pin.style.top=(200*hit.top/size).toFixed(2)+'%';
+     pin.style.left=(100*hit.left/size).toFixed(2)+'%';pin.style.top=(yPct(hit.top)).toFixed(2)+'%';
    }
    for(const [id,pin] of landmarkPins)pin.hidden=!started||!painted.some(c=>c.id===id&&(!zoomed||!c.pinPoint||
      inPlanetViewport(c.pinPoint.left,c.pinPoint.top,size,viewport.clientHeight,10)));
@@ -391,7 +393,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    hit.hidden=!explorerProfileEnabled(started,mode)||occluded;
    if(ownPose){
      hit.style.left=(ownPose.center[0]/5).toFixed(2)+'%';
-     hit.style.top=(ownPose.center[1]*.4).toFixed(2)+'%';
+     hit.style.top=(yPct(ownPose.center[1]*size/500)).toFixed(2)+'%';
      // When parked in front of an entrance, keep the building's center tap
      // outside the resident's 46px touch target without shrinking either.
      if(!occluded){
@@ -399,7 +401,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
        for(const {pin,pinTop,view} of painted){
          if(!pin||Math.abs(x-view.x)>=25||Math.abs(y-pinTop)>=25)continue;
          const above=y-26;
-         if(above>=22)pin.style.top=(200*above/size).toFixed(2)+'%';
+         if(above>=22)pin.style.top=(yPct(above)).toFixed(2)+'%';
          else{
            const side=view.x<=x?-1:1;
            const left=Math.min(size-25,Math.max(25,x+side*26));
@@ -410,22 +412,22 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    }else if(tracked&&painted3D){
      const torso=size*.044*avatarZoom;
      hit.style.left=(100*(tracked.x+tracked.up[0]*torso)/size).toFixed(2)+'%';
-     hit.style.top=(200*(tracked.y-tracked.up[2]*torso)/size).toFixed(2)+'%';
-   }else hit.style.top=(200*(bodyY-size*(role==='host'?.045:.040))/size).toFixed(2)+'%';
+     hit.style.top=(yPct(tracked.y-tracked.up[2]*torso)).toFixed(2)+'%';
+   }else hit.style.top=(yPct(bodyY-size*(role==='host'?.045:.040))).toFixed(2)+'%';
    if(zoomed&&!hit.hidden&&!inPlanetViewport(parseFloat(hit.style.left)*size/100,
-       parseFloat(hit.style.top)*size/200,size,viewport.clientHeight,10))hit.hidden=true;
+       parseFloat(hit.style.top)*viewportHeight/100,size,viewport.clientHeight,10))hit.hidden=true;
    hit.style.setProperty('--hit-height',role==='host'?(size*.102*avatarZoom).toFixed(1)+'px':'46px');
    hit.style.setProperty('--hit-width',role==='host'?(size*.068*avatarZoom).toFixed(1)+'px':'46px');
    const blossom=by('work-flower'), edge=22.5;
    const doorPoint=painted.find(({id})=>id==='arthera')?.pinPoint;
    const targets=adjacentGardenTargets(flower,doorPoint);
-   const fits=p=>p.x>=edge&&p.x<=size-edge&&p.y>=edge&&p.y<=size/2-edge;
+   const fits=p=>p.x>=edge&&p.x<=size-edge&&p.y>=edge&&p.y<=viewportHeight-edge;
    const overlaps=(a,b,w,h)=>Math.abs(a.x-b.x)<w&&Math.abs(a.y-b.y)<h;
    const campusBlockers=surfaceTeam.workers.filter(w=>visibleWorker(w)&&!w.el.hidden).map(w=>({
-     x:parseFloat(w.el.style.left)*size/100,y:parseFloat(w.el.style.top)*size/200-22
+     x:parseFloat(w.el.style.left)*size/100,y:parseFloat(w.el.style.top)*viewportHeight/100-22
    }));
    const avatar=!hit.hidden?{
-     x:parseFloat(hit.style.left)*size/100,y:parseFloat(hit.style.top)*size/200,
+     x:parseFloat(hit.style.left)*size/100,y:parseFloat(hit.style.top)*viewportHeight/100,
      halfWidth:Math.max(23,size*.034),halfHeight:Math.max(23,size*.051)
    }:null;
    if(avatar)campusBlockers.push(avatar);
@@ -440,14 +442,14 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
      if(!p&&safeFlower){safeFlower=false;p=campusDoorTarget(anchor,campusBlockers,fits);}
      const target=p??anchor;
      pin.style.left=(target.x*100/size).toFixed(2)+'%';
-     pin.style.top=(target.y*200/size).toFixed(2)+'%';
+     pin.style.top=(yPct(target.y)).toFixed(2)+'%';
      pin.style.zIndex=p&&p!==anchor?'4':'';
    }
    blossom.hidden=!safeFlower;
    if(safeFlower){
      paintLandmarkGarden(ctx,{strokes:[],flower},r*.027);
      blossom.style.left=(targets.flower.x*100/size).toFixed(2)+'%';
-     blossom.style.top=(targets.flower.y*200/size).toFixed(2)+'%';
+     blossom.style.top=(yPct(targets.flower.y)).toFixed(2)+'%';
      blossom.style.setProperty('--bloom-x',(flower.x-targets.flower.x).toFixed(2)+'px');
      blossom.style.setProperty('--bloom-y',(flower.y-targets.flower.y).toFixed(2)+'px');
    }
@@ -457,7 +459,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
      const adjusted=campusDoorTarget(anchor,campusBlockers,fits);
      if(adjusted){
        pin.style.left=(adjusted.x*100/size).toFixed(2)+'%';
-       pin.style.top=(adjusted.y*200/size).toFixed(2)+'%';
+       pin.style.top=(yPct(adjusted.y)).toFixed(2)+'%';
        pin.style.zIndex=adjusted!==anchor?'4':'';
      }else pin.style.zIndex='';
    }
@@ -804,7 +806,11 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  }
 
  const studio=by('studio'),fileDialog=by('file-dialog'),profile=by('profile'),reviewDialog=by('review-dialog'),studioForm=by('studio-form');
- const notice=s=>by('world-status').textContent=s;
+ const notice=(s,{passive=false}={})=>{
+  const status=by('world-status');
+  status.toggleAttribute('data-passive',passive);
+  status.textContent=s;
+ };
  function persist(w){owned=D.world(w);try{localStorage.setItem(key,JSON.stringify(owned));disk=true;}catch{disk=false;}}
  function optionsForWorld(w){
    const rgb=D.themes[w.theme];
@@ -2223,7 +2229,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
     startExperience();
     close(communityDialog);close(finder);
     lastVisit=source?directoryWorldId(c):null;lastVisitSource=source;
-    if(c===FIRST_WORLD){render('seed');notice('Visiting '+FIRST_WORLD.world.name+'.');}
+    if(c===FIRST_WORLD){render('seed');notice('Visiting '+FIRST_WORLD.world.name+'.',{passive:true});}
     else{
      render('community',communityWorld(c),c);
      notice('Visiting a reviewed community profile.');
@@ -2690,7 +2696,9 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  by('avatar-hit').addEventListener('pointerleave',()=>{avatarHover=false;});
  by('avatar-hit').hidden=true;
  canvas.hidden=false;by('planet').classList.add('ready');
- show(0);resize();new ResizeObserver(resize).observe(canvas);restart();
+ show(0);resize();
+ const viewportObserver=new ResizeObserver(resize);
+ viewportObserver.observe(canvas);viewportObserver.observe(viewport);restart();
  const residentNotes=mountResidentNotes({reviewed:community,getWorld:()=>published,getPlace:()=>landmarkId,
    getWork:b=>b.dataset.workKey??(mode==='community'&&exhibitPart?.exhibit?'plot-'+exhibitPart.building.plot:null),href:()=>location.href});
  const fromLink=publicWorldAt(location.href,community),fromPlace=publicLandmarkAt(location.href);

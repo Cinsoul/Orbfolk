@@ -49,6 +49,16 @@ test('turned-around visible landmark geometry clears the top, and lower surface 
  }
 });
 
+test('portrait chapter plaque tracks its anchor below the old half-height cutoff',async()=>{
+ const {founderPlaquePosition}=await import('../src/landmark-route.js');
+ const anchor={x:110,y:222};
+ const old=founderPlaquePosition(anchor,370,52,[]);
+ const tall=founderPlaquePosition(anchor,370,52,[],277);
+ assert.ok(old.top+20<anchor.y);
+ assert.ok(tall.top>=anchor.y);
+ assert.ok(tall.top+20<277);
+});
+
 test('desktop wide framing preserves both sides during zoom and keeps the whole default globe',()=>{
  for(const width of [936,1160,1416,1720])for(const lens of [0,1]){
   const height=width/2, options={orbitHeight:height,wide:true};
