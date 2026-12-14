@@ -15,7 +15,7 @@ import {rememberSurface,returnToSurface,landmarkVisitCamera,rememberLandmarkSurv
 import {LANDMARKS,CHAPTER_LANDMARKS,publicLandmarkAt,publicLandmarkLink,publicWorkAt,publicWorkLink,sharedWorldLandingPlot,workshopBrief,FOUNDER_CHAPTERS,featuredFounderChapter,founderPlaquePosition} from './landmark-route.js';
 import {bayesViewer} from './bayes-viewer.js';
 import {ZONES,CAPACITY,surfaceItems,pageItems,appearance,publicCharacter} from './world-zones.js';
-import {FIRST_WORLD,WORLD_FLOWS,directoryPage,findPublicWorlds,publicWorldAt,publicWorldLink,discoveryVisibility,directoryWorldId,readWorldFollowing} from './world-directory.js';
+import {FIRST_WORLD,directoryPage,findPublicWorlds,publicWorldAt,publicWorldLink,directoryWorldId,readWorldFollowing} from './world-directory.js';
 import {PROPOSAL_LIMIT,makeWorkspace,planMoves,undoMoves} from './creative-workspace.js';
 import {routeSpec,routeLane,routeX,arrivalFrame} from './explorer-route.js';
 import WorldData from './world-data.js';
@@ -900,10 +900,8 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
   const visiting=m==='community';
   by('world-mode').hidden=visiting;
   by('world-mode').textContent=m==='seed'?'PERSONAL WORLD':visiting?'':(disk?'LOCAL STUDIO · SAVED ON THIS DEVICE':'LOCAL STUDIO · NOT SAVED');
-  by('studio-open').hidden=visiting;by('community-open').hidden=visiting;
-  by('header-community').hidden=!visiting;
+  syncMyWorldEntry();
   drawVisitorPlaces(visiting?publicPlaces(w):[]);
-  by('studio-open').textContent=mode==='own'?'Edit world':'My world';
   by('world-tools').hidden=mode!=='own';by('world-tools').open=mode==='own';
   by('world-tools-label').textContent=mode==='own'?'World studio':'What lives here';
   by('seed-return').hidden=m==='seed';by('review-open').hidden=true;by('local-obs').hidden=!active;
@@ -1567,13 +1565,14 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
   setStudioStyle(initialStyle);
   by('studio-error').textContent='';open(studio);studio.querySelector('.studio-fields').scrollTop=0;if(!previewHandle)previewLoop();
  }
+ function syncMyWorldEntry(){by('studio-open').hidden=mode!=='own';}
  function openMine(){
    if(!owned){openWorldStudio();return;}
    startExperience();
    if(mode!=='own'){notice('');render('own',owned);}
    by('world-name').focus({preventScroll:true});
  }
- by('studio-open').onclick=()=>{if(owned&&mode!=='own')openMine();else openWorldStudio();};
+ by('studio-open').onclick=()=>{if(owned&&mode==='own')openWorldStudio();};
  studioForm.onsubmit=e=>{e.preventDefault();try{
   if(!worldNameKey(by('world-input').value)){by('world-input').focus();throw Error('Enter a visible world name.');}
   const nameMatch=updateWorldNameCheck();
@@ -1720,10 +1719,12 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    if(owned)paintIdentity(mine,owned,owned.avatar);
    const identity=owned?.avatar??profileDraft;
    by('my-profile-title').textContent=identity?.name??'My profile';
+   const planet=by('profile-planet-link'),canEnter=Boolean(owned)&&mode!=='own';
+   planet.hidden=!canEnter;planet.textContent=owned?.name??'';
+   by('my-profile-summary').hidden=canEnter;
    by('my-profile-summary').textContent=owned?.name??(identity?'Profile on this device · no planet yet':'Add your name, bio and links. A planet is optional.');
    by('my-profile-bio').textContent=identity?.bio??'';by('my-profile-bio').hidden=!identity?.bio;
    paintSocial(by('my-profile-social'),identity?.links??[]);
-   by('profile-world').textContent=owned?'Enter my world':'Create my world';
    by('profile-edit').textContent=identity?'Edit profile':'Set up profile';
    by('profile-recovery').hidden=Boolean(identity);by('profile-sharing').hidden=!identity;
    by('profile-backup').hidden=!owned;
@@ -1750,7 +1751,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    open(mine);by('my-profile-title').focus({preventScroll:true});
  }
  by('header-profile').onclick=showMine;
- by('profile-world').onclick=()=>{close(mine);openMine();};
+ by('profile-planet-link').onclick=()=>{close(mine);openMine();};
  const importId=by('profile-import-id'),importStatus=by('profile-import-status'),importUse=by('profile-import-use');
  let candidate=null;
  function clearImport(){
@@ -2398,7 +2399,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    }catch{if(token===packRead&&pack.open)packStatus.textContent='Could not open this file.';}
  });
  by('planet-pack-download').onclick=()=>{if(checkedPack)writeFile(checkedPack,checkedPack.id+'.json',true);};
- let directoryIndex=0,lastVisit=null,lastVisitSource=null,scope='following';
+ let directoryIndex=0,lastVisit=null,lastVisitSource=null,scope='all';
  const followingKey='orbfolk-following-v1';
  let following=new Set();try{following=readWorldFollowing(localStorage.getItem(followingKey),community);}catch{}
  function toggleFollowing(id){
@@ -2413,24 +2414,23 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
     if(started)return;
     started=true;viewZoom=homeZoom();if(mode==='seed')pause();document.body.dataset.entry='active';document.body.dataset.worldView=mode;
     by('start-explore').hidden=true;by('start-create').hidden=true;by('world-heading').hidden=false;by('header-actions').hidden=false;
-    by('started-content').hidden=false;by('quiet-footer').hidden=false;by('orbit-banner').hidden=mode==='seed';by('hint').hidden=false;syncExplorerAccess();canvas.tabIndex=0;
+    by('started-content').hidden=false;syncMyWorldEntry();by('quiet-footer').hidden=false;by('orbit-banner').hidden=mode==='seed';by('hint').hidden=false;syncExplorerAccess();canvas.tabIndex=0;
     if(withHint&&!seen&&!motion.matches){gesture.hidden=false;setTimeout(hideGesture,3500);}
     draw();scheduleIdle();
  }
  by('start-explore').onclick=()=>{startExperience(true);by('world-name').focus({preventScroll:true});};
  by('start-explore').disabled=false;
- by('start-create').textContent=owned?'Enter my world':'Create my world';
- by('start-create').onclick=openMine;
+ by('start-create').textContent=owned?'My profile':'Create my world';
+ by('start-create').onclick=()=>{if(!owned){openMine();return;}startExperience();showMine();};
  by('start-create').disabled=false;
  function openCommunity(restoreVisit=false,{browseAll=false}={}){
     startExperience();
-    if(!restoreVisit){scope=browseAll?'all':'following';directoryIndex=0;by('world-search').value='';by('world-flow').value='';}
+    if(!restoreVisit){scope=browseAll||!following.size?'all':'following';directoryIndex=0;}
     drawDirectory();open(communityDialog);
     const button=restoreVisit&&Array.from(by('community-list').querySelectorAll('button')).find(btn=>btn.dataset.world===lastVisit);
     (button||by('community-title')).focus({preventScroll:true});
  }
- by('community-open').onclick=by('header-community').onclick=()=>openCommunity();
- by('community-create').onclick=()=>{close(communityDialog);by('studio-open').click();};
+ by('header-community').onclick=()=>openCommunity();
  function visitPublished(c,source=null,{openProfileFirst=false,landingPlot=null}={}){
     startExperience();
     close(communityDialog);close(finder);
@@ -2444,47 +2444,40 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
     if(openProfileFirst)showProfile(source);else by('world-name').focus();
  }
  function drawDirectory(){
-  const query=by('world-search').value, visibility=discoveryVisibility(community.length+1);
-  const followingView=scope==='following', emptyFollowing=followingView&&following.size===0&&!query.trim();
+  const followingView=scope==='following',emptyFollowing=followingView&&!following.size;
   by('community-following').setAttribute('aria-pressed',String(followingView));by('community-all').setAttribute('aria-pressed',String(!followingView));
   by('community-follow-empty').hidden=!emptyFollowing;
-  by('community-first').hidden=followingView||community.length>0||Boolean(query.trim());
-  by('discovery-controls').hidden=false;by('world-flow-label').hidden=!visibility.flow;
-  const {items,current,pages,total}=directoryPage(community,{query,flow:visibility.flow?by('world-flow').value:'',page:directoryIndex,following:followingView?following:null});
+  by('community-follow-note').hidden=!followingView||emptyFollowing;
+  const {items,current,pages,total}=directoryPage(community,{page:directoryIndex,following:followingView?following:null});
   directoryIndex=current;
-  by('discovery-status').hidden=emptyFollowing;
-  by('discovery-status').textContent=total+' '+(total===1?'world':'worlds')+(pages>1?' · Page '+(current+1)+' of '+pages:'');
+  by('discovery-status').hidden=pages<=1;
+  by('discovery-status').textContent=pages>1?'Page '+(current+1)+' of '+pages:'';
   by('discovery-pages').hidden=pages<=1;
   by('discovery-prev').disabled=current===0;by('discovery-next').disabled=current+1>=pages;
   by('community-empty').hidden=emptyFollowing||total!==0;
   const list=by('community-list');list.replaceChildren();
   for(const c of items){
-   const entry=document.createElement('article'),name=document.createElement('h3'),note=document.createElement('p'),visit=document.createElement('button'),label=document.createElement('p'),follow=document.createElement('button');
-   const id=directoryWorldId(c), saved=following.has(id);
-   entry.className='community-card';label.className='folio';label.textContent=c.name+' · @'+id;
-   name.textContent=c.world.name;note.className='soft';note.textContent=c.bio||'No bio shared.';
-   visit.type='button';visit.className='secondary';visit.textContent='View profile';visit.setAttribute('aria-label','View '+c.name+'’s profile');visit.dataset.world=id;
-   visit.onclick=()=>visitPublished(c,'community',{openProfileFirst:true});
-   follow.type='button';follow.className='text-action';follow.textContent=saved?'Unfollow':'Follow';follow.dataset.follow=id;
-   follow.setAttribute('aria-label',(saved?'Unfollow ':'Follow ')+c.world.name);
-   follow.onclick=()=>{
-     const note=toggleFollowing(id);drawDirectory();
-     if(note){by('discovery-status').hidden=false;by('discovery-status').textContent=note;}
-     const next=Array.from(by('community-list').querySelectorAll('[data-follow]')).find(btn=>btn.dataset.follow===id);
-     (next||by('community-following')).focus({preventScroll:true});
-   };
-   const planet=document.createElement('span');planet.className='directory-orb';planet.setAttribute('aria-hidden','true');
+   const visit=document.createElement('button'),planet=document.createElement('span'),info=document.createElement('span'),name=document.createElement('strong'),owner=document.createElement('span'),chevron=document.createElement('span');
+   const id=directoryWorldId(c),href=publicWorldLink(location.href,c,community),landingPlot=sharedWorldLandingPlot(href,community);
+   visit.type='button';visit.className='community-world-card';visit.dataset.world=id;
+   visit.setAttribute('aria-label','Visit '+c.world.name+' by '+c.name);
+   visit.onclick=()=>visitPublished(c,'community',{landingPlot});
+   planet.className='directory-orb';planet.setAttribute('aria-hidden','true');
    planet.dataset.flow=c.world.rule;planet.style.setProperty('--world-tone',c.world.style?.colors[0]??'rgb('+D.themes[c.world.palette].join(',')+')');
-   const actions=document.createElement('div');actions.className='community-card-actions';actions.append(visit,follow);
-   entry.append(planet,label,name,note,actions);list.append(entry);
+   info.className='community-world-copy';name.textContent=c.world.name;
+   owner.className='community-world-owner';owner.textContent=c.name;
+   info.append(name,owner);
+   const publicBuilding=c.world.buildings?.find(b=>b.plot===landingPlot&&b.exhibit)??c.world.buildings?.find(b=>b.exhibit);
+   const work=c===FIRST_WORLD?FEATURED_EXHIBIT.title:publicBuilding?.exhibit?.title;
+   if(work){const feature=document.createElement('span');feature.className='community-world-work';feature.id='community-work-'+id;feature.textContent=work;visit.setAttribute('aria-describedby',feature.id);info.append(feature);}
+   chevron.className='community-world-chevron';chevron.textContent='›';chevron.setAttribute('aria-hidden','true');
+   visit.append(planet,info,chevron);list.append(visit);
   }
  }
- function switchScope(value){scope=value;directoryIndex=0;by('world-search').value='';by('world-flow').value='';drawDirectory();}
+ function switchScope(value){scope=value;directoryIndex=0;drawDirectory();}
  by('community-following').onclick=()=>switchScope('following');
  by('community-all').onclick=()=>switchScope('all');
- by('community-browse').onclick=()=>{switchScope('all');by('world-search').focus();};
- function refilter(){directoryIndex=0;drawDirectory();}
- by('world-search').oninput=()=>{if(by('world-search').value.trim())scope='all';refilter();};by('world-flow').onchange=refilter;
+ by('community-browse').onclick=()=>{switchScope('all');by('community-all').focus();};
  for(const [id,delta] of [['discovery-prev',-1],['discovery-next',1]])by(id).onclick=()=>{
    directoryIndex+=delta;drawDirectory();
    by('community-list').querySelector('button')?.focus();
