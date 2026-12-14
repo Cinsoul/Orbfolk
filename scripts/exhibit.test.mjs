@@ -126,3 +126,15 @@ test('first works use the existing exhibit schema without fetching titles',async
  assert.throws(()=>firstWorkExhibit('javascript:alert(1)'),/public HTTPS/);
  assert.throws(()=>firstWorkExhibit('https://example.com','<b>unsafe</b>'),/plain title/);
 });
+
+test('arrival takes the short route across the orbit seam and keeps the camera scale',async()=>{
+ const {workArrivalCamera,approachLandmarkCamera}=await import('../src/landmark-state.js');
+ const viewZoom={scale:1,x:0,y:0};
+ const from={turn:Math.PI-.1,tilt:.2,corridorLens:.3,viewZoom};
+ const site={longitude:-Math.PI+.1+Math.PI/2};
+ const target=workArrivalCamera(site,from);
+ assert.ok(Math.abs(target.turn-from.turn-.2)<1e-10);
+ assert.equal(target.viewZoom,viewZoom);
+ assert.equal(target.corridorLens,0);
+ assert.ok(Math.abs(approachLandmarkCamera(from,target,.5).turn-from.turn-.1)<1e-10);
+});

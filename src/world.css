@@ -621,6 +621,13 @@ body[data-entry="active"][data-world-view="own"] .orbital{width:min(1040px,100%,
 .exhibit-outward svg{width:16px;height:16px}
 .exhibit-choice{margin-inline-start:18px}
 .exhibit-pin:focus-visible{outline:1px solid #f1e8d9;outline-offset:2px;border-radius:6px}
+.exhibit-pin[data-new-work]{z-index:4}
+.exhibit-pin[data-new-work]::after{content:"";position:absolute;inset:11px 17px;border:1px solid #f1e8d9;
+ border-radius:50%;box-shadow:0 0 13px #f1e8d964;pointer-events:none;
+ animation:work-entrance 1.95s ease-out both}
+.exhibit-pin[data-new-work] span{background:#f1e8d9;color:#16130e}
+@keyframes work-entrance{0%{opacity:.85;transform:scale(.9)}65%{opacity:.38}100%{opacity:0;transform:scale(1.22)}}
+
 #exhibit-dialog{overflow-wrap:anywhere}
 #building-exhibit-url,#building-exhibit-image{font-size:16px}
 @media(prefers-reduced-motion:reduce){.exhibit-card .exhibit-link{transition:none}}

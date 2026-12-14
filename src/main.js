@@ -9,7 +9,7 @@ import {crewAction,crewMember,crewTask,CREW_LIMIT} from './crew-action.js';
 import {mountSurfaceCrew,CREW_STATIONS} from './surface-crew.js';
 import {initWorkshopCrew} from './workshop-crew.js';
 import {TASK_ROLES,TASK_TOOLS} from './workshop-delivery.js';
-import {rememberSurface,returnToSurface,landmarkVisitCamera,rememberLandmarkSurvey,approachLandmarkCamera,terrainFoundation,drawCampusOnTerrain,sphericalLandmarkGeometry,paintSphericalLandmark,landmarkGarden,paintLandmarkGarden,adjacentGardenTargets,campusDoorTarget} from './landmark-state.js';
+import {rememberSurface,returnToSurface,landmarkVisitCamera,rememberLandmarkSurvey,approachLandmarkCamera,workArrivalCamera,terrainFoundation,drawCampusOnTerrain,sphericalLandmarkGeometry,paintSphericalLandmark,landmarkGarden,paintLandmarkGarden,adjacentGardenTargets,campusDoorTarget} from './landmark-state.js';
 import {LANDMARKS,CHAPTER_LANDMARKS,publicLandmarkAt,publicLandmarkLink,publicWorkAt,publicWorkLink,workshopBrief,FOUNDER_CHAPTERS,featuredFounderChapter,founderPlaquePosition} from './landmark-route.js';
 import {bayesViewer} from './bayes-viewer.js';
 import {ZONES,CAPACITY,surfaceItems,pageItems,appearance,publicCharacter} from './world-zones.js';
@@ -33,6 +33,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  const asset=path=>new URL(path,import.meta.url).href;
  const canvas=document.getElementById('sphere'), canvasCtx=canvas.getContext('2d');
  const viewport=canvas.closest('.planet'), exhibitPins=new Map();
+ let workArrivalFrame=0,workArrivalTimer=0,workArrivalPin=null;
  // Programmatic focus restoration is not evidence of keyboard navigation.
  document.addEventListener('pointerdown',()=>{delete viewport.dataset.keyboardFocus;},true);
  document.addEventListener('keydown',e=>{
@@ -894,6 +895,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    pause();turn=(i+.1)*unit;show(i,true);draw();
  }
  function render(m,w=null,publicRecord=null){
+  clearWorkArrival();
   // Give a newly opened private world a stable camera for direct controls.
   if(m==='own'&&mode!=='own'||m==='seed')pause();
   manualSurvey=false;corridorLens=0;viewZoom=homeZoom(m);pinch=null;zoomPointers.clear();grab=null;
@@ -1308,12 +1310,48 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
      const building=buildingSpec({...BUILD_KITS.gallery,plot});
      const mark={id:D.id(),worldId:owned.id,text:exhibit.title,author:owned.avatar.name,kind:'creation',
        shape:'beacon',archived:false,details:'',building,exhibit};
+     const from={turn,tilt,viewZoom,corridorLens};
      persist({...owned,marks:[...owned.marks,mark]});
-     close(firstWorkDialog);render('own',owned);focusBuilding(building);showExhibit(mark);
-     by('exhibit-save-status').textContent=disk?'Work placed on this device. Nothing was published.':'Work placed for this session. Device storage is unavailable.';
+     close(firstWorkDialog);render('own',owned);revealFirstWork(mark,from);
    }catch(error){by('first-work-error').textContent=error.message;}
  };
 
+ function clearWorkArrival(){
+   if(workArrivalFrame)cancelAnimationFrame(workArrivalFrame);
+   if(workArrivalTimer)clearTimeout(workArrivalTimer);
+   if(workArrivalPin)delete workArrivalPin.dataset.newWork;
+   workArrivalFrame=workArrivalTimer=0;workArrivalPin=null;
+ }
+ for(const type of ['pointerdown','keydown'])document.addEventListener(type,()=>{
+   if(workArrivalFrame)clearWorkArrival();
+ },true);
+ function revealFirstWork(mark,from){
+   pause();manualSurvey=false;phase=0;
+   const to=workArrivalCamera(customSite(mark.building),{...from,viewZoom:homeZoom()});
+   const start=performance.now(),pin=exhibitPins.get(mark.id);
+   const apply=state=>{({turn,tilt,corridorLens,viewZoom}=state);draw();};
+   const finish=()=>{
+     workArrivalFrame=0;
+     show(norm(Math.floor(turn/unit)),true);
+     if(pin&&!pin.hidden){
+       workArrivalPin=pin;pin.dataset.newWork='true';
+       workArrivalTimer=setTimeout(clearWorkArrival,2000);
+       pin.focus({preventScroll:true});
+     }else canvas.focus({preventScroll:true});
+   };
+   notice(disk?'Gallery placed on this device. Select its entrance to see your work.':
+     'Gallery placed for this session. Select its entrance to see your work.');
+   if(motion.matches){apply(to);finish();return;}
+   apply(from);canvas.focus({preventScroll:true});
+   function step(now){
+     if(mode!=='own'||exhibitPins.get(mark.id)!==pin){clearWorkArrival();return;}
+     const progress=motion.matches?1:Math.min(1,(now-start)/420);
+     apply(approachLandmarkCamera({...from,viewZoom:to.viewZoom},to,progress));
+     if(progress<1)workArrivalFrame=requestAnimationFrame(step);
+     else finish();
+   }
+   workArrivalFrame=requestAnimationFrame(step);
+ }
  by('build-open').onclick=()=>editBuilding();
  buildingForm.onchange=()=>{previewBuilding();drawPlotMap();announcePlot(null);};
  buildingForm.onsubmit=e=>{
