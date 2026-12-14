@@ -1,3 +1,4 @@
+import {publicationStatus,WORLD_REVIEW_FORM} from './world-publication.js';
 import {DEFAULT_PLANET_ZOOM,DESKTOP_PARTICLE_HOME,planetHomeZoom,PLANET_ZOOM_MIN,PLANET_ZOOM_MAX,zoomedPlanetFrame,setPlanetZoom,wheelZoomFactor,pinchGeometry,inPlanetViewport} from './planet-zoom.js';
 import {mountReleaseTask} from './release-task-view.js';
 import {paintParticleTerrain,paintChapterInset,particleFloorRadius,founderFootPlacement} from './particle-terrain.js';
@@ -23,7 +24,7 @@ import {STARTER_BUILDINGS,PLOTS,buildingSpec,occupant,customSite,worldPoint,proj
 import community from './community.mjs';
 import {parsePlanetPack,communityWorld,PLANET_PACK_MAX_BYTES,publishedPack,packSubmissionTarget} from './registry.mjs';
 import {worldNameConflict,worldNameKey} from './world-names.js';
-import {DEFAULT_EXPLORER_SCALE,explorerProfileEnabled,hostArmArt,hostBodyRig,hostHeading,hostLegArt,hostOrientation,hostPose,hostTurn,turnHeadMix,publicWalker,surfaceStride,welcomeRimPose} from './walker-motion.js';
+import {DEFAULT_EXPLORER_SCALE,explorerProfileEnabled,hostHeading,publicWalker,surfaceStride,welcomeRimPose} from './walker-motion.js';
 import {createParticleAvatar} from './particle-avatar.js';
 import {mountResidentNotes,publishedWork,receivedNoteWorld} from './resident-notes.js';
 import {pickSurface,ridgeForward,distanceOnWalk,sampleSurfaceWalk,projectSurfacePose,surfaceAtDistance,residentPose} from './surface-walk.js';
@@ -87,6 +88,14 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  }
  let manualSurvey=false,corridorLens=0,founderChapter=null,founderPlaqueWidth=0;
  let particleAvatar=null, particleAvatarRequested=false;
+ function preloadParticleAvatar(){
+   if(particleAvatarRequested)return;
+   particleAvatarRequested=true;
+   const redraw=()=>{if(started&&mode==='seed')draw();};
+   createParticleAvatar(asset('./founder/particle-mesh.mjs'),redraw)
+     .then(avatar=>{particleAvatar=avatar;redraw();})
+     .catch(error=>console.warn('Particle 3D avatar unavailable.',error));
+ }
  let founderWalk=null, founderGround=null, founderBackdrop=null, lastGroundTap=null;
  let ownWalk=null,ownGround=null,idleTimer=0,idleDepth='in';
  const walkingOwn=()=>Boolean(!walkSession&&ownWalk&&ownWalk.elapsed<ownWalk.journey.duration);
@@ -294,60 +303,12 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
      return {x:a+(b-a)*blend,lift:Math.sin(free*Math.PI)*size*.010};
    }
    const front=foot(0),back=foot(.5);
-   const role=publicWalker(started,mode), art=by('trail-explorer'), host=by('host-explorer'), image=by('host-artwork');
+   const role=publicWalker(started,mode), art=by('trail-explorer'), host=by('host-explorer');
    art.toggleAttribute('hidden',role!=='default');
-   if(hostMode&&!particleAvatarRequested){
-     particleAvatarRequested=true;
-     createParticleAvatar(asset('./founder/particle-mesh.mjs'),()=>draw()).then(avatar=>{particleAvatar=avatar;draw();}).catch(error=>console.warn("Particle 3D unavailable; using the illustrated explorer.",error));
-   }
+   if(hostMode)preloadParticleAvatar();
    const freeResident=started&&!walking&&(mode==='own'||(mode==='community'&&Boolean(active?.avatar.appearance?.silhouette)));
    by('walker-position').toggleAttribute('hidden',role!=='community'||freeResident);
-   if(role==='default'){
-     drawWelcomeWalker(art,globe);
-   }else if(role==='host'){
-     const heading=walking
-       ?hostOrientation(walking.done?0:lane.facing*Math.sin(Math.PI*walking.progress))
-       :hostHeading(phase*walkingPace-.46);
-     const turning=!walking&&!motion.matches
-       ?hostTurn(phase,phase*walkingPace-.46,walkingPace,xAt,ridgeY,size):null;
-     host.dataset.pose=turning?'turn':heading.view;
-     const sprite=asset('./founder/xindi-'+(heading.view==='front'?'front':'three-quarter')+'.svg');
-     if(image.getAttribute('href')!==sprite)image.setAttribute('href',sprite);
-     const turnFront=by('host-turn-front'),turnSide=by('host-turn-side');
-     image.setAttribute('opacity',turning?'0':'1');
-     if(turning){
-       const mix=turnHeadMix(turning.headYaw);
-       for(const [layer,name,opacity] of [[turnFront,'front',mix.front],[turnSide,'three-quarter',mix.side]]){
-         const url=asset('./founder/xindi-'+name+'.svg');
-         if(layer.getAttribute('href')!==url)layer.setAttribute('href',url);
-         layer.setAttribute('opacity',opacity.toFixed(3));
-       }
-       turnSide.setAttribute('transform','translate(28 40) scale('+(mix.flip?-.9:.9)+' .9) translate(-28 -40)');
-     }else{
-       turnFront.setAttribute('opacity','0');turnSide.setAttribute('opacity','0');
-     }
-     if(!sprite&&image.hasAttribute('href'))image.removeAttribute('href');
-     host.setAttribute('transform','translate('+(walkerX*metric).toFixed(2)+' '+(bodyY*metric).toFixed(2)+')');
-     by('host-figure').setAttribute('transform','scale('+(turning?.facing??heading.facing)+' 1)');
-     const pose=turning??hostPose(walkTime,xAt,ridgeY,size,heading,{still:motion.matches||walking?.done,effort:walking?Math.sin(Math.PI*walking.progress):1,pace:gaitSpeed});
-     for(const {id,hip,ankle,pitch} of pose.legs){
-       const yaw=turning?.feetYaw??heading.side, flipped=yaw<0, x=v=>flipped?56-v:v;
-       const pixels=hostLegArt({...hip,x:x(hip.x)},{...ankle,x:x(ankle.x)},pitch,Math.abs(yaw));
-       for(const [suffix,path] of [['',pixels.leg],['-shoe',pixels.foot],['-sole',pixels.sole]]){
-         const layer=by('host-'+id+suffix);
-         layer.setAttribute('d',path);
-         layer.setAttribute('transform',flipped?'translate(56 0) scale(-1 1)':'');
-       }
-     }
-     const rig=hostBodyRig(pose,turning?.shoulderYaw??heading.side);
-     for(const [id,d] of [['shirt',rig.shirt],['shirt-shadow',rig.shadow],['collar',rig.collar],['belt',rig.belt]])
-       by('host-'+id).setAttribute('d',d);
-     by('host-head').setAttribute('transform','translate('+
-       (rig.neck.x-28).toFixed(2)+' '+(rig.neck.y-38.1).toFixed(2)+') rotate('+(rig.tilt*.32).toFixed(2)+' 28 38.1)');
-     const arm=hostArmArt(rig.near,pose.swing), rear=hostArmArt(rig.rear,pose.swing,true);
-     by('host-arm').setAttribute('d',arm.forearm);by('host-sleeve').setAttribute('d',arm.sleeve);
-     by('host-rear-arm').setAttribute('d',rear.forearm);by('host-rear-sleeve').setAttribute('d',rear.sleeve);
-   }
+   if(role==='default')drawWelcomeWalker(art,globe);
    if(walking){
      ctx.beginPath();for(let i=0;i<=25;i++){const x=lane.start+(lane.end-lane.start)*i/25,y=ridgeY(x);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}
      ctx.setLineDash([3,5]);ctx.lineWidth=1.4;ctx.strokeStyle='#f0d5a6';ctx.stroke();ctx.setLineDash([]);
@@ -388,13 +349,12 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    residentArt.toggleAttribute('hidden',!ownPose?.visible);
    if(!ownPose)delete residentArt.dataset.renderer;
    const occluded=Boolean(tracked&&tracked.depth<-.015)||Boolean(ownPose&&!ownPose.visible);
-   host.toggleAttribute('hidden',role!=='host'||painted3D||occluded);
-   host.dataset.renderer=role==='host'?(occluded?'behind-surface':painted3D?'voxel-3d':'svg-fallback'):'inactive';
+   host.dataset.renderer=role==='host'?(occluded?'behind-surface':painted3D?'voxel-3d':'not-rendered'):'inactive';
    host.dataset.walk=realPath?(walkingFounder()?'walking':'idle'):'ridge';
    host.dataset.intent=walkingFounder()?(founderWalk.idle?'wander':'chosen'):'rest';
    if(tracked)host.dataset.surfaceDepth=tracked.depth.toFixed(4);
    else delete host.dataset.surfaceDepth;
-   hit.hidden=!explorerProfileEnabled(started,mode)||occluded;
+   hit.hidden=!explorerProfileEnabled(started,mode)||occluded||(hostMode&&!painted3D);
    if(ownPose){
      hit.style.left=(ownPose.center[0]/5).toFixed(2)+'%';
      hit.style.top=(yPct(ownPose.center[1]*size/500)).toFixed(2)+'%';
@@ -1628,6 +1588,14 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
   }
   showProfile();
  };
+ let preparedMemory=null;
+ const publicReceiptKey=id=>'orbfolk-public-prepared-v1:'+id;
+ function ownPublication(){
+   if(!owned)return {state:'draft'};
+   let raw=preparedMemory?.id===owned.id?preparedMemory.data:null;
+   if(!raw)try{raw=localStorage.getItem(publicReceiptKey(owned.id));}catch{}
+   return publicationStatus(raw,community);
+ }
  function drawMine(message=''){
    mine.querySelector('.identity-cover').hidden=!owned;
    if(owned)paintIdentity(mine,owned,owned.avatar);
@@ -1644,6 +1612,17 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    share.classList.toggle('profile-preview-entry',Boolean(owned));
    by('profile-share-label').hidden=!owned;share.querySelector('svg').toggleAttribute('hidden',Boolean(owned));
    share.setAttribute('aria-label',shareLabel);share.title=shareLabel;
+   const publication=ownPublication(),status=by('my-publication-state');
+   status.hidden=!owned;
+   status.textContent={
+     draft:'Local draft · not published',
+     prepared:'Review data prepared · submission not verified',
+     different:'That ID is live with different content · ask a maintainer',
+     published:'Public version available · edits save locally'
+   }[publication.state];
+   by('profile-share-live').hidden=publication.state!=='published';
+   by('profile-review-resume').hidden=publication.state!=='prepared';
+
 
    by('my-profile-status').textContent=message||(!identity&&(!disk||!profileOnDisk)?'Saved data could not be read in this browser. If you opened Orbfolk inside another app, try the browser you originally used.':owned?(disk?'Saved on this device only.':'Changes are in this session only. Download a backup.'):(identity&&!profileOnDisk?'Profile available for this session only.':'Your changes stay on this device unless you choose to share.'));
  }
@@ -1767,6 +1746,15 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  by('profile-share-open').onclick=()=>{
    if(owned)openPublicationPreview();
    else showShareLink({lookup:true,title:'Share my public profile'});
+ };
+ by('profile-share-live').onclick=()=>{
+   const {live}=ownPublication();
+   const url=live&&publicWorldLink(location.href,live,community);
+   if(url)showShareLink({url,context:live.world.name+' · @'+live.id,title:'Share published world'});
+ };
+ by('profile-review-resume').onclick=()=>{
+   const {candidate,state}=ownPublication();
+   if(state==='prepared'){openPublicationPreview();showReviewHandoff(candidate);}
  };
  by('public-find-existing').onclick=()=>{
    close(submission);
@@ -1962,7 +1950,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    submission.dataset.publicStep=step;
    submission.classList.toggle('compact-public-step',!orbitStep);
    const title=by('submission-title');
-   title.textContent={visitor:owned?.name??'Visitor preview',curate:'Choose what visitors see',details:'Public details',handoff:'File prepared. Not published.'}[step];
+   title.textContent={visitor:owned?.name??'Visitor preview',curate:'Choose what visitors see',details:'Public details',handoff:'Ready for review'}[step];
    submission.scrollTop=0;
    if(step!=='handoff')previewPublic();
    if(focus)title.focus({preventScroll:true});
@@ -2062,7 +2050,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  function validatedPublic(candidate){
    const c=parsePlanetPack(JSON.stringify(candidate));
    if(checkedWorldName(c.world.name))throw Error('This world name is already in the public directory. Rename your world before submitting.');
-   if(community.some(x=>x.id===c.id))throw Error('That ID is already in the directory. Choose a different ID.');
+   if(c.id==='xindi'||community.some(x=>x.id===c.id))throw Error('That ID is already in the directory. Choose a different ID.');
    return c;
  }
  function previewPublic(){
@@ -2132,20 +2120,66 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    paintIdentity(by('public-preview'),owned,owned.avatar);
    showPublicationStep('visitor',{focus:false});open(submission);by('submission-title').focus({preventScroll:true});
  }
+ let reviewCandidate=null;
+ function showReviewHandoff(candidate){
+   reviewCandidate=candidate;
+   by('review-public-data').value=JSON.stringify(candidate,null,2);
+   by('review-public-form').href=WORLD_REVIEW_FORM;
+   by('review-public-status').textContent='';by('review-advanced').open=false;
+   by('public-next-path').textContent='community/characters/'+candidate.id+'.json';
+   const world=communityWorld(candidate);
+   paintIdentity(by('review-visitor-card'),world,world.avatar);
+   by('review-world-name').textContent=candidate.world.name;
+   by('review-world-byline').textContent=candidate.name+' · @'+candidate.id;
+   const bio=by('review-world-bio');bio.textContent=candidate.bio;bio.hidden=!candidate.bio;
+   paintSocial(by('review-world-social'),candidate.links);
+   const places=by('review-world-places');places.replaceChildren();
+   for(const item of candidate.world.buildings??[]){
+     const line=document.createElement('li'),building=document.createElement('strong');
+     building.textContent=item.name;line.append(building);
+     if(item.exhibit){
+       const work=document.createElement('span');work.textContent=item.exhibit.title;line.append(work);
+     }
+     places.append(line);
+   }
+   places.hidden=!places.children.length;
+   showPublicationStep('handoff');
+ }
+ async function copyReviewData(fromForm){
+   if(!reviewCandidate)return;
+   const field=by('review-public-data'),value=field.value;
+   const current=()=>submission.open&&publicStep==='handoff'&&reviewCandidate&&field.value===value;
+   try{
+     await navigator.clipboard.writeText(value);
+     if(current())by('review-public-status').textContent=fromForm
+       ?'Copied. Paste the data into GitHub, then send the request.':'Copied. Nothing has been sent.';
+   }catch{
+     if(current()){
+       by('review-advanced').open=true;
+       if(!fromForm){field.focus();field.select();}
+       by('review-public-status').textContent='Could not copy automatically. Copy the JSON from Advanced and paste it into the form.';
+     }
+   }
+ }
+ // The link remains a normal, accessible new-tab navigation. The review data
+ // stays in the clipboard, never in the URL or an automatic network request.
+ by('review-public-form').onclick=()=>{void copyReviewData(true);};
+ by('review-public-copy').onclick=()=>{void copyReviewData(false);};
+ by('review-public-file').onclick=()=>{if(reviewCandidate)writeFile(reviewCandidate,reviewCandidate.id+'.json',true);};
  submissionForm.oninput=previewPublic;
  submissionForm.onsubmit=e=>{
   e.preventDefault();
   if(!owned||publicStep!=='details')return;
   try{
-   const c=validatedPublic(publicCandidate());
-   writeFile(c,c.id+'.json',true);
-   by('public-next-path').textContent='community/characters/'+c.id+'.json';
-   showPublicationStep('handoff');
-   drawMine('Public profile file prepared. Nothing was uploaded.');
+   const c=validatedPublic(publicCandidate()),data=JSON.stringify(c);
+   preparedMemory={id:owned.id,data};
+   try{localStorage.setItem(publicReceiptKey(owned.id),data);}catch{}
+   showReviewHandoff(c);
+   drawMine('Review data prepared. Nothing was uploaded.');
   }catch(err){by('submission-error').textContent=err.message;}
  };
  submission.addEventListener('close',()=>{
-   by('public-next-path').textContent='';publicDrag=null;publicProjection=null;publicPins.replaceChildren();
+   reviewCandidate=null;by('review-public-data').value='';by('public-next-path').textContent='';publicDrag=null;publicProjection=null;publicPins.replaceChildren();
    submissionForm.reset();by('public-link-choices').replaceChildren();by('public-building-choices').replaceChildren();by('public-preview-exhibits').replaceChildren();
    by('public-download').disabled=true;
  });
@@ -2785,4 +2819,11 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    setPublicAddress(null);
    by('discovery-notice').hidden=false;openCommunity();
  }else if(location.hash==='#community')openCommunity();
+ // Let the welcome stage paint before warming the model. Save-data users
+ // still load it on entry, without ever seeing the previous design.
+ if(!started&&!navigator.connection?.saveData){
+   const warm=()=>{if(!document.hidden&&mode==='seed')preloadParticleAvatar();};
+   requestAnimationFrame(()=>typeof requestIdleCallback==='function'
+     ?requestIdleCallback(warm,{timeout:1800}):setTimeout(warm,300));
+ }
 })();

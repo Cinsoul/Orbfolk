@@ -1,8 +1,16 @@
 # Add an explorer
 
+## Request review without a fork
+
+In Orbfolk, open **Profile → Preview for visitors**, choose what to show, and select **Prepare for review**. Copy the selected public world data and paste it into the GitHub review form. A GitHub account is required, but no fork or PR is needed. The request is publicly visible on GitHub as soon as you submit it. Do not paste a private backup, photos or anyone else's personal information. If you prefer, download the selected public JSON and send it to a maintainer privately through a channel you already use.
+
+A maintainer validates the JSON against the [character schema](src/registry.mjs), checks for duplicate IDs and display names, reviews the selected content and links, and adds the file through a PR to `community/characters/<id>.json`. The request never writes to the directory automatically. Only share the Orbfolk link once the reviewed build serves the world. Treat the issue as a request, not proof of identity or ownership.
+
+## DIY: open a pull request
+
 1. Fork and clone this repository. With Node.js 22+, run `npm run dev`.
 2. Open the printed URL. Select **Create a world**, enter a name and bio, choose an outfit and world rules, and optionally add your public social profiles.
-3. Save the world, then choose **Profile → Share icon → Prepare to publish**. Choose any landmarks and works to include, then select **Continue**. Pick a unique lowercase ID, such as `quiet-orbit`, and save the JSON to `community/characters/<id>.json`. If you prefer editing by hand, start from [the example](community/examples/first-explorer.json).
+3. Save the world, then choose **Profile → Preview for visitors → Prepare for review**. Choose any landmarks and works to include, then select **Continue**. Pick a unique lowercase ID, such as `quiet-orbit`, and save the JSON to `community/characters/<id>.json`. If you prefer editing by hand, start from [the example](community/examples/first-explorer.json).
 4. Run `npm test`, `npm run check` and `npm run dev` again. Your character should appear under **Community**; visit their world and click the little explorer to check the profile.
 5. Submit one pull request with one new character file. A maintainer checks the profile and links. The site automatically rebuilds when changes to `community/characters/` reach `main`. Editing a fork alone does not publish anything to Orbfolk.
 

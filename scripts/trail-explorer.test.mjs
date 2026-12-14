@@ -235,3 +235,13 @@ test('the welcome walker advances at 80% of the original rim pace',async()=>{
   assert.ok(Math.abs(start.rotation-loop.rotation)<1e-9);
  }
 });
+
+test('Particle never exposes legacy avatar art or an invisible avatar hit target',async()=>{
+ const read=path=>readFile(new URL('../'+path,import.meta.url),'utf8');
+ const [html,main]=await Promise.all([read('index.html'),read('src/main.js')]);
+ assert.match(html,/<g id="host-explorer" hidden><\/g>/);
+ assert.doesNotMatch(main,/xindi-(?:front|three-quarter)|host-artwork|svg-fallback|host\.toggleAttribute/);
+ assert.match(main,/hit\.hidden=[^;]+hostMode&&!painted3D/);
+ assert.match(main,/if\(hostMode\)preloadParticleAvatar\(\)/);
+ assert.match(main,/requestIdleCallback\(warm/);
+});
