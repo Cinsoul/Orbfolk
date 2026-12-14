@@ -327,7 +327,7 @@ body[data-entry="active"][data-world-view="own"] .orbital{width:min(1040px,100%,
 /* Search lives beside Profile, but browsing and profile editing remain separate. */
 .header-actions{display:flex;align-items:center;gap:8px}
 .header-actions[hidden]{display:none}
-body[data-world-view="community"] #started-content>.world-actions:has(#discovery-return[hidden]){display:none}
+#started-content>.world-actions:not(:has(>button:not([hidden]))){display:none}
 body[data-world-view="community"] .world-heading{padding-top:18px}
 .visitor-places summary span{color:#bdbbb5;font-size:.8em;margin-inline-start:6px}
 .visitor-places ul{list-style:none;margin:0;padding:0 0 8px}
@@ -1096,9 +1096,6 @@ body[data-entry="active"][data-world-view="seed"] .planet canvas[data-full-orbit
  }
  body[data-entry="active"][data-world-view="seed"] .chapter-leader{opacity:.52}
  body[data-entry="active"][data-world-view="seed"] #started-content>.world-actions{gap:15px;margin-top:5px}
- body[data-entry="active"][data-world-view="seed"] #community-open{
-  border-color:transparent;background:transparent;color:#e4e0d8;padding-inline:10px;
- }
 }
 
 /* Keep the desktop composition wide without stretching the square drawing
@@ -1161,10 +1158,6 @@ body[data-entry="active"][data-world-view="seed"] .scene::before{
  }
  body[data-entry="active"][data-world-view="seed"] #started-content>.world-actions{gap:14px;margin-top:8px}
  body[data-entry="active"][data-world-view="seed"] #studio-open{border-radius:999px;padding-inline:17px}
- body[data-entry="active"][data-world-view="seed"] #community-open{
-  border-color:transparent;background:transparent;padding-inline:12px;color:#d5d2cc;
- }
- body[data-entry="active"][data-world-view="seed"] #community-open:hover{color:#fff;text-decoration:underline;text-underline-offset:4px}
  body[data-entry="active"][data-world-view="seed"] #world-status[data-passive]{
   clip-path:inset(50%);position:absolute;width:1px;height:1px;overflow:hidden;white-space:nowrap;
  }
@@ -1208,3 +1201,19 @@ body[data-entry="active"][data-world-view="community"] .planet canvas{
   mask-image:linear-gradient(#000 0 46%,#000e 58%,#0008 76%,transparent 92%);
  }
 }
+
+/* The planet name is navigation, not a second creation button. */
+.profile-planet-link{border:0;padding:0;background:none;color:inherit;font:inherit;text-align:start;text-decoration:underline;text-underline-offset:3px;cursor:pointer;overflow-wrap:anywhere;min-height:32px}
+@media(pointer:coarse){.profile-planet-link{min-height:44px}}
+
+/* Discovery is a list of destinations. Search stays in the header. */
+.community-list:has(.community-world-card){display:grid;grid-template-columns:1fr;gap:9px}
+.community-world-card{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:14px;width:100%;padding:13px 15px;background:#141413;border:1px solid #33312e;border-radius:10px;text-align:left;color:#f4f0e8;cursor:pointer}
+.community-world-card:is(:hover,:focus-visible){background:#1b1a19;border-color:#68635b}
+.community-world-card .directory-orb{float:none;margin:0}
+.community-world-copy{min-width:0;display:grid;gap:2px;overflow-wrap:anywhere}
+.community-world-copy strong{font:400 25px/1.05 var(--serif)}
+.community-world-owner{font-size:12px;color:#c8c4bd}
+.community-world-work{margin-top:4px;font-size:12px;color:#e1d9c8}
+.community-world-chevron{font-size:23px;color:#a9a49b}
+.community-local-note{margin-bottom:0}
