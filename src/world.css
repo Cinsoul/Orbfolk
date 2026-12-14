@@ -1042,3 +1042,81 @@ body[data-entry="active"][data-world-view="seed"] .planet canvas[data-full-orbit
   border-color:transparent;background:transparent;color:#e4e0d8;padding-inline:10px;
  }
 }
+
+/* Keep the desktop composition wide without stretching the square drawing
+   surface or changing its half-height screen coordinates for hit targets. */
+@media(min-width:960px) and (pointer:fine){
+ body[data-entry="active"][data-world-view="seed"] .orbital{
+  width:min(1720px,calc(100vw - 24px));align-self:center;
+ }
+}
+
+/* Distant starlight is fixed to the scene, not to the rotating surface.
+   Decorative only; no motion, new requests, or pointer targets. */
+body[data-entry="active"][data-world-view="seed"] .scene{position:relative;isolation:isolate}
+body[data-entry="active"][data-world-view="seed"] .scene::before{
+ content:"";position:absolute;z-index:-1;pointer-events:none;
+ top:0;left:50%;transform:translateX(-50%);width:min(1720px,calc(100vw - 24px));height:min(420px,57vh);
+ background:radial-gradient(circle at 5% 19%,rgb(229 232 242 / 0.33) 0 0.60px,transparent 1.25px),
+   radial-gradient(circle at 9% 44%,rgb(229 232 242 / 0.42) 0 0.90px,transparent 1.55px),
+   radial-gradient(circle at 13% 29%,rgb(229 232 242 / 0.27) 0 0.50px,transparent 1.15px),
+   radial-gradient(circle at 17% 10%,rgb(229 232 242 / 0.22) 0 0.60px,transparent 1.25px),
+   radial-gradient(circle at 19% 52%,rgb(229 232 242 / 0.29) 0 0.60px,transparent 1.25px),
+   radial-gradient(circle at 23% 32%,rgb(229 232 242 / 0.51) 0 0.80px,transparent 1.45px),
+   radial-gradient(circle at 27% 17%,rgb(229 232 242 / 0.31) 0 0.55px,transparent 1.20px),
+   radial-gradient(circle at 30% 41%,rgb(229 232 242 / 0.22) 0 0.55px,transparent 1.20px),
+   radial-gradient(circle at 35% 12%,rgb(229 232 242 / 0.28) 0 0.60px,transparent 1.25px),
+   radial-gradient(circle at 38% 31%,rgb(229 232 242 / 0.29) 0 0.55px,transparent 1.20px),
+   radial-gradient(circle at 62% 24%,rgb(229 232 242 / 0.25) 0 0.55px,transparent 1.20px),
+   radial-gradient(circle at 66% 13%,rgb(229 232 242 / 0.31) 0 0.55px,transparent 1.20px),
+   radial-gradient(circle at 70% 35%,rgb(229 232 242 / 0.38) 0 0.65px,transparent 1.30px),
+   radial-gradient(circle at 74% 16%,rgb(229 232 242 / 0.46) 0 0.85px,transparent 1.50px),
+   radial-gradient(circle at 79% 39%,rgb(229 232 242 / 0.28) 0 0.55px,transparent 1.20px),
+   radial-gradient(circle at 83% 24%,rgb(229 232 242 / 0.29) 0 0.55px,transparent 1.20px),
+   radial-gradient(circle at 87% 51%,rgb(229 232 242 / 0.44) 0 1.00px,transparent 1.65px),
+   radial-gradient(circle at 91% 28%,rgb(229 232 242 / 0.42) 0 0.62px,transparent 1.27px),
+   radial-gradient(circle at 94% 13%,rgb(229 232 242 / 0.23) 0 0.55px,transparent 1.20px),
+   radial-gradient(circle at 97% 40%,rgb(229 232 242 / 0.35) 0 0.65px,transparent 1.30px);
+}
+@media(max-width:690px) and (orientation:portrait){
+ body[data-entry="active"][data-world-view="seed"] .scene::before{
+  width:calc(100vw - 20px);height:204px;
+  background:radial-gradient(circle at 8% 23%,rgb(229 232 242 / 0.37) 0 0.65px,transparent 1.30px),
+   radial-gradient(circle at 14% 43%,rgb(229 232 242 / 0.41) 0 0.65px,transparent 1.30px),
+   radial-gradient(circle at 19% 13%,rgb(229 232 242 / 0.28) 0 0.55px,transparent 1.20px),
+   radial-gradient(circle at 25% 29%,rgb(229 232 242 / 0.23) 0 0.55px,transparent 1.20px),
+   radial-gradient(circle at 74% 20%,rgb(229 232 242 / 0.32) 0 0.55px,transparent 1.20px),
+   radial-gradient(circle at 82% 31%,rgb(229 232 242 / 0.26) 0 0.55px,transparent 1.20px),
+   radial-gradient(circle at 89% 17%,rgb(229 232 242 / 0.45) 0 0.65px,transparent 1.30px),
+   radial-gradient(circle at 93% 42%,rgb(229 232 242 / 0.32) 0 0.55px,transparent 1.20px);
+ }
+}
+
+/* Particle desktop controls live below the art, not on top of the globe. */
+@media(min-width:960px) and (pointer:fine){
+ body[data-entry="active"][data-world-view="seed"] .planet{
+  height:min(calc((100vw - 24px) / 2),860px,max(280px,calc(100svh - 280px)));
+  aspect-ratio:auto;
+ }
+ body[data-entry="active"][data-world-view="seed"] .walker-art{
+  height:auto;aspect-ratio:2;inset:0 auto auto 0;
+ }
+ body[data-entry="active"][data-world-view="seed"] #started-content>.world-actions{gap:14px;margin-top:8px}
+ body[data-entry="active"][data-world-view="seed"] #studio-open{border-radius:999px;padding-inline:17px}
+ body[data-entry="active"][data-world-view="seed"] #community-open{
+  border-color:transparent;background:transparent;padding-inline:12px;color:#d5d2cc;
+ }
+ body[data-entry="active"][data-world-view="seed"] #community-open:hover{color:#fff;text-decoration:underline;text-underline-offset:4px}
+ body[data-entry="active"][data-world-view="seed"] #world-status[data-passive]{
+  clip-path:inset(50%);position:absolute;width:1px;height:1px;overflow:hidden;white-space:nowrap;
+ }
+ body[data-entry="active"][data-world-view="seed"] #world-chapter{
+  height:30px;padding-inline:9px;gap:6px;background:#0c0d0ded;
+  border:1px solid #ffffff29;border-radius:999px;color:#f3f0ea;font-size:11px;
+ }
+ body[data-entry="active"][data-world-view="seed"] #world-chapter[data-landmark]{pointer-events:auto;cursor:pointer}
+ body[data-entry="active"][data-world-view="seed"] #world-chapter[data-landmark]:hover{border-color:#ffffff73;background:#161718}
+ body[data-entry="active"][data-world-view="seed"] #world-chapter:focus-visible{outline:2px solid #fff;outline-offset:3px}
+ body[data-entry="active"][data-world-view="seed"] .campus-pin[data-captioned] span{opacity:0}
+ body[data-entry="active"][data-world-view="seed"] .chapter-leader{background:#aaa494;opacity:.58}
+}

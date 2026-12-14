@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {dragOrbit,planetFrame,wrapOrbitAngle,surfaceDot,makeSurface} from '../src/particle-surface.js';
-import {DEFAULT_PLANET_ZOOM as home,PLANET_ZOOM_MIN as min,PLANET_ZOOM_MAX as max,zoomedPlanetFrame,setPlanetZoom} from '../src/planet-zoom.js';
+import {DEFAULT_PLANET_ZOOM as home,planetHomeZoom,PLANET_ZOOM_MIN as min,PLANET_ZOOM_MAX as max,zoomedPlanetFrame,setPlanetZoom} from '../src/planet-zoom.js';
 import {STARTER_BUILDINGS,projectedSite} from '../src/planet-construction.js';
 import {pickSurface} from '../src/surface-walk.js';
 import {sphericalLandmarkGeometry} from '../src/landmark-state.js';
@@ -57,4 +57,46 @@ test('portrait chapter plaque tracks its anchor below the old half-height cutoff
  assert.ok(old.top+20<anchor.y);
  assert.ok(tall.top>=anchor.y);
  assert.ok(tall.top+20<277);
+});
+
+test('desktop wide framing preserves both sides during zoom and keeps the whole default globe',()=>{
+ for(const width of [936,1160,1416,1720])for(const lens of [0,1]){
+  const height=width/2, options={orbitHeight:height,wide:true};
+  const base=planetFrame(width,2.3,-1.24,false,true,lens,true);
+  const overview=zoomedPlanetFrame(base,home,width,options);
+  assert.ok(overview.cy-overview.r>0&&overview.cy+overview.r<height);
+  let view=home;
+  for(const scale of [min,max,1.2,.83,max,1]){
+   view=setPlanetZoom(view,base,width,height,scale,{x:8,y:4},{x:width-8,y:-18},{fullOrbit:true,wide:true});
+   const frame=zoomedPlanetFrame(base,view,width,options);
+   assert.ok(frame.c-frame.r>=15&&frame.c+frame.r<=width-15,'side gutters');
+   assert.ok(frame.cy-frame.r>6,'top gutter');
+   if(scale<=1)assert.ok(frame.cy+frame.r<=height);
+   const [x]=frame.project(Math.cos(2.3+.11*lens),0,Math.sin(2.3+.11*lens));
+   assert.ok(Math.abs(x-frame.c-frame.r)<1e-7,'uniform sphere projection');
+   if(scale===max)assert.ok(2*frame.r>=width*.87&&frame.cy+frame.r>height);
+  }
+ }
+});
+
+test('desktop chapter label keeps a short leader when near placements are blocked',async()=>{
+ const {founderPlaquePosition}=await import('../src/landmark-route.js');
+ const anchor={x:235,y:120},blockers=[{left:166,top:91,right:286,bottom:162}];
+ const pos=founderPlaquePosition(anchor,520,76,blockers,240,30);
+ assert.ok(pos);
+ assert.ok(Math.hypot(pos.joinX-anchor.x,pos.joinY-anchor.y)<=56);
+ assert.ok(pos.top+30<=88||pos.top>=165||pos.left>=289||pos.left+76<=163);
+});
+
+test('desktop Particle opens close while mobile keeps its original framing',()=>{
+ const width=1416,height=680,opts={orbitHeight:height,wide:true};
+ const base=planetFrame(width,0,.376,false,true,0,true);
+ const close=planetHomeZoom(true);
+ assert.equal(planetHomeZoom(false),home);
+ assert.ok(close.scale>1&&close.scale<max);
+ const near=zoomedPlanetFrame(base,close,width,opts);
+ const overview=zoomedPlanetFrame(base,home,width,opts);
+ assert.ok(near.r>overview.r*1.8);
+ assert.ok(near.cy-near.r>0&&near.c-near.r>15&&near.c+near.r<width-15);
+ assert.ok(near.cy+near.r>height&&overview.cy+overview.r<height);
 });
