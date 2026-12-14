@@ -2,6 +2,7 @@ import {DEFAULT_PLANET_ZOOM,DESKTOP_PARTICLE_HOME,planetHomeZoom,PLANET_ZOOM_MIN
 import {mountReleaseTask} from './release-task-view.js';
 import {paintParticleTerrain,paintChapterInset,particleFloorRadius,founderFootPlacement} from './particle-terrain.js';
 import {paintStudioExplorer,paintPlanetExplorer} from './studio-explorer.js';
+import {mountAvatarLibrary} from './avatar-library.js';
 import {mountCollaborationDesk} from './collaboration-desk.js';
 import {paintExhibit,landmarkCopy,ARTHERA_WEBSITE,FEATURED_EXHIBIT} from './exhibit.js';
 import {BUILD_KITS,buildingBlueprint,parseBuildingBlueprint} from './building-blueprint.js';
@@ -45,6 +46,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  const flowerWork=publishedWork(FIRST_WORLD,'aria-code');
  const surfaceTeam=mountSurfaceCrew(viewport,selectSurfaceWorker);
  const residentArt=by('resident-walker');
+ let previewSilhouette=null;
  let selectedSurfaceWorker=null,crewDelivery=null,crewRunVersion=0,crewCardKey='';
  const faces=[
   {tag:'2022 · London',title:'Bayes Business School',copy:'I started studying Business with Finance.',rgb:[255,255,255]},
@@ -297,7 +299,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
      particleAvatarRequested=true;
      createParticleAvatar(asset('./founder/particle-mesh.mjs'),()=>draw()).then(avatar=>{particleAvatar=avatar;draw();}).catch(error=>console.warn("Particle 3D unavailable; using the illustrated explorer.",error));
    }
-   const freeResident=started&&mode==='own'&&!walking;
+   const freeResident=started&&!walking&&(mode==='own'||(mode==='community'&&Boolean(active?.avatar.appearance?.silhouette)));
    by('walker-position').toggleAttribute('hidden',role!=='community'||freeResident);
    if(role==='default'){
      drawWelcomeWalker(art,globe);
@@ -528,7 +530,9 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    else delete residentArt.dataset.direction;
    if(visible){
      const look=appearance(active.avatar.appearance);
-     paintPlanetExplorer(ctx,globe,ownGround,{...look,outfit:active.avatar.outfit},{feet,arm,bob});
+     const silhouette=(mode==='own'?previewSilhouette:null)??look.silhouette??'scout';
+     residentArt.dataset.silhouette=silhouette;
+     paintPlanetExplorer(ctx,globe,ownGround,{...look,silhouette,outfit:active.avatar.outfit},{feet,arm,bob});
    }
    if(ownWalk&&!ownWalk.idle&&walkingOwn()){
      const [x,y,depth]=globe.project(...ownWalk.journey.goal);
@@ -940,7 +944,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    const glasses={round:'M-8 1a3 3 0 1 0 6 0a3 3 0 1 0-6 0M2 1a3 3 0 1 0 6 0a3 3 0 1 0-6 0M-2 1h4',square:'M-8-2h6v6h-6zM2-2h6v6h-6zM-2 1h4'};
    if(glasses[look.glasses])path(glasses[look.glasses],{fill:'none',stroke:'#252324','stroke-width':'1.1'});
  }
- function readLook(){return appearance({hair:by('hair-input').value,glasses:by('glasses-input').value,skin:by('skin-input').value});}
+ function readLook(){return appearance({silhouette:owned?.avatar.appearance?.silhouette,hair:by('hair-input').value,glasses:by('glasses-input').value,skin:by('skin-input').value});}
  const styleCards={quiet:['Quiet white','Fine, sharply lit grains'],tide:['Tide','Slow, blue particle bands'],ember:['Ember','Warm, coarse grains'],mist:['Stardust','Soft, drifting edges']};
  let draftStyle=null, initialStyle=null, previewPhase=0, previewHandle=0, previewPoints=[], previewSeed=-1;
  const styleCanvas=by('style-canvas');
@@ -1477,7 +1481,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
   by('world-input').value=owned?.name??'';by('rule-input').value=owned?.rule??'orbit';
   by('studio-initial-name').hidden=Boolean(owned);
   by('avatar-name').value=owned?.avatar.name??profileDraft?.name??'';by('outfit-input').value=owned?.avatar.outfit??'sand';
-  const look=appearance(owned?.avatar.appearance);for(const k of Object.keys(look))by(k+'-input').value=look[k];previewLook();
+  const look=appearance(owned?.avatar.appearance);for(const k of ['hair','glasses','skin'])by(k+'-input').value=look[k];previewLook();
   initialStyle=owned?(owned.style??null):planetStyle(planetPresets.quiet);previewPhase=0;
   by('style-json').value='';by('style-brief-value').value='';by('style-brief-label').hidden=true;
   setStudioStyle(initialStyle);
@@ -1587,6 +1591,25 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    if(profile.open||!discoveryProfile)return;
    const source=discoveryProfile;discoveryProfile=null;
    if(source==='search')openFinder(true);else openCommunity(true);
+ });
+ mountAvatarLibrary({
+   read:button=>{
+     const editable=button.id==='own-avatar-library'&&mode==='own'&&Boolean(owned);
+     return {editable,look:editable?{...appearance(owned.avatar.appearance),outfit:owned.avatar.outfit}:{}};
+   },
+   preview:id=>{if(mode==='own'&&owned){previewSilhouette=id;draw();}},
+   commit:id=>{
+     if(mode!=='own'||!owned)return false;
+     persist({...owned,avatar:{...owned.avatar,appearance:appearance({...owned.avatar.appearance,silhouette:id})}});
+     active=owned;
+     leaveProfile();
+     notice(disk?'Your look is saved on this device. Nothing was published.':'Your look is available for this session. Nothing was published.');
+     return true;
+   },
+   end:saved=>{
+     previewSilhouette=null;draw();scheduleIdle();
+     if(saved)(by('avatar-hit').hidden?canvas:by('avatar-hit')).focus({preventScroll:true});
+   }
  });
  by('avatar-hit').onclick=e=>{
   // A reduced-motion walk can put the button under the finger before the
