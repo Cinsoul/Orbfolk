@@ -307,7 +307,6 @@ body[data-entry="intro"] .intro-action{margin:0;padding-inline:8px;flex:none;wid
 .name-check{margin:-5px 0 12px;color:#bcb6ae;font-size:11px}
 .name-check[data-conflict="true"]{color:#f1bd94}
 
-#host-artwork{image-rendering:pixelated}
 body[data-entry="active"] .world-heading{margin-bottom:clamp(18px,3.2svh,38px)}
 
 /* Enlarge the stage rather than zooming the canvas. The terrain keeps its
