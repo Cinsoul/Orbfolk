@@ -1,5 +1,5 @@
 // Only the Particle founder world requests this optional WebGL layer.
-// The project's original SVG explorer stays available if WebGL or the asset fails.
+// If WebGL or the asset fails, the world remains usable without the avatar.
 const DIM=192, SPAN=3.2, CENTER=1.13, CELL=.027, HIP=.696, KNEE=.465, ANKLE=.245;
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 
