@@ -48,3 +48,13 @@ test('turned-around visible landmark geometry clears the top, and lower surface 
   assert.ok(makeSurface(170).some((p,i)=>{const d=surfaceDot(p,far,'orbit',far.c,i);return d&&d.y>far.cy&&d.bucket>0;}));
  }
 });
+
+test('portrait chapter plaque tracks its anchor below the old half-height cutoff',async()=>{
+ const {founderPlaquePosition}=await import('../src/landmark-route.js');
+ const anchor={x:110,y:222};
+ const old=founderPlaquePosition(anchor,370,52,[]);
+ const tall=founderPlaquePosition(anchor,370,52,[],277);
+ assert.ok(old.top+20<anchor.y);
+ assert.ok(tall.top>=anchor.y);
+ assert.ok(tall.top+20<277);
+});
