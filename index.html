@@ -701,7 +701,7 @@
    <button class="text-action" id="public-find-existing" type="button">Find a published profile</button>
   </div>
   <div class="public-step-actions" id="public-curate-actions" hidden>
-   <button class="primary" id="public-continue" type="button">Prepare public file</button>
+   <button class="primary" id="public-continue" type="button">Continue to public details</button>
    <button class="text-action" id="public-return-to-visitor" type="button">Back to visitor view</button>
   </div>
  </section>
@@ -723,20 +723,30 @@
   </div>
  </section>
  <section id="public-download-next" class="public-download-next" aria-labelledby="submission-title" hidden>
-   <p class="soft">Nothing was sent. A maintainer reviews the content before your world can appear in Orbfolk.</p>
-   <label>Data you selected for review<textarea id="review-public-data" readonly rows="4" spellcheck="false"></textarea></label>
-   <p class="soft"><strong>GitHub requests are public.</strong> Copy this data only if you want it visible on GitHub. Paste it into the review form and send it there. No fork or pull request is needed.</p>
+   <section class="public-card-preview review-visitor-card" id="review-visitor-card" aria-labelledby="review-world-name">
+    <div class="identity-cover" aria-hidden="true"><canvas width="640" height="288"></canvas><div class="identity-avatar"></div></div>
+    <div class="review-visitor-content">
+     <p class="folio">VISITOR PREVIEW</p>
+     <h3 id="review-world-name"></h3>
+     <p id="review-world-byline" class="soft"></p>
+     <p id="review-world-bio" hidden></p>
+     <nav id="review-world-social" class="profile-social" aria-label="Selected public social links" hidden></nav>
+     <ul id="review-world-places" class="review-world-places" aria-label="Selected public landmarks" hidden></ul>
+    </div>
+   </section>
+   <p class="soft review-public-notice" id="review-public-notice"><strong>Nothing has been sent.</strong> The GitHub request will be public when you send it. Orbfolk lists your world only after a maintainer reviews and publishes it.</p>
    <div class="public-step-actions">
-    <button type="button" class="primary" id="review-public-copy">Copy for review</button>
-    <a id="review-public-form" class="read-link" target="_blank" rel="noopener noreferrer">Open review form on GitHub ↗</a>
+    <a id="review-public-form" class="primary" target="_blank" rel="noopener noreferrer" aria-describedby="review-public-notice">Copy &amp; open review form ↗</a>
    </div>
    <p id="review-public-status" class="soft" role="status"></p>
-   <details class="landmark-disclosure">
-    <summary>Send privately or use a pull request</summary>
-    <p class="soft">Download only the data you selected. You can share it privately with a maintainer yourself, or open a pull request at this path:</p>
+   <details id="review-advanced" class="landmark-disclosure">
+    <summary>Advanced · JSON and download</summary>
+    <p class="soft">Use this if you prefer to send the selected data privately or open a pull request yourself.</p>
+    <label>Selected public data<textarea id="review-public-data" readonly rows="4" spellcheck="false"></textarea></label>
     <code id="public-next-path"></code>
     <div class="public-step-actions">
-     <button type="button" class="secondary" id="review-public-file">Download public JSON</button>
+     <button type="button" class="text-action" id="review-public-copy">Copy JSON</button>
+     <button type="button" class="secondary" id="review-public-file">Download JSON</button>
      <a href="https://github.com/Cinsoul/Orbfolk/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer" class="read-link">GitHub contribution guide ↗</a>
     </div>
    </details>

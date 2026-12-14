@@ -2133,21 +2133,46 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    reviewCandidate=candidate;
    by('review-public-data').value=JSON.stringify(candidate,null,2);
    by('review-public-form').href=WORLD_REVIEW_FORM;
-   by('review-public-status').textContent='';
+   by('review-public-status').textContent='';by('review-advanced').open=false;
    by('public-next-path').textContent='community/characters/'+candidate.id+'.json';
+   const world=communityWorld(candidate);
+   paintIdentity(by('review-visitor-card'),world,world.avatar);
+   by('review-world-name').textContent=candidate.world.name;
+   by('review-world-byline').textContent=candidate.name+' · @'+candidate.id;
+   const bio=by('review-world-bio');bio.textContent=candidate.bio;bio.hidden=!candidate.bio;
+   paintSocial(by('review-world-social'),candidate.links);
+   const places=by('review-world-places');places.replaceChildren();
+   for(const item of candidate.world.buildings??[]){
+     const line=document.createElement('li'),building=document.createElement('strong');
+     building.textContent=item.name;line.append(building);
+     if(item.exhibit){
+       const work=document.createElement('span');work.textContent=item.exhibit.title;line.append(work);
+     }
+     places.append(line);
+   }
+   places.hidden=!places.children.length;
    showPublicationStep('handoff');
  }
- by('review-public-copy').onclick=async()=>{
+ async function copyReviewData(fromForm){
    if(!reviewCandidate)return;
    const field=by('review-public-data'),value=field.value;
+   const current=()=>submission.open&&publicStep==='handoff'&&reviewCandidate&&field.value===value;
    try{
      await navigator.clipboard.writeText(value);
-     if(submission.open&&reviewCandidate&&value===field.value)
-       by('review-public-status').textContent='Copied. Nothing has been sent.';
+     if(current())by('review-public-status').textContent=fromForm
+       ?'Copied. Paste the data into GitHub, then send the request.':'Copied. Nothing has been sent.';
    }catch{
-     if(submission.open){field.focus();field.select();by('review-public-status').textContent='Copy the selected world data.';}
+     if(current()){
+       by('review-advanced').open=true;
+       if(!fromForm){field.focus();field.select();}
+       by('review-public-status').textContent='Could not copy automatically. Copy the JSON from Advanced and paste it into the form.';
+     }
    }
- };
+ }
+ // The link remains a normal, accessible new-tab navigation. The review data
+ // stays in the clipboard, never in the URL or an automatic network request.
+ by('review-public-form').onclick=()=>{void copyReviewData(true);};
+ by('review-public-copy').onclick=()=>{void copyReviewData(false);};
  by('review-public-file').onclick=()=>{if(reviewCandidate)writeFile(reviewCandidate,reviewCandidate.id+'.json',true);};
  submissionForm.oninput=previewPublic;
  submissionForm.onsubmit=e=>{
