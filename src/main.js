@@ -36,6 +36,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  const canvas=document.getElementById('sphere'), canvasCtx=canvas.getContext('2d');
  const viewport=canvas.closest('.planet'), exhibitPins=new Map();
  let workArrivalFrame=0,workArrivalTimer=0,workArrivalPin=null;
+ let visitorEntrance=null,visitorEntranceTimer=0;
  // Programmatic focus restoration is not evidence of keyboard navigation.
  document.addEventListener('pointerdown',()=>{delete viewport.dataset.keyboardFocus;},true);
  document.addEventListener('keydown',e=>{
@@ -860,7 +861,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    pause();turn=(i+.1)*unit;show(i,true);draw();
  }
  function render(m,w=null,publicRecord=null,landingPlot=null){
-  clearWorkArrival();
+  clearWorkArrival();clearVisitorEntrance();
   // Give a newly opened private world a stable camera for direct controls.
   if(m==='own'&&mode!=='own'||m==='seed')pause();
   manualSurvey=false;corridorLens=0;viewZoom=homeZoom(m);pinch=null;zoomPointers.clear();grab=null;
@@ -895,6 +896,11 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
     turn=workArrivalCamera(customSite(landing.building),{turn,tilt,viewZoom,corridorLens}).turn;
   }
   syncExhibitPins();syncRouteStudio();show(landing?norm(Math.floor(turn/unit)):0);draw();restart();scheduleIdle();
+  if(landing){
+    const pin=exhibitPins.get(landing.id);
+    if(pin)visitorEntrance={pin,title:landing.exhibit?.title??landing.text,original:landing.text};
+    showVisitorEntrance();
+  }
  }
  const walkerPalette={sand:['#fff0ca','#f1cf9d','#a780b9'],moss:['#efebd4','#9de1ac','#497c65'],lilac:['#fff0e8','#c9bdff','#7957ad']};
  const skinColours={porcelain:'#fff0ca',warm:'#dba174',brown:'#a26b4a',deep:'#69422e'};
@@ -1286,6 +1292,31 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    }catch(error){by('first-work-error').textContent=error.message;}
  };
 
+ function clearVisitorEntrance(){
+   clearTimeout(visitorEntranceTimer);visitorEntranceTimer=0;
+   if(!visitorEntrance)return;
+   const {pin,original}=visitorEntrance;
+   delete pin.dataset.visitorEntrance;
+   pin.firstElementChild.textContent=original;
+   visitorEntrance=null;
+ }
+ function showVisitorEntrance(){
+   if(!visitorEntrance||visitorEntranceTimer||document.hidden)return;
+   const {pin,title}=visitorEntrance;
+   if(pin.hidden||!pin.isConnected){clearVisitorEntrance();return;}
+   pin.dataset.visitorEntrance='true';
+   pin.firstElementChild.textContent=title;
+   visitorEntranceTimer=setTimeout(clearVisitorEntrance,4000);
+ }
+ document.addEventListener('visibilitychange',()=>{
+   if(document.hidden){if(visitorEntranceTimer)clearVisitorEntrance();}
+   else showVisitorEntrance();
+ });
+ // Let the visitor take over immediately without creating a second click target.
+ viewport.addEventListener('pointerdown',e=>{
+   if(!visitorEntrance?.pin.contains(e.target))clearVisitorEntrance();
+ },{capture:true});
+ viewport.addEventListener('wheel',clearVisitorEntrance,{passive:true});
  function clearWorkArrival(){
    if(workArrivalFrame)cancelAnimationFrame(workArrivalFrame);
    if(workArrivalTimer)clearTimeout(workArrivalTimer);
@@ -1496,7 +1527,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
      pin.setAttribute('aria-label','Enter '+part.text);
      pin.setAttribute('aria-haspopup','dialog');
      label.textContent=part.text;pin.append(label);viewport.append(pin);
-     pin.onclick=()=>showExhibit(part);
+     pin.onclick=()=>{clearVisitorEntrance();showExhibit(part);};
      exhibitPins.set(part.id,pin);
    }
  }
