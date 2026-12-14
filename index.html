@@ -81,9 +81,12 @@
     <button class="text-action" id="discovery-return" type="button" hidden>Back to other worlds</button>
   </div>
   <p class="world-status" role="status" id="world-status"></p>
-  <section class="first-building" id="first-building" hidden aria-label="Add your first building">
-   <div><strong>Give your world its first landmark</strong><p>A place you studied, a team you built, or something you made.</p></div>
-   <button class="secondary" type="button" id="first-building-open">Add a landmark</button>
+  <section class="first-building" id="first-building" hidden aria-label="Give your world its first landmark">
+   <div><strong>Put your first work on the map</strong><p>Add a link and give visitors a place to discover it.</p></div>
+   <div class="first-building-actions">
+    <button class="primary" type="button" id="first-work-open" aria-haspopup="dialog">Add a work</button>
+    <button class="text-action" type="button" id="first-building-open">Build without a link</button>
+   </div>
   </section>
   <section class="route-studio" id="creative-walk-preview" hidden aria-label="Unsaved route proposal">
     <p id="creative-walk-status" role="status">Preview only. Nothing has been saved.</p>
@@ -783,6 +786,17 @@
    <p id="local-crew-error" class="error" role="status"></p><button type="submit" class="primary">Add worker</button>
   </fieldset>
  </form></dialog>
+ <dialog id="first-work-dialog" aria-labelledby="first-work-title">
+  <form id="first-work-form" novalidate>
+   <div class="dialog-head"><p class="folio">YOUR PLANET</p><button type="button" class="text-action" data-close="first-work-dialog">Close</button></div>
+   <h2 id="first-work-title">Add your first work</h2>
+   <p class="soft">Paste a website, GitHub project, or YouTube video. We’ll place a gallery on an open spot.</p>
+   <label>Public work link<input id="first-work-url" type="url" maxlength="240" required placeholder="https://" autocomplete="off"></label>
+   <label>Title <span class="soft">· optional</span><input id="first-work-name" maxlength="64" placeholder="Leave blank to use the link name"></label>
+   <p id="first-work-error" class="error" role="alert"></p>
+   <div class="profile-actions"><button class="primary" type="submit" id="first-work-save">Place on my planet</button><span class="soft">Saves here only. Not published.</span></div>
+  </form>
+ </dialog>
  <dialog id="building-dialog" aria-labelledby="building-title"><form id="building-form">
  <div class="dialog-head"><p class="folio">LOCAL BUILDING STUDIO</p><button data-close="building-dialog" type="button" class="text-action">Close</button></div>
  <h2 id="building-title">Design a building</h2><p class="soft" id="building-intro">Pick a design, give it a name, and place it on your world.</p>

@@ -5,14 +5,14 @@ import {paintParticleTerrain,paintChapterInset,particleFloorRadius,founderFootPl
 import {paintStudioExplorer,paintPlanetExplorer} from './studio-explorer.js';
 import {avatarEntry,mountAvatarLibrary} from './avatar-library.js';
 import {mountCollaborationDesk} from './collaboration-desk.js';
-import {paintExhibit,landmarkCopy,ARTHERA_WEBSITE,FEATURED_EXHIBIT} from './exhibit.js';
+import {paintExhibit,landmarkCopy,firstWorkExhibit,ARTHERA_WEBSITE,FEATURED_EXHIBIT} from './exhibit.js';
 import {BUILD_KITS,buildingBlueprint,parseBuildingBlueprint} from './building-blueprint.js';
 import {crewAction,crewMember,crewTask,CREW_LIMIT} from './crew-action.js';
 import {mountSurfaceCrew,CREW_STATIONS} from './surface-crew.js';
 import {initWorkshopCrew} from './workshop-crew.js';
 import {TASK_ROLES,TASK_TOOLS} from './workshop-delivery.js';
-import {rememberSurface,returnToSurface,landmarkVisitCamera,rememberLandmarkSurvey,approachLandmarkCamera,terrainFoundation,drawCampusOnTerrain,sphericalLandmarkGeometry,paintSphericalLandmark,landmarkGarden,paintLandmarkGarden,adjacentGardenTargets,campusDoorTarget} from './landmark-state.js';
-import {LANDMARKS,CHAPTER_LANDMARKS,publicLandmarkAt,publicLandmarkLink,publicWorkAt,publicWorkLink,workshopBrief,FOUNDER_CHAPTERS,featuredFounderChapter,founderPlaquePosition} from './landmark-route.js';
+import {rememberSurface,returnToSurface,landmarkVisitCamera,rememberLandmarkSurvey,approachLandmarkCamera,workArrivalCamera,terrainFoundation,drawCampusOnTerrain,sphericalLandmarkGeometry,paintSphericalLandmark,landmarkGarden,paintLandmarkGarden,adjacentGardenTargets,campusDoorTarget} from './landmark-state.js';
+import {LANDMARKS,CHAPTER_LANDMARKS,publicLandmarkAt,publicLandmarkLink,publicWorkAt,publicWorkLink,sharedWorldLandingPlot,workshopBrief,FOUNDER_CHAPTERS,featuredFounderChapter,founderPlaquePosition} from './landmark-route.js';
 import {bayesViewer} from './bayes-viewer.js';
 import {ZONES,CAPACITY,surfaceItems,pageItems,appearance,publicCharacter} from './world-zones.js';
 import {FIRST_WORLD,WORLD_FLOWS,directoryPage,findPublicWorlds,publicWorldAt,publicWorldLink,discoveryVisibility,directoryWorldId,readWorldFollowing} from './world-directory.js';
@@ -35,6 +35,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  const asset=path=>new URL(path,import.meta.url).href;
  const canvas=document.getElementById('sphere'), canvasCtx=canvas.getContext('2d');
  const viewport=canvas.closest('.planet'), exhibitPins=new Map();
+ let workArrivalFrame=0,workArrivalTimer=0,workArrivalPin=null;
  // Programmatic focus restoration is not evidence of keyboard navigation.
  document.addEventListener('pointerdown',()=>{delete viewport.dataset.keyboardFocus;},true);
  document.addEventListener('keydown',e=>{
@@ -858,7 +859,8 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  function selectDistrict(i){
    pause();turn=(i+.1)*unit;show(i,true);draw();
  }
- function render(m,w=null,publicRecord=null){
+ function render(m,w=null,publicRecord=null,landingPlot=null){
+  clearWorkArrival();
   // Give a newly opened private world a stable camera for direct controls.
   if(m==='own'&&mode!=='own'||m==='seed')pause();
   manualSurvey=false;corridorLens=0;viewZoom=homeZoom(m);pinch=null;zoomPointers.clear();grab=null;
@@ -876,7 +878,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
   mode=m;by('orbit-banner').hidden=!started||m==='seed';document.body.dataset.worldView=m;syncExplorerAccess();active=w;displayed=-1;turn=0;phase=0;tilt=.376;
   faces.splice(0,faces.length,...(active?optionsForWorld(active):seedFaces));
   by('world-name').textContent=active?active.name:FIRST_WORLD.world.name;
-  by('first-building').hidden=m!=='own'||!active||active.marks.some(mark=>Boolean(mark.building));
+  by('first-building').hidden=m!=='own'||!active||active.marks.some(mark=>Boolean(mark.building)&&!mark.archived);
   by('world-mode').textContent=m==='seed'?'PERSONAL WORLD':m==='community'?'COMMUNITY WORLD · REVIEWED PROFILE':(disk?'LOCAL STUDIO · SAVED ON THIS DEVICE':'LOCAL STUDIO · NOT SAVED');
   by('studio-open').textContent=mode==='own'?'Edit world':'My world';
   by('world-tools').hidden=!active;by('world-tools').open=mode==='own';
@@ -886,7 +888,13 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
   syncAvatarHitLabel();
   const c=walkerPalette[active?.avatar.outfit??'sand'],g=by('walker-face');
   g.querySelector('circle').setAttribute('fill',skinColours[appearance(active?.avatar.appearance).skin]);paintTraits(walkerTraits,active?.avatar.appearance);g.querySelector(':scope > path').setAttribute('fill',c[1]);g.querySelector('rect').setAttribute('fill',c[2]);g.querySelector('#stride-front').setAttribute('stroke',c[1]);
-  syncExhibitPins();syncRouteStudio();show(0);draw();restart();scheduleIdle();
+  const landing=m==='community'&&Number.isInteger(landingPlot)
+    ?active?.marks.find(mark=>!mark.archived&&mark.building?.plot===landingPlot):null;
+  if(landing){
+    pause();
+    turn=workArrivalCamera(customSite(landing.building),{turn,tilt,viewZoom,corridorLens}).turn;
+  }
+  syncExhibitPins();syncRouteStudio();show(landing?norm(Math.floor(turn/unit)):0);draw();restart();scheduleIdle();
  }
  const walkerPalette={sand:['#fff0ca','#f1cf9d','#a780b9'],moss:['#efebd4','#9de1ac','#497c65'],lilac:['#fff0e8','#c9bdff','#7957ad']};
  const skinColours={porcelain:'#fff0ca',warm:'#dba174',brown:'#a26b4a',deep:'#69422e'};
@@ -1255,6 +1263,65 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    open(buildDialog);previewBuilding();drawPlotMap();announcePlot(null);
  }
  by('first-building-open').onclick=()=>editBuilding(null,{first:true});
+ const firstWorkDialog=by('first-work-dialog'),firstWorkForm=by('first-work-form');
+ const canPlaceFirstWork=()=>mode==='own'&&owned&&!owned.marks.some(mark=>mark.building&&!mark.archived);
+ by('first-work-open').onclick=()=>{
+   if(!canPlaceFirstWork())return;
+   firstWorkForm.reset();by('first-work-error').textContent='';
+   open(firstWorkDialog);by('first-work-url').focus({preventScroll:true});
+ };
+ firstWorkForm.onsubmit=e=>{
+   e.preventDefault();if(!canPlaceFirstWork())return;
+   try{
+     const exhibit=firstWorkExhibit(by('first-work-url').value,by('first-work-name').value);
+     if(owned.marks.length>=CAPACITY)throw Error('Your world is full. Remove an archived object first.');
+     const plot=PLOTS.findIndex((_,i)=>!occupant(owned.marks,i));
+     if(plot===-1)throw Error('There are no open plots.');
+     const building=buildingSpec({...BUILD_KITS.gallery,plot});
+     const mark={id:D.id(),worldId:owned.id,text:exhibit.title,author:owned.avatar.name,kind:'creation',
+       shape:'beacon',archived:false,details:'',building,exhibit};
+     const from={turn,tilt,viewZoom,corridorLens};
+     persist({...owned,marks:[...owned.marks,mark]});
+     close(firstWorkDialog);render('own',owned);revealFirstWork(mark,from);
+   }catch(error){by('first-work-error').textContent=error.message;}
+ };
+
+ function clearWorkArrival(){
+   if(workArrivalFrame)cancelAnimationFrame(workArrivalFrame);
+   if(workArrivalTimer)clearTimeout(workArrivalTimer);
+   if(workArrivalPin)delete workArrivalPin.dataset.newWork;
+   workArrivalFrame=workArrivalTimer=0;workArrivalPin=null;
+ }
+ for(const type of ['pointerdown','keydown'])document.addEventListener(type,()=>{
+   if(workArrivalFrame)clearWorkArrival();
+ },true);
+ function revealFirstWork(mark,from){
+   pause();manualSurvey=false;phase=0;
+   const to=workArrivalCamera(customSite(mark.building),{...from,viewZoom:homeZoom()});
+   const start=performance.now(),pin=exhibitPins.get(mark.id);
+   const apply=state=>{({turn,tilt,corridorLens,viewZoom}=state);draw();};
+   const finish=()=>{
+     workArrivalFrame=0;
+     show(norm(Math.floor(turn/unit)),true);
+     if(pin&&!pin.hidden){
+       workArrivalPin=pin;pin.dataset.newWork='true';
+       workArrivalTimer=setTimeout(clearWorkArrival,2000);
+       pin.focus({preventScroll:true});
+     }else canvas.focus({preventScroll:true});
+   };
+   notice(disk?'Gallery placed on this device. Select its entrance to see your work.':
+     'Gallery placed for this session. Select its entrance to see your work.');
+   if(motion.matches){apply(to);finish();return;}
+   apply(from);canvas.focus({preventScroll:true});
+   function step(now){
+     if(mode!=='own'||exhibitPins.get(mark.id)!==pin){clearWorkArrival();return;}
+     const progress=motion.matches?1:Math.min(1,(now-start)/420);
+     apply(approachLandmarkCamera({...from,viewZoom:to.viewZoom},to,progress));
+     if(progress<1)workArrivalFrame=requestAnimationFrame(step);
+     else finish();
+   }
+   workArrivalFrame=requestAnimationFrame(step);
+ }
  by('build-open').onclick=()=>editBuilding();
  buildingForm.onchange=()=>{previewBuilding();drawPlotMap();announcePlot(null);};
  buildingForm.onsubmit=e=>{
@@ -2312,13 +2379,13 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  }
  by('community-open').onclick=()=>openCommunity();
  by('community-create').onclick=()=>{close(communityDialog);by('studio-open').click();};
- function visitPublished(c,source=null,{openProfileFirst=false}={}){
+ function visitPublished(c,source=null,{openProfileFirst=false,landingPlot=null}={}){
     startExperience();
     close(communityDialog);close(finder);
     lastVisit=source?directoryWorldId(c):null;lastVisitSource=source;
     if(c===FIRST_WORLD){render('seed');notice('Visiting '+FIRST_WORLD.world.name+'.',{passive:true});}
     else{
-     render('community',communityWorld(c),c);
+     render('community',communityWorld(c),c,landingPlot);
      notice('Visiting a reviewed community profile.');
     }
     setPublicAddress(c);by('discovery-return').hidden=!lastVisit;by('discovery-return').textContent=source==='search'?'Back to search':'Back to other worlds';
@@ -2794,7 +2861,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  const fromWork=publicWorkAt(location.href,community);
  const incoming=receivedNoteWorld(location.href,community);
  if(fromLink){
-   visitPublished(fromLink);resize();
+   visitPublished(fromLink,null,{landingPlot:sharedWorldLandingPlot(location.href,community)});resize();
    if(incoming===fromLink){
      history.replaceState(history.state,'',publicWorldLink(location.href,fromLink,community));
      residentNotes.openReceived(by('world-name'));

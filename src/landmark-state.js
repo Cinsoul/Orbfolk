@@ -34,6 +34,12 @@ export function landmarkVisitCamera(id,width,height,previousTurn,previousTilt=.3
  const origin={x:mesh.hit.left,y:mesh.hit.top};
  return {turn,tilt,corridorLens:0,viewZoom:setPlanetZoom(DEFAULT_PLANET_ZOOM,base,width,height,1.23,origin,target,{fullOrbit:true,wide})};
 }
+// A new gallery enters the current survey by the shortest rotation.
+export function workArrivalCamera(site,from){
+ const heading=site.longitude-Math.PI/2;
+ return {...from,turn:from.turn+wrapOrbitAngle(heading-from.turn),
+   tilt:from.tilt+wrapOrbitAngle(.376-from.tilt),corridorLens:0};
+}
 export function rememberLandmarkSurvey(state){
  const {viewZoom,manualSurvey,corridorLens}=state;
  return {...rememberSurface(state),viewZoom,manualSurvey,corridorLens};
