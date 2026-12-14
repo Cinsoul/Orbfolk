@@ -84,12 +84,13 @@ export function mountSurfaceCrew(viewport,onSelect){
  }
  crew.workers.forEach(mount);
  function draw(globe,size,visible,still=false,floorRadius=()=>1){
+   const height=viewport.clientHeight;
    for(const w of crew.workers){
      const shown=visible(w),rootRadius=shown?floorRadius(w.pose.point):1;
      const q=shown?projectSurfacePose(globe,w.pose,rootRadius):null;
-     w.el.hidden=!q||q.depth<.026||q.y>size*.48;
+     w.el.hidden=!q||q.depth<.026||q.y>height*.96;
      if(w.el.hidden)continue;
-     w.el.style.left=(100*q.x/size)+'%';w.el.style.top=(200*q.y/size)+'%';
+     w.el.style.left=(100*q.x/size)+'%';w.el.style.top=(100*q.y/height)+'%';
      const style=w.id==='frame'||w.uniform==='blue'?'frame':w.uniform==='moss'?'moss':'rivet';
      const {scale,project}=workerProjection(globe,w.pose,rootRadius);
      const gait=workerGait(w.pose,w.plan,w.state==='working'?w.workTime:w.elapsed,

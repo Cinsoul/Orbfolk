@@ -108,7 +108,7 @@ export function workshopBrief(href,topic,proposal){
 
 
 // The plaque stays beside its ground anchor, clear of the model and actors.
-export function founderPlaquePosition(anchor,size,width,obstacles){
+export function founderPlaquePosition(anchor,size,width,obstacles,height=size/2){
  if(!anchor||!(size>0)||!(width>0))return null;
  const {x,y}=anchor,h=20,margin=5;
  const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
@@ -116,7 +116,7 @@ export function founderPlaquePosition(anchor,size,width,obstacles){
    [x-width/2,y+29],[x,y+27],[x-width,y+27],[x-width/2,y+39],[x-width,y+39],[x,y+39]];
  const fits=(left,top)=>obstacles.every(({left:l,top:t,right:r,bottom:b})=>left+width+3<=l||left>=r+3||top+h+3<=t||top>=b+3);
  for(const [xx,yy] of candidates){
-  const left=clamp(xx,margin,size-width-margin),top=clamp(yy,margin,size/2-h-margin);
+  const left=clamp(xx,margin,size-width-margin),top=clamp(yy,margin,height-h-margin);
   if(Math.abs(clamp(x,left,left+width)-x)<=38&&fits(left,top))return {left,top,
    joinX:clamp(x,left,left+width),joinY:clamp(y,top,top+h)};
  }
