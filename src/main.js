@@ -58,6 +58,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  let turn=0, tilt=.376, phase=0, displayed=-1, size=0, last=0, grab=null, frame=0, resumeAt=0;
  const motion=matchMedia('(prefers-reduced-motion: reduce)');
  const canHover=matchMedia('(hover: hover)');
+ const desktopParticle=matchMedia('(min-width:960px) and (pointer:fine)');
  let spinning=!motion.matches, walkSession=null, started=false;
  let viewZoom=DEFAULT_PLANET_ZOOM,pinch=null,suppressZoomClickUntil=0;
  const zoomPointers=new Map();
@@ -72,7 +73,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  function zoomPlanet(requested,from,to=from,previous=viewZoom){
    if(!canZoomPlanet()||!size)return;
    pause();
-   viewZoom=setPlanetZoom(previous,basePlanetFrame(),size,viewport.clientHeight,requested,from,to,{fullOrbit:true});
+   viewZoom=setPlanetZoom(previous,basePlanetFrame(),size,viewport.clientHeight,requested,from,to,{fullOrbit:true,wide:desktopParticle.matches});
    founderBackdrop=null;
    draw();
  }
@@ -149,7 +150,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
  }
  function livePlanetFrame(){
    const base=basePlanetFrame();
-   return canZoomPlanet()?zoomedPlanetFrame(base,viewZoom,size,{orbitHeight:viewport.clientHeight}):base;
+   return canZoomPlanet()?zoomedPlanetFrame(base,viewZoom,size,{orbitHeight:viewport.clientHeight,wide:desktopParticle.matches}):base;
  }
  function draw(){
    if(!size)return;
@@ -159,6 +160,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    canvas.toggleAttribute('data-full-orbit',canZoomPlanet());
    const globe=livePlanetFrame();
    const {c,r,project:proj,ridgeY}=globe;
+   const avatarZoom=canZoomPlanet()&&desktopParticle.matches?r/planetFrame(size,0,0,false,true).r:viewZoom.scale;
    surfaceTeam.draw(globe,size,w=>started&&visibleWorker(w),motion.matches,mode==='seed'?particleFloorRadius:undefined);
    if(selectedSurfaceWorker)paintSurfaceWorker();
    const hostMode=publicWalker(started,mode)==='host';
@@ -372,7 +374,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
        const gaitStep=(step,lift)=>[strideOf(step)*angularScale,(step?.lift??0)*metric/20.7+lift*angularScale];
        painted3D=particleAvatar.paint(ctx,{x:pose.x,y:pose.y,heading:0,basis:pose.basis,
         stepA:gaitStep(stride?.front,support.liftA),stepB:gaitStep(stride?.back,support.liftB),
-        swing:(stride?.arm??0)*.013,staticPose:!sample.moving,terrainSupport:true,metric:metric/viewZoom.scale});
+        swing:(stride?.arm??0)*.013,staticPose:!sample.moving,terrainSupport:true,metric:metric/avatarZoom});
      }
    }
    if(!realPath)delete host.dataset.groundLift;
@@ -406,14 +408,14 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
        }
      }
    }else if(tracked&&painted3D){
-     const torso=size*.044*viewZoom.scale;
+     const torso=size*.044*avatarZoom;
      hit.style.left=(100*(tracked.x+tracked.up[0]*torso)/size).toFixed(2)+'%';
      hit.style.top=(200*(tracked.y-tracked.up[2]*torso)/size).toFixed(2)+'%';
    }else hit.style.top=(200*(bodyY-size*(role==='host'?.045:.040))/size).toFixed(2)+'%';
    if(zoomed&&!hit.hidden&&!inPlanetViewport(parseFloat(hit.style.left)*size/100,
        parseFloat(hit.style.top)*size/200,size,viewport.clientHeight,10))hit.hidden=true;
-   hit.style.setProperty('--hit-height',role==='host'?(size*.102*viewZoom.scale).toFixed(1)+'px':'46px');
-   hit.style.setProperty('--hit-width',role==='host'?(size*.068*viewZoom.scale).toFixed(1)+'px':'46px');
+   hit.style.setProperty('--hit-height',role==='host'?(size*.102*avatarZoom).toFixed(1)+'px':'46px');
+   hit.style.setProperty('--hit-width',role==='host'?(size*.068*avatarZoom).toFixed(1)+'px':'46px');
    const blossom=by('work-flower'), edge=22.5;
    const doorPoint=painted.find(({id})=>id==='arthera')?.pinPoint;
    const targets=adjacentGardenTargets(flower,doorPoint);
@@ -2620,7 +2622,7 @@ import {auroraStyle,planetPresets,legacyPlanetStyle,planetStyle,importPlanetStyl
    roomToggle.setAttribute('aria-expanded','false');roomToggle.textContent='Explore the building';
    if(isWorkshop)paintWorkshop();
    by('particle-lab-journal').hidden=id!=='particle-lab';
-   const destination=landmarkVisitCamera(id,size,viewport.clientHeight,turn,tilt);
+   const destination=landmarkVisitCamera(id,size,viewport.clientHeight,turn,tilt,{wide:desktopParticle.matches});
    campusOpener=opener;
    if(direct&&destination){
      pause();manualSurvey=false;applyVisitCamera(destination);

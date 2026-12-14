@@ -48,3 +48,23 @@ test('turned-around visible landmark geometry clears the top, and lower surface 
   assert.ok(makeSurface(170).some((p,i)=>{const d=surfaceDot(p,far,'orbit',far.c,i);return d&&d.y>far.cy&&d.bucket>0;}));
  }
 });
+
+test('desktop wide framing preserves both sides during zoom and keeps the whole default globe',()=>{
+ for(const width of [936,1160,1416,1720])for(const lens of [0,1]){
+  const height=width/2, options={orbitHeight:height,wide:true};
+  const base=planetFrame(width,2.3,-1.24,false,true,lens,true);
+  const overview=zoomedPlanetFrame(base,home,width,options);
+  assert.ok(overview.cy-overview.r>0&&overview.cy+overview.r<height);
+  let view=home;
+  for(const scale of [min,max,1.2,.83,max,1]){
+   view=setPlanetZoom(view,base,width,height,scale,{x:8,y:4},{x:width-8,y:-18},{fullOrbit:true,wide:true});
+   const frame=zoomedPlanetFrame(base,view,width,options);
+   assert.ok(frame.c-frame.r>=15&&frame.c+frame.r<=width-15,'side gutters');
+   assert.ok(frame.cy-frame.r>6,'top gutter');
+   if(scale<=1)assert.ok(frame.cy+frame.r<=height);
+   const [x]=frame.project(Math.cos(2.3+.11*lens),0,Math.sin(2.3+.11*lens));
+   assert.ok(Math.abs(x-frame.c-frame.r)<1e-7,'uniform sphere projection');
+   if(scale===max)assert.ok(2*frame.r>=width*.87&&frame.cy+frame.r>height);
+  }
+ }
+});

@@ -1019,3 +1019,11 @@ body[data-entry="active"][data-world-view="seed"] .planet canvas[data-full-orbit
   max-height:calc(100dvh - 2 * clamp(16px,7dvh,56px));border-radius:15px;
  }
 }
+
+/* Keep the desktop composition wide without stretching the square drawing
+   surface or changing its half-height screen coordinates for hit targets. */
+@media(min-width:960px) and (pointer:fine){
+ body[data-entry="active"][data-world-view="seed"] .orbital{
+  width:min(1720px,calc(100vw - 24px));align-self:center;
+ }
+}
